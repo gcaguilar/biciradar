@@ -59,3 +59,14 @@ files under `/tmp`; no other path needs to be writable.
   nonce/hash pipeline.
 - `.dockerignore` keeps VCS data, environment files, build output, tests,
   `node_modules`, design sources, and email previews out of the build context.
+
+## Dependency overrides
+
+`package.json` pins `css-select` to `^7` and `css-what` to `^8.1.0` through
+`overrides`. Astro pulls them in indirectly via `svgo@4.1.0`, whose own ranges
+(`css-select@^6`, `css-what@^7`) resolve to versions with moderate advisory
+findings (`GHSA-4x64-245j-54h4` and the css-what parser/stack advisories). The
+patched releases are API-compatible with `svgo`; the Dockerfile and CI still
+install the same tree with `npm ci`, and `bun.lock` carries the same versions.
+Revisit the overrides when Astro ships a `svgo` release that depends on them
+directly. Run `npm audit` after touching them; it must stay at zero findings.
