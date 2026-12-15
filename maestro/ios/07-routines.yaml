@@ -1,0 +1,25 @@
+appId: com.gcaguilar.biciradar.ios
+name: iOS - Open routines from settings
+tags:
+  - ios
+  - auth
+---
+- runFlow: shared/start_ready.yaml
+- tapOn: "${TAB_PROFILE_IOS}"
+- assertVisible: "${L_settings}"
+- scrollUntilVisible:
+    element:
+      text: "${L_routinesManage}"
+- tapOn: "${L_routinesManage}"
+- assertVisible: "${L_routinesTitle}"
+- runFlow:
+    when:
+      visible: "${L_routineEmptyTitle}"
+    commands:
+      - assertVisible: "${L_routineCreateTitle}"
+- tapOn: "${L_routineCreateTitle}"
+- assertVisible: "${L_routineDaysLabel}"
+- assertVisible: "${L_routineTimeLabel}"
+- assertVisible: "${L_routineAddStation}"
+- tapOn: "${L_back}"
+- assertVisible: "${L_routinesTitle}"

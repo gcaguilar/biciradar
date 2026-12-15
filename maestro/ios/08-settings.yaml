@@ -1,0 +1,32 @@
+appId: com.gcaguilar.biciradar.ios
+name: iOS - Profile, city, theme, shortcuts and changelog
+tags:
+  - ios
+  - smoke
+  - regression
+---
+- runFlow: shared/start_ready.yaml
+- tapOn: "${TAB_PROFILE_IOS}"
+- assertVisible: "${L_settings}"
+- assertVisible: "${L_profileSubtitle}"
+- tapOn: "${L_openShortcutsGuide}"
+- assertVisible: "${L_shortcuts}"
+- assertVisible: "${L_howToInvoke}"
+- tapOn: "${L_back}"
+- assertVisible: "${L_settings}"
+- scrollUntilVisible:
+    element:
+      text: "${L_viewWhatsNew}"
+- tapOn:
+    text: "${L_viewWhatsNew}"
+    index: 1
+- assertVisible: "${L_changelogWhatsNew}"
+- tapOn: "${L_gotIt}"
+- assertVisible: "${L_settings}"
+- scrollUntilVisible:
+    element:
+      text: "${L_dataSourceDetailsAction}"
+- tapOn: "${L_dataSourceDetailsAction}"
+- assertVisible: "${L_dataSourceTitle}"
+- tapOn: "${L_close}"
+- assertVisible: "${L_settings}"

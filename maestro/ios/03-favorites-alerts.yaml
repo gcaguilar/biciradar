@@ -1,0 +1,26 @@
+appId: com.gcaguilar.biciradar.ios
+name: iOS - Favorites, saved places and alerts
+tags:
+  - ios
+  - regression
+---
+- runFlow: shared/start_ready.yaml
+- runFlow: shared/save_favorite.yaml
+- tapOn: "${L_favorites}"
+- assertVisible: "${L_favoritesSearchStation}"
+- tapOn: "${L_favoritesSearchStation}"
+- assertVisible: "${L_favoritesSearchSubtitle}"
+- tapOn: "${L_favoritesSearchStation}"
+- inputText: "${TEST_STATION_NAME}"
+- assertVisible: "${TEST_STATION_NAME}"
+- tapOn: "${TEST_STATION_NAME}"
+- assertVisible: "${L_favoritesSearchSelectCategory}"
+- tapOn: "${L_favoritesSearchSelectCategory}"
+- tapOn: "${L_home}"
+- assertVisible: "${L_home}"
+- tapOn: "${L_favorites}"
+- assertVisible: "${TEST_STATION_NAME}"
+- tapOn: "${L_favoritesAlertInactive}"
+- assertVisible: "${L_savedPlaceAlertsConditionTitle}"
+- tapOn: "${L_alertPresetBikesAtLeast1}"
+- assertVisible: "${L_alertPresetBikesAtLeast1}"

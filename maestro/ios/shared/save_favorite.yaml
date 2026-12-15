@@ -1,0 +1,15 @@
+appId: com.gcaguilar.biciradar.ios
+---
+# From the Nearby list: open the configured station and save it as favorite.
+- assertVisible: "${L_nearbyStations}"
+- tapOn:
+    text: "${TEST_STATION_NAME}"
+    index: 2
+- runFlow:
+    when:
+      visible: "${SYS_MAP_SKIP}"
+    commands:
+      - tapOn: "${SYS_MAP_SKIP}"
+- assertVisible: "${L_saveThisStation}"
+- tapOn: "${L_save}"
+- tapOn: "${L_back}"

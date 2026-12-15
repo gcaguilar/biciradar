@@ -1,0 +1,61 @@
+# Flujos Maestro para iOS (runner estándar)
+
+Estos flujos usan Maestro normal sobre un simulador iOS. No dependen de
+`droidsim` ni de APIs de Android (`back`, intents, GMS).
+
+## Requisitos
+
+- App instalada en el simulador con bundle `com.gcaguilar.biciradar.ios`.
+- Para flujos con `tags: [auth]`: build Debug con backend/Auth0 de pruebas y
+  usuario de test. Las credenciales se pasan por entorno:
+  `AUTH_EMAIL`, `AUTH_PASSWORD` (nunca en YAML).
+- Tokens de textos generados desde los recursos para el locale activo:
+
+```bash
+python3 tooling/project/maestro_i18n.py --locale es --out build/maestro/params-es.env
+python3 tooling/project/maestro_i18n.py --check maestro/ios
+```
+
+## Ejecutar
+
+El runner debe convertir el `.env` compartido generado en argumentos
+`-e KEY=VALUE` y añadir las credenciales `AUTH_EMAIL`/`AUTH_PASSWORD` solo si
+ejecuta flujos `auth`:
+
+```bash
+env_args=()
+while IFS= read -r line; do
+  [[ -z "$line" || "$line" == \#* ]] && continue
+  env_args+=(-e "$line")
+done < build/maestro/params-es.env
+
+maestro --device "$IOS_SIMULATOR_UDID" test maestro/ios/01-onboarding.yaml \
+  "${env_args[@]}"
+```
+
+Variables usadas por los flujos:
+
+| Variable | Uso |
+| --- | --- |
+| `CITY_SEARCH` / `CITY_NAME` | Búsqueda y selección de ciudad en primera apertura. |
+| `TEST_STATION_NAME` | Estación visible en la ciudad para abrir/guardar. Ajustar al entorno. |
+| `TEST_SEARCH_QUERY` | Texto de búsqueda en el mapa. |
+| `SYS_ALLOW` / `SYS_ALLOW_LOCATION` / `SYS_AUTH_CONTINUE` | Botones de diálogos de sistema iOS en el idioma del simulador. |
+| `AUTH_EMAIL_FIELD` / `AUTH_PASSWORD_FIELD` / `AUTH_SUBMIT` | Selectores por texto de la pantalla de login Auth0 del tenant de pruebas. |
+| `AUTH_EMAIL` / `AUTH_PASSWORD` | Credenciales del usuario de pruebas. |
+| `TAB_PROFILE_IOS` | Etiqueta actual del tab nativo de perfil (`Perfil`, hardcodeada en iOS). |
+
+## Flujos
+
+- `shared/start_ready.yaml`: instalación limpia -> ciudad -> saltar onboarding ->
+  Cerca.
+- `shared/login.yaml`: login Auth0 desde el gate de Viaje.
+- `shared/save_favorite.yaml`: abrir estación visible y guardarla.
+- `01-onboarding.yaml`: onboarding completo con permisos.
+- `02-nearby-station-favorite.yaml`: Cerca, modo bici, detalle y favorita.
+- `03-favorites-alerts.yaml`: búsqueda, asignar Casa y alerta.
+- `04-map-search.yaml`: búsqueda en mapa, filtros y capa ambiental.
+- `05-trip-requires-account.yaml`: gate sin sesión.
+- `06-trip-logged-in.yaml`: login, destino favorito y picker de estación.
+- `07-routines.yaml`: abrir editor de rutina desde Ajustes.
+- `08-settings.yaml`: Atajos, Novedades y fuentes de datos.

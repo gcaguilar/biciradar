@@ -1,0 +1,25 @@
+appId: com.gcaguilar.biciradar
+name: Android - Open routines from settings
+tags:
+  - android
+  - auth
+---
+- runFlow: shared/start_ready.yaml
+- tapOn: "${L_settings}"
+- assertVisible: "${L_profileSubtitle}"
+- scrollUntilVisible:
+    element:
+      text: "${L_routinesManage}"
+- tapOn: "${L_routinesManage}"
+- assertVisible: "${L_routinesTitle}"
+- runFlow:
+    when:
+      visible: "${L_routineEmptyTitle}"
+    commands:
+      - assertVisible: "${L_routineCreateTitle}"
+- tapOn: "${L_routineCreateTitle}"
+- assertVisible: "${L_routineDaysLabel}"
+- assertVisible: "${L_routineTimeLabel}"
+- assertVisible: "${L_routineAddStation}"
+- back
+- assertVisible: "${L_routinesTitle}"

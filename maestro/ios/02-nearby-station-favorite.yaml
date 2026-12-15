@@ -1,0 +1,13 @@
+appId: com.gcaguilar.biciradar.ios
+name: iOS - Browse nearby, open a station and save it
+tags:
+  - ios
+  - smoke
+---
+- runFlow: shared/start_ready.yaml
+- tapOn: "${L_tripModeCyclist}"
+- assertVisible: "${L_nearbyStations}"
+- runFlow: shared/save_favorite.yaml
+- tapOn: "${L_favorites}"
+- assertVisible: "${L_favorites}"
+- assertVisible: "${TEST_STATION_NAME}"

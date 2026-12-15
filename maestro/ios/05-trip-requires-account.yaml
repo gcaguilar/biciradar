@@ -1,0 +1,12 @@
+appId: com.gcaguilar.biciradar.ios
+name: iOS - Trip requires an account
+tags:
+  - ios
+  - smoke
+  - anonymous
+---
+- runFlow: shared/start_ready.yaml
+- tapOn: "${L_trip}"
+- assertVisible: "${L_tripAccountTitle}"
+- assertVisible: "${L_tripAccountRequired}"
+- assertVisible: "${L_tripAccountAction}"

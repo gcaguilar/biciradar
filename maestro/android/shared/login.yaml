@@ -1,0 +1,15 @@
+appId: com.gcaguilar.biciradar
+---
+# Opens the Auth0 login from the Trip account gate (Chrome Custom Tabs on Android)
+# and submits credentials provided by the runner environment.
+- tapOn: "${L_tripAccountAction}"
+- runFlow:
+    when:
+      visible: "${SYS_AUTH_CONTINUE}"
+    commands:
+      - tapOn: "${SYS_AUTH_CONTINUE}"
+- tapOn: "${AUTH_EMAIL_FIELD}"
+- inputText: "${AUTH_EMAIL}"
+- tapOn: "${AUTH_PASSWORD_FIELD}"
+- inputText: "${AUTH_PASSWORD}"
+- tapOn: "${AUTH_SUBMIT}"

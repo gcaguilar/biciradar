@@ -1,0 +1,21 @@
+appId: com.gcaguilar.biciradar.ios
+name: iOS - Sign in and plan a trip to a favorite
+tags:
+  - ios
+  - auth
+---
+- runFlow: shared/start_ready.yaml
+- runFlow: shared/save_favorite.yaml
+- tapOn: "${L_trip}"
+- assertVisible: "${L_tripAccountTitle}"
+- runFlow: shared/login.yaml
+- assertVisible: "${L_whereAreYouGoing}"
+- tapOn: "${L_tripMapDestinationTitle}"
+- assertVisible: "${L_destinationPlaceholder}"
+- assertVisible: "${TEST_STATION_NAME}"
+- tapOn: "${TEST_STATION_NAME}"
+- assertVisible: "${L_whereAreYouGoing}"
+- tapOn: "${L_tripMapStationAction}"
+- assertVisible: "${L_tripMapStationTitle}"
+- tapOn: "${L_back}"
+- assertVisible: "${L_whereAreYouGoing}"

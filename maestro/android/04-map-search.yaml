@@ -1,0 +1,17 @@
+appId: com.gcaguilar.biciradar
+name: Android - Map overlays, search, filters and environmental layer
+tags:
+  - android
+  - regression
+---
+- runFlow: shared/start_ready.yaml
+- tapOn: "${L_map}"
+- assertVisible: "${L_mapSearchStationOrAddress}"
+- tapOn: "${L_mapSearchStationOrAddress}"
+- inputText: "${TEST_SEARCH_QUERY}"
+- hideKeyboard
+- assertVisible: "${L_mapFilterBikesAndSlots}"
+- tapOn: "${L_mapFilterBikesAndSlots}"
+- assertVisible: "${L_mapFilterHasBikes}"
+- tapOn: "${L_mapFilterHasBikes}"
+- assertVisible: "${L_mapSearchStationOrAddress}"
