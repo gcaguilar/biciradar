@@ -1,27 +1,39 @@
 appId: com.gcaguilar.biciradar
+name: Android - Assistant deep links and shortcuts guide
+tags:
+  - android
+  - smoke
 ---
-- launchApp
-- assertVisible: "Zaragoza Bizi"
-- assertVisible: "Buscar estación o dirección"
+# Android Assistant deep links are declared under the `assistant` host in
+# AndroidManifest and parsed by AndroidLaunchRequestParser. Station queries use
+# TEST_STATION_QUERY (URL-safe substring/name/number from the live feed); the
+# app answers with the Shortcuts screen ("Última respuesta" card).
+- runFlow: shared/start_ready.yaml
+- assertVisible: "${L_nearbyStations}"
 
 - openLink: "biciradar://assistant?action=favorite_stations"
-- assertVisible: "Mis estaciones"
-- assertVisible: "Filtrar favoritas"
+- assertVisible: "${L_myStations}"
+- assertVisible: "${L_favoritesSearchStation}"
+- assertVisible:
+    id: "favorites_alerts_button"
 
-- tapOn: "Mapa"
-- assertVisible: "Buscar estación o dirección"
+- tapOn:
+    id: "tab_map"
+- assertVisible: "${L_mapSearchStationOrAddress}"
 
 - openLink: "biciradar://assistant?action=open_assistant"
-- assertVisible: "Asistente y atajos"
-- assertVisible: "Estación más cercana"
+- assertVisible: "${L_shortcuts}"
+- assertVisible: "${L_howToInvoke}"
+- assertVisible: "${L_mapNearestStationLabel}"
 
-- tapOn: "Cerrar"
-- assertVisible: "Buscar estación o dirección"
+- tapOn: "${L_back}"
+- assertVisible: "${L_mapSearchStationOrAddress}"
 
-- openLink: "biciradar://assistant?action=station_bike_count&station_query=Plaza%20España"
-- assertVisible: "Plaza España"
-- assertVisible: "Estaciones disponibles"
+- openLink: "biciradar://assistant?action=station_bike_count&station_query=${TEST_STATION_QUERY}"
+- assertVisible: "${L_shortcuts}"
+- assertVisible: "${L_latestAnswer}"
+- assertVisible: ".* has [0-9]+ bikes available"
 
-- openLink: "biciradar://assistant?action=station_slot_count&station_query=48"
-- assertVisible: "48"
-- assertVisible: "Estaciones disponibles"
+- openLink: "biciradar://assistant?action=station_slot_count&station_query=${TEST_STATION_QUERY}"
+- assertVisible: "${L_latestAnswer}"
+- assertVisible: ".* has [0-9]+ free slots"

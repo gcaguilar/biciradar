@@ -303,13 +303,21 @@ sealed interface SavedPlaceAlertCondition {
   @SerialName("bikes_at_least")
   data class BikesAtLeast(
     val count: Int,
-  ) : SavedPlaceAlertCondition
+  ) : SavedPlaceAlertCondition {
+    init {
+      require(count > 0) { "BikesAtLeast count must be positive, was $count" }
+    }
+  }
 
   @Serializable
   @SerialName("docks_at_least")
   data class DocksAtLeast(
     val count: Int,
-  ) : SavedPlaceAlertCondition
+  ) : SavedPlaceAlertCondition {
+    init {
+      require(count > 0) { "DocksAtLeast count must be positive, was $count" }
+    }
+  }
 
   @Serializable
   @SerialName("bikes_equals_zero")

@@ -15,7 +15,7 @@ For the best experience, allow:
 - Location permission (preferably "While using the app").
 - Notifications (optional, but recommended).
 
-If location is denied, some features may use a fallback city-center location and be less precise.
+If location is denied, the app shows a compact banner in Nearby with a button to open system settings so you can re-enable it later. Some features may use a fallback city-center location and be less precise until then.
 
 ## 3) Pick your city and favorites
 

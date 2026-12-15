@@ -18,16 +18,22 @@ tags:
     direction: DOWN
 - tapOn: "${CITY_NAME}"
 - assertVisible: "${L_onboardingHighlightsTitle}"
-- tapOn: "${L_onboardingHighlightsContinue}"
+- assertVisible:
+    id: "onboarding_skip"
+- tapOn:
+    id: "onboarding_continue"
 - assertVisible: "${L_onboardingLocationTitle}"
-- tapOn: "${L_onboardingAllow}"
+- tapOn:
+    id: "onboarding_allow"
 - runFlow:
     when:
       visible: "${SYS_ALLOW_LOCATION}"
     commands:
       - tapOn: "${SYS_ALLOW_LOCATION}"
 - assertVisible: "${L_onboardingNotificationsTitle}"
-- tapOn: "${L_onboardingLater}"
+- tapOn:
+    id: "onboarding_later"
 - assertVisible: "${L_onboardingSurfacesTitle}"
-- tapOn: "${L_onboardingFinish}"
+- tapOn:
+    id: "onboarding_finish"
 - assertVisible: "${L_nearbyStations}"

@@ -22,6 +22,7 @@ import com.gcaguilar.biciradar.mobileui.components.BiziSelectableChip
 internal fun RoutePill(
   label: String,
   onClick: () -> Unit,
+  modifier: Modifier = Modifier,
   onDarkBackground: Boolean = false,
   icon: ImageVector = Icons.AutoMirrored.Filled.DirectionsBike,
 ) {
@@ -31,6 +32,7 @@ internal fun RoutePill(
   BiziSelectableChip(
     selected = false,
     onClick = onClick,
+    modifier = modifier,
     tint = pillColor,
     unselectedContainerColor = if (onDarkBackground) c.onAccent.copy(alpha = 0.14f) else c.blue.copy(alpha = 0.08f),
     unselectedBorderColor = if (onDarkBackground) c.onAccent.copy(alpha = 0.32f) else c.blue.copy(alpha = 0.16f),
@@ -52,10 +54,12 @@ internal fun FavoritePill(
   active: Boolean,
   onClick: () -> Unit,
   label: String,
+  modifier: Modifier = Modifier,
 ) {
   BiziSelectableChip(
     selected = active,
     onClick = onClick,
+    modifier = modifier,
     tint = LocalBiziColors.current.red,
     selectedContainerColor = LocalBiziColors.current.red.copy(alpha = BiziAlpha.selectedTint),
     selectedBorderColor = LocalBiziColors.current.red.copy(alpha = 0.16f),
@@ -81,10 +85,12 @@ internal fun OutlineActionPill(
   tint: Color,
   borderTint: Color,
   onClick: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
   BiziSelectableChip(
     selected = false,
     onClick = onClick,
+    modifier = modifier,
     tint = tint,
     selectedContainerColor = Color.Transparent,
     unselectedContainerColor = Color.Transparent,

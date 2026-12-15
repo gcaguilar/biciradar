@@ -45,3 +45,8 @@
 "Ruta a casa o trabajo" = "Route to home or work";
 "Ruta desde el reloj" = "Route from your watch";
 "Toca para abrir la ruta." = "Tap to open the route.";
+"tab_nearby" = "Nearby";
+"tab_map" = "Map";
+"tab_favorites" = "Favorites";
+"tab_trip" = "Trip";
+"tab_settings" = "Settings";

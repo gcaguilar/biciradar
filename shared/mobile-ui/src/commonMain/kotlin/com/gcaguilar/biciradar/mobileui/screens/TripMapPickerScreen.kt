@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
@@ -42,8 +45,11 @@ import com.gcaguilar.biciradar.core.GeoPoint
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.back
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.clearSearch
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.destinationPlaceholder
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.mapSelectedStationLabel
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.mapTryAnotherQuery
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbySearchNoResultsTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.suggestions
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tapMapToPickDestination
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tapMapToPickStation
@@ -51,6 +57,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripConfirmDestinat
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripConfirmStation
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripMapDestinationTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripMapStationTitle
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripSearchStation
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripSelectedPoint
 import com.gcaguilar.biciradar.mobileui.BiziAlpha
 import com.gcaguilar.biciradar.mobileui.BiziSpacing
@@ -62,10 +69,12 @@ import com.gcaguilar.biciradar.mobileui.PlatformStationMap
 import com.gcaguilar.biciradar.mobileui.biziCardBorder
 import com.gcaguilar.biciradar.mobileui.biziCardColors
 import com.gcaguilar.biciradar.mobileui.biziCardElevation
+import com.gcaguilar.biciradar.mobileui.components.EmptyStatePlaceholder
 import com.gcaguilar.biciradar.mobileui.components.biziTopAppBarColors
 import com.gcaguilar.biciradar.mobileui.components.inputs.StationSearchField
 import com.gcaguilar.biciradar.mobileui.components.inputs.SuggestionRow
 import com.gcaguilar.biciradar.mobileui.components.map.StationDetailCard
+import com.gcaguilar.biciradar.mobileui.components.station.StationPickerRow
 import com.gcaguilar.biciradar.mobileui.pageBackgroundColor
 import com.gcaguilar.biciradar.mobileui.responsiveContentWidth
 import com.gcaguilar.biciradar.mobileui.responsivePageWidth
@@ -266,6 +275,50 @@ internal fun TripMapPickerScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = c.red,
                   )
+                }
+              }
+            }
+          }
+        }
+
+        if (pickerMode == TripMapPickerMode.Station) {
+          Card(
+            shape = LocalBiziCardShape.current,
+            colors = biziCardColors(),
+            border = biziCardBorder(),
+            elevation = biziCardElevation(),
+          ) {
+            Column(
+              modifier = Modifier.padding(BiziSpacing.xLarge),
+              verticalArrangement = Arrangement.spacedBy(BiziSpacing.medium),
+            ) {
+              StationSearchField(
+                mobilePlatform = mobilePlatform,
+                value = state.query,
+                onValueChange = onQueryChange,
+                label = stringResource(Res.string.tripSearchStation),
+              )
+              if (state.query.isNotBlank()) {
+                if (state.stationSearchResults.isEmpty()) {
+                  EmptyStatePlaceholder(
+                    title = stringResource(Res.string.nearbySearchNoResultsTitle),
+                    description = stringResource(Res.string.mapTryAnotherQuery),
+                    primaryAction = stringResource(Res.string.clearSearch),
+                    onPrimaryAction = { onQueryChange("") },
+                  )
+                } else {
+                  LazyColumn(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp),
+                    verticalArrangement = Arrangement.spacedBy(BiziSpacing.medium),
+                  ) {
+                    items(state.stationSearchResults, key = { it.id }) { station ->
+                      StationPickerRow(
+                        station = station,
+                        selected = station.id == state.selectedMapStation?.id,
+                        onClick = { onStationPickedFromMap(station) },
+                      )
+                    }
+                  }
                 }
               }
             }

@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.FavoriteCategory
@@ -61,6 +62,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.remove
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.slots
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.useSearchToAssignStation
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.work
+import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziCardShape
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
@@ -251,7 +253,7 @@ private fun SearchResultCard(
     } ?: selectCategoryLabel
   Card(
     onClick = onOpenStationDetails,
-    modifier = Modifier.fillMaxWidth(),
+    modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.stationSearchResult(station.id)),
     shape = LocalBiziCardShape.current,
     border = biziCardBorder(),
     colors = biziCardColors(),
@@ -298,7 +300,7 @@ private fun SearchResultCard(
       }
       Box(modifier = Modifier.fillMaxWidth()) {
         SavedPlaceChoiceButton(
-          modifier = Modifier.fillMaxWidth(),
+          modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.stationSearchCategory(station.id)),
           label = currentCategoryLabel,
           selected = currentCategoryId != null,
           colors = colors,

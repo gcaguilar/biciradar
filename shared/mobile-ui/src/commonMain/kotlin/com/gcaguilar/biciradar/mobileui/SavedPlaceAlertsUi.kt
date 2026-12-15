@@ -13,8 +13,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,24 +37,39 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.SavedPlaceAlertCondition
 import com.gcaguilar.biciradar.core.SavedPlaceAlertRule
 import com.gcaguilar.biciradar.core.SavedPlaceAlertTarget
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertPresetBikesAtLeast1
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertPresetBikesAtLeastCount
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertPresetBikesZero
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertPresetDocksAtLeast1
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertPresetDocksAtLeastCount
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertPresetDocksZero
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertThresholdDecrease
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertThresholdIncrease
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.back
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.bikes
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertConditionBikesPlural
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertConditionBikesSingular
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertConditionNoBikes
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertConditionNoSlots
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertConditionSlotsPlural
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertConditionSlotsSingular
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsConditionTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsEmpty
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsRemove
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsSave
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsTargetFavorite
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsTargetHome
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsTargetWork
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsTitle
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.slots
 import com.gcaguilar.biciradar.mobileui.biziCardBorder
 import com.gcaguilar.biciradar.mobileui.biziCardColors
 import com.gcaguilar.biciradar.mobileui.biziCardElevation
@@ -78,23 +98,153 @@ internal fun savedPlaceAlertTargetLabel(target: SavedPlaceAlertTarget): String =
     }
   }
 
-@Composable
-private fun savedPlaceAlertConditionLabel(condition: SavedPlaceAlertCondition): String =
-  when (condition) {
+internal const val SAVED_PLACE_ALERT_THRESHOLD_MIN = 1
+internal const val SAVED_PLACE_ALERT_THRESHOLD_MAX = 20
+
+internal enum class SavedPlaceAlertThresholdKind {
+  Bikes,
+  Docks,
+}
+
+internal data class SavedPlaceAlertThresholdState(
+  val kind: SavedPlaceAlertThresholdKind,
+  val count: Int,
+) {
+  init {
+    require(count in SAVED_PLACE_ALERT_THRESHOLD_MIN..SAVED_PLACE_ALERT_THRESHOLD_MAX) {
+      "Alert threshold must be between $SAVED_PLACE_ALERT_THRESHOLD_MIN and $SAVED_PLACE_ALERT_THRESHOLD_MAX, was $count"
+    }
+  }
+
+  fun decrease(): SavedPlaceAlertThresholdState =
+    copy(count = (count - 1).coerceAtLeast(SAVED_PLACE_ALERT_THRESHOLD_MIN))
+
+  fun increase(): SavedPlaceAlertThresholdState =
+    copy(count = (count + 1).coerceAtMost(SAVED_PLACE_ALERT_THRESHOLD_MAX))
+
+  fun toCondition(): SavedPlaceAlertCondition =
+    when (kind) {
+      SavedPlaceAlertThresholdKind.Bikes -> SavedPlaceAlertCondition.BikesAtLeast(count)
+      SavedPlaceAlertThresholdKind.Docks -> SavedPlaceAlertCondition.DocksAtLeast(count)
+    }
+}
+
+internal fun initialSavedPlaceAlertThresholdState(existingRule: SavedPlaceAlertRule?): SavedPlaceAlertThresholdState =
+  when (val condition = existingRule?.condition) {
     is SavedPlaceAlertCondition.BikesAtLeast -> {
-      if (condition.count == 1) stringResource(Res.string.alertPresetBikesAtLeast1) else "${condition.count}+"
+      SavedPlaceAlertThresholdState(
+        kind = SavedPlaceAlertThresholdKind.Bikes,
+        count = condition.count.coerceIn(SAVED_PLACE_ALERT_THRESHOLD_MIN, SAVED_PLACE_ALERT_THRESHOLD_MAX),
+      )
     }
 
     is SavedPlaceAlertCondition.DocksAtLeast -> {
-      if (condition.count == 1) stringResource(Res.string.alertPresetDocksAtLeast1) else "${condition.count}+"
+      SavedPlaceAlertThresholdState(
+        kind = SavedPlaceAlertThresholdKind.Docks,
+        count = condition.count.coerceIn(SAVED_PLACE_ALERT_THRESHOLD_MIN, SAVED_PLACE_ALERT_THRESHOLD_MAX),
+      )
+    }
+
+    else -> {
+      SavedPlaceAlertThresholdState(
+        kind = SavedPlaceAlertThresholdKind.Bikes,
+        count = SAVED_PLACE_ALERT_THRESHOLD_MIN,
+      )
+    }
+  }
+
+internal sealed interface SavedPlaceAlertConditionLabelSpec {
+  data object BikesSingular : SavedPlaceAlertConditionLabelSpec
+
+  data class BikesPlural(
+    val count: Int,
+  ) : SavedPlaceAlertConditionLabelSpec
+
+  data object DocksSingular : SavedPlaceAlertConditionLabelSpec
+
+  data class DocksPlural(
+    val count: Int,
+  ) : SavedPlaceAlertConditionLabelSpec
+
+  data object BikesZero : SavedPlaceAlertConditionLabelSpec
+
+  data object DocksZero : SavedPlaceAlertConditionLabelSpec
+}
+
+internal fun savedPlaceAlertConditionLabelSpec(
+  condition: SavedPlaceAlertCondition,
+): SavedPlaceAlertConditionLabelSpec =
+  when (condition) {
+    is SavedPlaceAlertCondition.BikesAtLeast -> {
+      if (condition.count == 1) {
+        SavedPlaceAlertConditionLabelSpec.BikesSingular
+      } else {
+        SavedPlaceAlertConditionLabelSpec.BikesPlural(condition.count)
+      }
+    }
+
+    is SavedPlaceAlertCondition.DocksAtLeast -> {
+      if (condition.count == 1) {
+        SavedPlaceAlertConditionLabelSpec.DocksSingular
+      } else {
+        SavedPlaceAlertConditionLabelSpec.DocksPlural(condition.count)
+      }
     }
 
     SavedPlaceAlertCondition.BikesEqualsZero -> {
-      stringResource(Res.string.alertPresetBikesZero)
+      SavedPlaceAlertConditionLabelSpec.BikesZero
     }
 
     SavedPlaceAlertCondition.DocksEqualsZero -> {
-      stringResource(Res.string.alertPresetDocksZero)
+      SavedPlaceAlertConditionLabelSpec.DocksZero
+    }
+  }
+
+@Composable
+internal fun savedPlaceAlertConditionLabel(condition: SavedPlaceAlertCondition): String =
+  when (val spec = savedPlaceAlertConditionLabelSpec(condition)) {
+    SavedPlaceAlertConditionLabelSpec.BikesSingular -> {
+      stringResource(Res.string.favoritesAlertConditionBikesSingular)
+    }
+
+    is SavedPlaceAlertConditionLabelSpec.BikesPlural -> {
+      stringResource(Res.string.favoritesAlertConditionBikesPlural, spec.count)
+    }
+
+    SavedPlaceAlertConditionLabelSpec.DocksSingular -> {
+      stringResource(Res.string.favoritesAlertConditionSlotsSingular)
+    }
+
+    is SavedPlaceAlertConditionLabelSpec.DocksPlural -> {
+      stringResource(Res.string.favoritesAlertConditionSlotsPlural, spec.count)
+    }
+
+    SavedPlaceAlertConditionLabelSpec.BikesZero -> {
+      stringResource(Res.string.favoritesAlertConditionNoBikes)
+    }
+
+    SavedPlaceAlertConditionLabelSpec.DocksZero -> {
+      stringResource(Res.string.favoritesAlertConditionNoSlots)
+    }
+  }
+
+@Composable
+private fun savedPlaceAlertThresholdLabel(state: SavedPlaceAlertThresholdState): String =
+  when (state.kind) {
+    SavedPlaceAlertThresholdKind.Bikes -> {
+      if (state.count == 1) {
+        stringResource(Res.string.alertPresetBikesAtLeast1)
+      } else {
+        stringResource(Res.string.alertPresetBikesAtLeastCount, state.count)
+      }
+    }
+
+    SavedPlaceAlertThresholdKind.Docks -> {
+      if (state.count == 1) {
+        stringResource(Res.string.alertPresetDocksAtLeast1)
+      } else {
+        stringResource(Res.string.alertPresetDocksAtLeastCount, state.count)
+      }
     }
   }
 
@@ -108,6 +258,14 @@ internal fun SavedPlaceAlertEditorSheet(
   onRemove: () -> Unit,
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+  val colors = LocalBiziColors.current
+  var thresholdState by remember(existingRule) {
+    mutableStateOf(initialSavedPlaceAlertThresholdState(existingRule))
+  }
+  val saveAndDismiss: (SavedPlaceAlertCondition) -> Unit = { condition ->
+    onSave(condition)
+    onDismiss()
+  }
   BiziBottomSheet(
     onDismissRequest = onDismiss,
     sheetState = sheetState,
@@ -132,21 +290,89 @@ internal fun SavedPlaceAlertEditorSheet(
       Spacer(Modifier.padding(8.dp))
       val presets: List<Pair<String, SavedPlaceAlertCondition>> =
         listOf(
-          stringResource(Res.string.alertPresetBikesAtLeast1) to SavedPlaceAlertCondition.BikesAtLeast(1),
-          stringResource(Res.string.alertPresetDocksAtLeast1) to SavedPlaceAlertCondition.DocksAtLeast(1),
           stringResource(Res.string.alertPresetBikesZero) to SavedPlaceAlertCondition.BikesEqualsZero,
           stringResource(Res.string.alertPresetDocksZero) to SavedPlaceAlertCondition.DocksEqualsZero,
         )
       presets.forEach { (label, cond) ->
         TextButton(
-          onClick = {
-            onSave(cond)
-            onDismiss()
-          },
+          onClick = { saveAndDismiss(cond) },
           modifier = Modifier.fillMaxWidth(),
         ) {
           Text(label, modifier = Modifier.fillMaxWidth())
         }
+      }
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        FilterChip(
+          selected = thresholdState.kind == SavedPlaceAlertThresholdKind.Bikes,
+          onClick = {
+            thresholdState = thresholdState.copy(kind = SavedPlaceAlertThresholdKind.Bikes)
+          },
+          label = { Text(stringResource(Res.string.bikes)) },
+          colors =
+            FilterChipDefaults.filterChipColors(
+              selectedContainerColor = colors.red,
+              selectedLabelColor = colors.onAccent,
+            ),
+        )
+        FilterChip(
+          selected = thresholdState.kind == SavedPlaceAlertThresholdKind.Docks,
+          onClick = {
+            thresholdState = thresholdState.copy(kind = SavedPlaceAlertThresholdKind.Docks)
+          },
+          label = { Text(stringResource(Res.string.slots)) },
+          colors =
+            FilterChipDefaults.filterChipColors(
+              selectedContainerColor = colors.red,
+              selectedLabelColor = colors.onAccent,
+            ),
+        )
+      }
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        IconButton(
+          onClick = { thresholdState = thresholdState.decrease() },
+          enabled = thresholdState.count > SAVED_PLACE_ALERT_THRESHOLD_MIN,
+          modifier = Modifier.testTag(BiziTestTags.AlertThresholdDecrease),
+        ) {
+          Icon(
+            imageVector = Icons.Filled.Remove,
+            contentDescription = stringResource(Res.string.alertThresholdDecrease),
+          )
+        }
+        Text(
+          text = savedPlaceAlertThresholdLabel(thresholdState),
+          style = MaterialTheme.typography.titleMedium,
+          textAlign = TextAlign.Center,
+          modifier =
+            Modifier
+              .weight(1f)
+              .testTag(BiziTestTags.AlertThresholdValue),
+        )
+        IconButton(
+          onClick = { thresholdState = thresholdState.increase() },
+          enabled = thresholdState.count < SAVED_PLACE_ALERT_THRESHOLD_MAX,
+          modifier = Modifier.testTag(BiziTestTags.AlertThresholdIncrease),
+        ) {
+          Icon(
+            imageVector = Icons.Filled.Add,
+            contentDescription = stringResource(Res.string.alertThresholdIncrease),
+          )
+        }
+      }
+      Button(
+        onClick = { saveAndDismiss(thresholdState.toCondition()) },
+        modifier =
+          Modifier
+            .fillMaxWidth()
+            .testTag(BiziTestTags.AlertEditorSave),
+      ) {
+        Text(stringResource(Res.string.savedPlaceAlertsSave))
       }
       if (existingRule != null) {
         TextButton(

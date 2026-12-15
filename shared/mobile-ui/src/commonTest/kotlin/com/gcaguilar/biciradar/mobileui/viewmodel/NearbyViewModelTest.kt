@@ -9,6 +9,7 @@ import com.gcaguilar.biciradar.core.FavoritesRepository
 import com.gcaguilar.biciradar.core.GeoPoint
 import com.gcaguilar.biciradar.core.NoOpPermissionPrompter
 import com.gcaguilar.biciradar.core.OnboardingChecklistSnapshot
+import com.gcaguilar.biciradar.core.PermissionPrompter
 import com.gcaguilar.biciradar.core.PreferredMapApp
 import com.gcaguilar.biciradar.core.RouteLauncher
 import com.gcaguilar.biciradar.core.SettingsRepository
@@ -295,6 +296,418 @@ class NearbyViewModelTest {
       advanceUntilIdle()
       assertEquals(listOf("near-few", "far-many"), visibleIds())
     }
+
+  @Test
+  fun `denied location permission exposes settings action and opens app settings`() =
+    runTest(dispatcher) {
+      val prompter = NearbyFakePermissionPrompter(granted = false)
+      val viewModel =
+        NearbyViewModel(
+          stationsRepository = NearbyTestStationsRepository(),
+          favoritesRepository = NearbyTestFavoritesRepository(),
+          settingsRepository = NearbyTestSettingsRepository(),
+          routeLauncher = NearbyNoOpRouteLauncher,
+          permissionPrompter = prompter,
+          datosBiziApi = NearbyNoOpDatosBiziApi,
+        )
+
+      viewModel.setActive(true)
+      runCurrent()
+      assertEquals(false, viewModel.uiState.value.locationPermissionGranted)
+      assertEquals(false, viewModel.uiState.value.locationPermissionDenied)
+
+      viewModel.onRequestLocationPermission()
+      runCurrent()
+      assertEquals(false, viewModel.uiState.value.locationPermissionGranted)
+      assertEquals(true, viewModel.uiState.value.locationPermissionDenied)
+
+      viewModel.onOpenLocationSettings()
+      assertEquals(1, prompter.openSettingsCalls)
+      viewModel.setActive(false)
+    }
+
+  @Test
+  fun `requesting location permission that is granted refreshes stations`() =
+    runTest(dispatcher) {
+      val prompter = NearbyFakePermissionPrompter(granted = false, grantOnRequest = true)
+      val stationsRepository = NearbyTestStationsRepository()
+      val viewModel =
+        NearbyViewModel(
+          stationsRepository = stationsRepository,
+          favoritesRepository = NearbyTestFavoritesRepository(),
+          settingsRepository = NearbyTestSettingsRepository(),
+          routeLauncher = NearbyNoOpRouteLauncher,
+          permissionPrompter = prompter,
+          datosBiziApi = NearbyNoOpDatosBiziApi,
+        )
+
+      viewModel.setActive(true)
+      runCurrent()
+      assertEquals(false, viewModel.uiState.value.locationPermissionGranted)
+
+      viewModel.onRequestLocationPermission()
+      runCurrent()
+      assertEquals(true, viewModel.uiState.value.locationPermissionGranted)
+      assertEquals(false, viewModel.uiState.value.locationPermissionDenied)
+      assertEquals(1, stationsRepository.forceRefreshCalls)
+      viewModel.setActive(false)
+    }
+
+  @Test
+  fun `reactivating after granting location permission clears denied state and refreshes stations`() =
+    runTest(dispatcher) {
+      val prompter = NearbyFakePermissionPrompter(granted = false)
+      val stationsRepository = NearbyTestStationsRepository()
+      val viewModel =
+        NearbyViewModel(
+          stationsRepository = stationsRepository,
+          favoritesRepository = NearbyTestFavoritesRepository(),
+          settingsRepository = NearbyTestSettingsRepository(),
+          routeLauncher = NearbyNoOpRouteLauncher,
+          permissionPrompter = prompter,
+          datosBiziApi = NearbyNoOpDatosBiziApi,
+        )
+
+      viewModel.setActive(true)
+      viewModel.onRequestLocationPermission()
+      runCurrent()
+      assertEquals(true, viewModel.uiState.value.locationPermissionDenied)
+
+      prompter.granted = true
+      viewModel.setActive(false)
+      viewModel.setActive(true)
+      runCurrent()
+
+      assertEquals(true, viewModel.uiState.value.locationPermissionGranted)
+      assertEquals(false, viewModel.uiState.value.locationPermissionDenied)
+      assertEquals(1, stationsRepository.forceRefreshCalls)
+      viewModel.setActive(false)
+    }
+
+  @Test
+  fun `refresh re-evaluates location permission and refreshes stations when granted`() =
+    runTest(dispatcher) {
+      val prompter = NearbyFakePermissionPrompter(granted = false)
+      val stationsRepository = NearbyTestStationsRepository()
+      val viewModel =
+        NearbyViewModel(
+          stationsRepository = stationsRepository,
+          favoritesRepository = NearbyTestFavoritesRepository(),
+          settingsRepository = NearbyTestSettingsRepository(),
+          routeLauncher = NearbyNoOpRouteLauncher,
+          permissionPrompter = prompter,
+          datosBiziApi = NearbyNoOpDatosBiziApi,
+        )
+
+      viewModel.setActive(true)
+      runCurrent()
+      prompter.granted = true
+      viewModel.onRefresh()
+      runCurrent()
+
+      assertEquals(true, viewModel.uiState.value.locationPermissionGranted)
+      assertEquals(false, viewModel.uiState.value.locationPermissionDenied)
+      assertEquals(1, stationsRepository.forceRefreshCalls)
+      viewModel.setActive(false)
+    }
+
+  @Test
+  fun `onboarding location denial marks denied state and offers settings`() =
+    runTest(dispatcher) {
+      val prompter = NearbyFakePermissionPrompter(granted = false)
+      val viewModel =
+        NearbyViewModel(
+          stationsRepository = NearbyTestStationsRepository(),
+          favoritesRepository = NearbyTestFavoritesRepository(),
+          settingsRepository = NearbyTestSettingsRepository(),
+          routeLauncher = NearbyNoOpRouteLauncher,
+          permissionPrompter = prompter,
+          datosBiziApi = NearbyNoOpDatosBiziApi,
+        )
+
+      viewModel.onOnboardingLocationPermissionDenied()
+      advanceUntilIdle()
+
+      assertEquals(false, viewModel.uiState.value.locationPermissionGranted)
+      assertEquals(true, viewModel.uiState.value.locationPermissionDenied)
+    }
+
+  @Test
+  fun `search filters stations by name number and address`() =
+    runTest(dispatcher) {
+      val stationsRepository = NearbyTestStationsRepository()
+      val viewModel =
+        NearbyViewModel(
+          stationsRepository = stationsRepository,
+          favoritesRepository = NearbyTestFavoritesRepository(),
+          settingsRepository = NearbyTestSettingsRepository(),
+          routeLauncher = NearbyNoOpRouteLauncher,
+          permissionPrompter = NoOpPermissionPrompter,
+          datosBiziApi = NearbyNoOpDatosBiziApi,
+        )
+      stationsRepository.state.value =
+        StationsState(
+          stations =
+            listOf(
+              nearbyStation(
+                id = "0048",
+                distanceMeters = 100,
+                name = "Plaza España",
+                address = "Calle Manifestación",
+              ),
+              nearbyStation(
+                id = "0100",
+                distanceMeters = 200,
+                name = "Calle Mayor",
+                address = "Avenida Independencia",
+              ),
+              nearbyStation(
+                id = "0200",
+                distanceMeters = 300,
+                name = "Puerta del Sol",
+                address = "Plaza España",
+              ),
+            ),
+          isLoading = false,
+        )
+      advanceUntilIdle()
+      assertEquals(
+        listOf("0048", "0100", "0200"),
+        viewModel.uiState.value.stations
+          .map { it.id },
+      )
+
+      viewModel.onSearchQueryChange("plaza espana")
+      advanceUntilIdle()
+      assertEquals("plaza espana", viewModel.uiState.value.searchQuery)
+      assertEquals(
+        listOf("0048", "0200"),
+        viewModel.uiState.value.stations
+          .map { it.id },
+      )
+
+      viewModel.onSearchQueryChange("48")
+      advanceUntilIdle()
+      assertEquals(
+        listOf("0048"),
+        viewModel.uiState.value.stations
+          .map { it.id },
+      )
+
+      viewModel.onSearchQueryChange("0048")
+      advanceUntilIdle()
+      assertEquals(
+        listOf("0048"),
+        viewModel.uiState.value.stations
+          .map { it.id },
+      )
+
+      viewModel.onSearchQueryChange("independencia")
+      advanceUntilIdle()
+      assertEquals(
+        listOf("0100"),
+        viewModel.uiState.value.stations
+          .map { it.id },
+      )
+    }
+
+  @Test
+  fun `search without matches exposes query with empty station list`() =
+    runTest(dispatcher) {
+      val stationsRepository = NearbyTestStationsRepository()
+      val viewModel =
+        NearbyViewModel(
+          stationsRepository = stationsRepository,
+          favoritesRepository = NearbyTestFavoritesRepository(),
+          settingsRepository = NearbyTestSettingsRepository(),
+          routeLauncher = NearbyNoOpRouteLauncher,
+          permissionPrompter = NoOpPermissionPrompter,
+          datosBiziApi = NearbyNoOpDatosBiziApi,
+        )
+      stationsRepository.state.value =
+        StationsState(
+          stations = listOf(nearbyStation(id = "s1", distanceMeters = 100, name = "Plaza España")),
+          isLoading = false,
+        )
+      advanceUntilIdle()
+
+      viewModel.onSearchQueryChange("estación inexistente")
+      advanceUntilIdle()
+
+      val state = viewModel.uiState.value
+      assertEquals("estación inexistente", state.searchQuery)
+      assertEquals(emptyList(), state.stations)
+      assertEquals(true, state.filters.isDefault)
+    }
+
+  @Test
+  fun `clearing search restores the full station list`() =
+    runTest(dispatcher) {
+      val stationsRepository = NearbyTestStationsRepository()
+      val viewModel =
+        NearbyViewModel(
+          stationsRepository = stationsRepository,
+          favoritesRepository = NearbyTestFavoritesRepository(),
+          settingsRepository = NearbyTestSettingsRepository(),
+          routeLauncher = NearbyNoOpRouteLauncher,
+          permissionPrompter = NoOpPermissionPrompter,
+          datosBiziApi = NearbyNoOpDatosBiziApi,
+        )
+      stationsRepository.state.value =
+        StationsState(
+          stations =
+            listOf(
+              nearbyStation(id = "s1", distanceMeters = 100, name = "Plaza España"),
+              nearbyStation(id = "s2", distanceMeters = 200, name = "Calle Mayor"),
+            ),
+          isLoading = false,
+        )
+      advanceUntilIdle()
+
+      viewModel.onSearchQueryChange("plaza")
+      advanceUntilIdle()
+      assertEquals(
+        listOf("s1"),
+        viewModel.uiState.value.stations
+          .map { it.id },
+      )
+
+      viewModel.onClearSearchQuery()
+      advanceUntilIdle()
+      assertEquals("", viewModel.uiState.value.searchQuery)
+      assertEquals(
+        listOf("s1", "s2"),
+        viewModel.uiState.value.stations
+          .map { it.id },
+      )
+    }
+
+  @Test
+  fun `changing city clears the active search query and filters`() =
+    runTest(dispatcher) {
+      val stationsRepository = NearbyTestStationsRepository()
+      val settingsRepository = NearbyTestSettingsRepository()
+      val viewModel =
+        NearbyViewModel(
+          stationsRepository = stationsRepository,
+          favoritesRepository = NearbyTestFavoritesRepository(),
+          settingsRepository = settingsRepository,
+          routeLauncher = NearbyNoOpRouteLauncher,
+          permissionPrompter = NoOpPermissionPrompter,
+          datosBiziApi = NearbyNoOpDatosBiziApi,
+        )
+      stationsRepository.state.value =
+        StationsState(
+          stations =
+            listOf(
+              nearbyStation(id = "s1", distanceMeters = 100, name = "Plaza España"),
+              nearbyStation(id = "s2", distanceMeters = 200, name = "Calle Mayor"),
+            ),
+          isLoading = false,
+        )
+      advanceUntilIdle()
+
+      viewModel.onSearchQueryChange("plaza")
+      viewModel.onSortSelected(NearbySort.MOST_BIKES)
+      viewModel.onMaxDistanceSelected(NearbyMaxDistance.KILOMETERS_1)
+      advanceUntilIdle()
+      assertEquals("plaza", viewModel.uiState.value.searchQuery)
+      assertEquals(false, viewModel.uiState.value.filters.isDefault)
+
+      settingsRepository.selectedCity.value = City.MADRID
+      advanceUntilIdle()
+
+      val state = viewModel.uiState.value
+      assertEquals("", state.searchQuery)
+      assertEquals(true, state.filters.isDefault)
+      assertEquals(listOf("s1", "s2"), state.stations.map { it.id })
+    }
+
+  @Test
+  fun `search combines with active filters and sort order`() =
+    runTest(dispatcher) {
+      val stationsRepository = NearbyTestStationsRepository()
+      val viewModel =
+        NearbyViewModel(
+          stationsRepository = stationsRepository,
+          favoritesRepository = NearbyTestFavoritesRepository(),
+          settingsRepository = NearbyTestSettingsRepository(),
+          routeLauncher = NearbyNoOpRouteLauncher,
+          permissionPrompter = NoOpPermissionPrompter,
+          datosBiziApi = NearbyNoOpDatosBiziApi,
+        )
+      stationsRepository.state.value =
+        StationsState(
+          stations =
+            listOf(
+              nearbyStation(id = "a", distanceMeters = 100, bikes = 2, name = "Plaza Norte", address = "Calle 1"),
+              nearbyStation(id = "b", distanceMeters = 1_500, bikes = 9, name = "Plaza Sur", address = "Calle 2"),
+              nearbyStation(id = "c", distanceMeters = 200, bikes = 6, name = "Calle Centro", address = "Calle 3"),
+            ),
+          isLoading = false,
+        )
+      advanceUntilIdle()
+
+      viewModel.onSearchQueryChange("plaza")
+      viewModel.onSortSelected(NearbySort.MOST_BIKES)
+      advanceUntilIdle()
+      assertEquals(
+        listOf("b", "a"),
+        viewModel.uiState.value.stations
+          .map { it.id },
+      )
+
+      viewModel.onMaxDistanceSelected(NearbyMaxDistance.KILOMETERS_1)
+      advanceUntilIdle()
+      assertEquals(
+        listOf("a"),
+        viewModel.uiState.value.stations
+          .map { it.id },
+      )
+
+      viewModel.onClearSearchQuery()
+      advanceUntilIdle()
+      assertEquals(
+        listOf("c", "a"),
+        viewModel.uiState.value.stations
+          .map { it.id },
+      )
+      assertEquals(NearbySort.MOST_BIKES, viewModel.uiState.value.filters.sort)
+      assertEquals(NearbyMaxDistance.KILOMETERS_1, viewModel.uiState.value.filters.maxDistance)
+    }
+
+  @Test
+  fun `search returns all matching stations beyond twelve`() =
+    runTest(dispatcher) {
+      val stationsRepository = NearbyTestStationsRepository()
+      val viewModel =
+        NearbyViewModel(
+          stationsRepository = stationsRepository,
+          favoritesRepository = NearbyTestFavoritesRepository(),
+          settingsRepository = NearbyTestSettingsRepository(),
+          routeLauncher = NearbyNoOpRouteLauncher,
+          permissionPrompter = NoOpPermissionPrompter,
+          datosBiziApi = NearbyNoOpDatosBiziApi,
+        )
+      val stations =
+        (0 until 15).map { index ->
+          nearbyStation(
+            id = "s$index",
+            distanceMeters = 100 + index * 100,
+            name = "Plaza $index",
+          )
+        }
+      stationsRepository.state.value = StationsState(stations = stations, isLoading = false)
+      advanceUntilIdle()
+      assertEquals(15, viewModel.uiState.value.stations.size)
+
+      viewModel.onSearchQueryChange("plaza")
+      advanceUntilIdle()
+
+      val visible = viewModel.uiState.value.stations
+      assertEquals(15, visible.size)
+      assertEquals((0 until 15).map { "s$it" }, visible.map { it.id })
+    }
 }
 
 private class NearbyTestStationsRepository : StationsRepository {
@@ -412,6 +825,24 @@ private object NearbyNoOpRouteLauncher : RouteLauncher {
   override fun launchWalkToLocation(destination: GeoPoint) = Unit
 }
 
+private class NearbyFakePermissionPrompter(
+  var granted: Boolean,
+  private val grantOnRequest: Boolean = false,
+) : PermissionPrompter {
+  var openSettingsCalls = 0
+
+  override suspend fun hasLocationPermission(): Boolean = granted
+
+  override suspend fun requestLocationPermission(): Boolean {
+    if (grantOnRequest) granted = true
+    return granted
+  }
+
+  override fun openAppSettings() {
+    openSettingsCalls++
+  }
+}
+
 private object NearbyNoOpDatosBiziApi : DatosBiziApi {
   override fun supports(cityId: String): Boolean = false
 
@@ -426,11 +857,13 @@ private fun nearbyStation(
   distanceMeters: Int,
   bikes: Int = 4,
   slots: Int = 6,
+  name: String = "Station $id",
+  address: String = "Centro",
 ): Station =
   Station(
     id = id,
-    name = "Station $id",
-    address = "Centro",
+    name = name,
+    address = address,
     location = GeoPoint(41.65, -0.88),
     bikesAvailable = bikes,
     slotsFree = slots,

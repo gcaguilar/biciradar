@@ -9,7 +9,7 @@
 
 ## Nearest station looks wrong
 
-- Check location permission status.
+- Check location permission status in **Profile / Settings → Permissions**. If it was denied, use **Open settings** in the Nearby location banner or in Settings, or enable it from system settings.
 - Disable battery saver for the app if background location refresh is restricted.
 - Move to an open-sky area and retry.
 

@@ -28,7 +28,9 @@ directions when you are on foot and cycling directions when you are riding.
 
 ## Filtering and sorting Nearby
 
-The Nearby list has a **Filters** button that opens a panel where you can:
+The Nearby list has a **Search station** field to find any station by name,
+address, or station number, and shows the full scrollable list of matching
+stations. It also has a **Filters** button that opens a panel where you can:
 
 - **Bike type**: both, e-bikes, or mechanical bikes. This option only appears in
   cities whose data distinguishes both types.
@@ -41,8 +43,8 @@ The Nearby list has a **Filters** button that opens a panel where you can:
 current hour; otherwise it falls back to the availability reported right now.
 Patterns are built from a rolling week of observations, so a city that was just
 added falls back to live availability until it has collected samples for that
-hour. Filters and sorting apply for the current session and reset when you
-switch city.
+hour. Filters, search, and sorting apply for the current session and reset when
+you switch city.
 
 ## Usage patterns
 
@@ -107,6 +109,12 @@ To delete your account, open **Profile → Cuenta → Eliminar cuenta**. The app
 deletes the account and the data tied to it on the server (routines, alerts and
 registered devices), removes the local copy of the routines and signs you out.
 The action cannot be undone. Favorites and saved places stay on the device.
+
+**Profile / Settings** also shows the current location and notification
+permission status (granted, denied, or not requested) with a shortcut to the
+system app settings, plus the installed app version and whether the app is in
+local mode or synced with your account. These values refresh when you return
+from the system settings.
 
 ## Next
 

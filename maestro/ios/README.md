@@ -38,12 +38,19 @@ Variables usadas por los flujos:
 | Variable | Uso |
 | --- | --- |
 | `CITY_SEARCH` / `CITY_NAME` | Búsqueda y selección de ciudad en primera apertura. |
-| `TEST_STATION_NAME` | Estación visible en la ciudad para abrir/guardar. Ajustar al entorno. |
+| `TEST_STATION_NAME` | Estación visible en la ciudad para abrir/guardar. El feed en vivo cambia: sobrescribir con una estación visible del feed actual. Los flujos la buscan en Cerca, así que el orden de la lista ya no importa. |
+| `TEST_STATION_QUERY` | Subcadena o número de estación URL-safe usada por `assistant-smoke.yaml` (solo Android); sobrescribir junto con `TEST_STATION_NAME` si el feed cambia. |
 | `TEST_SEARCH_QUERY` | Texto de búsqueda en el mapa. |
 | `SYS_ALLOW` / `SYS_ALLOW_LOCATION` / `SYS_AUTH_CONTINUE` | Botones de diálogos de sistema iOS en el idioma del simulador. |
 | `AUTH_EMAIL_FIELD` / `AUTH_PASSWORD_FIELD` / `AUTH_SUBMIT` | Selectores por texto de la pantalla de login Auth0 del tenant de pruebas. |
 | `AUTH_EMAIL` / `AUTH_PASSWORD` | Credenciales del usuario de pruebas. |
-| `TAB_PROFILE_IOS` | Etiqueta actual del tab nativo de perfil (`Perfil`, hardcodeada en iOS). |
+| `RUN_AUTH` | `false` por defecto; con `true` ejecuta el login/logout Auth0 de `10-profile-account.yaml`. |
+| `${L_settings}` | Etiqueta localizada del tab Ajustes, equivalente a la de Compose; se usa junto con `id: "tab_settings"`. |
+| `id: "tab_*"` | Identificadores estables de tabs (`tab_nearby`, `tab_map`, `tab_favorites`, `tab_trip`, `tab_settings`), definidos en `UITabBarItem.accessibilityIdentifier` y en los `testTag` de Compose. |
+
+`maestro_i18n.py --check` también comprueba que las 5 claves `tab_*` existen en
+los 5 `apple/iosApp/*.lproj/Localizable.strings` y coinciden con los labels de
+`nearby`/`map`/`favorites`/`trip`/`settings` de Compose.
 
 ## Flujos
 
@@ -59,3 +66,9 @@ Variables usadas por los flujos:
 - `06-trip-logged-in.yaml`: login, destino favorito y picker de estación.
 - `07-routines.yaml`: abrir editor de rutina desde Ajustes.
 - `08-settings.yaml`: Atajos, Novedades y fuentes de datos.
+- `09-nearby-location-permissions.yaml`: banner compacto de ubicación y salida a Ajustes.
+- `10-profile-account.yaml`: cuenta en Ajustes y login/logout opcional con `RUN_AUTH=true`.
+
+`maestro/android/assistant-smoke.yaml` es solo Android: iOS no parsea el host
+`assistant` en `AppleDeepLinkParser`; las acciones de Assistant se cubren con
+Siri/App Intents, tests Swift o manual.

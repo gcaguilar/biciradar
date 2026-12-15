@@ -1,14 +1,19 @@
 appId: com.gcaguilar.biciradar
 ---
 - assertVisible: "${L_nearbyStations}"
+- tapOn: "${L_nearbySearchStation}"
+- inputText: "${TEST_STATION_NAME}"
+- hideKeyboard
+- assertVisible: "${TEST_STATION_NAME}"
 - tapOn:
+    id: "station_row_.*"
     text: "${TEST_STATION_NAME}"
-    index: 2
 - runFlow:
     when:
       visible: "${SYS_MAP_SKIP}"
     commands:
       - tapOn: "${SYS_MAP_SKIP}"
 - assertVisible: "${L_saveThisStation}"
-- tapOn: "${L_save}"
+- tapOn:
+    id: "station_save_toggle"
 - back

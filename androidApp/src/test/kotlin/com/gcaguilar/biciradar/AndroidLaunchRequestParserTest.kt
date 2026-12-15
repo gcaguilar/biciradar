@@ -323,6 +323,54 @@ class AndroidLaunchRequestParserTest {
   }
 
   @Test
+  fun `parseLaunchPayload resolves assistant deep link host and query parameters`() {
+    val openAssistantPayload =
+      parseLaunchPayload(
+        source =
+          AndroidLaunchSource(
+            deepLinkHost = "assistant",
+          ),
+      )
+    val favoritesPayload =
+      parseLaunchPayload(
+        source =
+          AndroidLaunchSource(
+            deepLinkHost = "assistant",
+            deepLinkAction = FAVORITE_STATIONS_ACTION,
+          ),
+      )
+    val bikeCountPayload =
+      parseLaunchPayload(
+        source =
+          AndroidLaunchSource(
+            deepLinkHost = "assistant",
+            deepLinkAction = STATION_BIKE_COUNT_ACTION,
+            deepLinkStationQuery = "Plaza",
+          ),
+      )
+    val slotCountPayload =
+      parseLaunchPayload(
+        source =
+          AndroidLaunchSource(
+            deepLinkHost = "assistant",
+            deepLinkAction = STATION_SLOT_COUNT_ACTION,
+            deepLinkQuery = "48",
+          ),
+      )
+
+    assertEquals(MobileLaunchRequest.OpenAssistant, openAssistantPayload?.launchRequest)
+    assertEquals(MobileLaunchRequest.Favorites, favoritesPayload?.launchRequest)
+    assertEquals(
+      AssistantLaunchRequest.StationBikeCount(stationQuery = "Plaza"),
+      bikeCountPayload?.assistantLaunchRequest,
+    )
+    assertEquals(
+      AssistantLaunchRequest.StationSlotCount(stationQuery = "48"),
+      slotCountPayload?.assistantLaunchRequest,
+    )
+  }
+
+  @Test
   fun `parseLaunchRequest resolves saved place alerts action`() {
     assertEquals(
       MobileLaunchRequest.SavedPlaceAlerts,

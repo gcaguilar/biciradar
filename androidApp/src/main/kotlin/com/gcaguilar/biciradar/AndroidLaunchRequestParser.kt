@@ -230,6 +230,7 @@ private fun canonicalDeepLinkAction(host: String?): String? =
     "station" -> ActionIds.SHOW_STATION_ACTION
     "monitor" -> ActionIds.MONITOR_STATION_ACTION
     "city" -> ActionIds.SELECT_CITY_ACTION
+    "assistant" -> ActionIds.OPEN_ASSISTANT_ACTION
     else -> null
   }
 

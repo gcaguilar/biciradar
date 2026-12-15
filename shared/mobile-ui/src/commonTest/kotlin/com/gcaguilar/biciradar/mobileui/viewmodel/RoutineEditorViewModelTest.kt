@@ -191,6 +191,46 @@ class RoutineEditorViewModelTest {
       assertEquals("Plaza Espana", step.stationName)
       assertEquals(SurfaceMonitoringKind.Docks, step.kind)
     }
+
+  @Test
+  fun `picker search filters local stations in search and map modes and clears on exit`() =
+    runTest(dispatcher) {
+      val (viewModel, _, _) = buildViewModel()
+      advanceUntilIdle()
+
+      viewModel.onEnterPicker(RoutineStationPickerMode.Map)
+      viewModel.onPickerQueryChange("plaza")
+      advanceUntilIdle()
+      assertEquals(RoutineStationPickerMode.Map, viewModel.uiState.value.pickerMode)
+      assertEquals(
+        listOf("station-1"),
+        viewModel.uiState.value.filteredStations
+          .map { it.id },
+      )
+
+      viewModel.onPickerQueryChange("sin coincidencias")
+      advanceUntilIdle()
+      assertTrue(
+        viewModel.uiState.value.filteredStations
+          .isEmpty(),
+      )
+
+      viewModel.onExitPicker()
+      advanceUntilIdle()
+      val cleared = viewModel.uiState.value
+      assertEquals(null, cleared.pickerMode)
+      assertEquals("", cleared.pickerQuery)
+      assertTrue(cleared.filteredStations.isEmpty())
+
+      viewModel.onEnterPicker(RoutineStationPickerMode.Search)
+      viewModel.onPickerQueryChange("plaza")
+      advanceUntilIdle()
+      assertEquals(
+        listOf("station-1"),
+        viewModel.uiState.value.filteredStations
+          .map { it.id },
+      )
+    }
 }
 
 private class FakeRoutineRepository : RoutineRepository {

@@ -1,0 +1,41 @@
+appId: com.gcaguilar.biciradar
+name: Android - Profile account sign in and sign out
+tags:
+  - android
+  - smoke
+  - regression
+---
+# Account is centralized in Settings/Profile. With RUN_AUTH=true the flow signs
+# in with AUTH_EMAIL/AUTH_PASSWORD and signs out; deleting an account stays in
+# a separate destructive flow.
+- runFlow: shared/start_ready.yaml
+- tapOn:
+    id: "tab_settings"
+- assertVisible:
+    id: "profile_account_section"
+- assertVisible: "${L_accountTitle}"
+- assertVisible: "${L_accountLocalOnlyDescription}"
+- runFlow:
+    when:
+      true: ${RUN_AUTH}
+    commands:
+      - tapOn:
+          id: "profile_account_sign_in"
+      - runFlow:
+          when:
+            visible: "${SYS_AUTH_CONTINUE}"
+          commands:
+            - tapOn: "${SYS_AUTH_CONTINUE}"
+      - tapOn: "${AUTH_EMAIL_FIELD}"
+      - inputText: "${AUTH_EMAIL}"
+      - tapOn: "${AUTH_PASSWORD_FIELD}"
+      - inputText: "${AUTH_PASSWORD}"
+      - tapOn: "${AUTH_SUBMIT}"
+      - assertVisible: "${L_accountSignedInDescription}"
+      - assertVisible:
+          id: "profile_account_sign_out"
+      - tapOn:
+          id: "profile_account_sign_out"
+      - assertVisible:
+          id: "profile_account_sign_in"
+      - assertVisible: "${L_accountLocalOnlyDescription}"

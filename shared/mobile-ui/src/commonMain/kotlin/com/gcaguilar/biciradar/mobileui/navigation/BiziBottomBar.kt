@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
@@ -39,6 +40,7 @@ fun BiziBottomBar(
         onClick = { navController.navigateToPrimaryDestination(tab.screen()) },
         icon = { PrimaryTabIcon(tab, selected) },
         label = { Text(stringResource(tab.labelKey)) },
+        modifier = Modifier.testTag(tab.testTag),
       )
     }
   }

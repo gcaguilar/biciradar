@@ -30,5 +30,6 @@ fun StationEntity.toDomain(origin: GeoPoint): Station {
     sourceLabel = "BiciRadar",
     ebikesAvailable = ebikesAvailable,
     regularBikesAvailable = regularBikesAvailable,
+    updatedAtEpoch = updatedAt,
   )
 }

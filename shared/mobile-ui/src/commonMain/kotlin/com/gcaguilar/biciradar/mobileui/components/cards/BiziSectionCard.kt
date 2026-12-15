@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import com.gcaguilar.biciradar.mobileui.BiziCard
@@ -24,6 +25,7 @@ internal fun BiziSectionCard(
   description: String? = null,
   actionLabel: String? = null,
   onAction: (() -> Unit)? = null,
+  actionTestTag: String? = null,
   onClick: (() -> Unit)? = null,
   contentSpacing: Dp = BiziSpacing.large,
   content: (@Composable ColumnScope.() -> Unit)? = null,
@@ -44,7 +46,10 @@ internal fun BiziSectionCard(
       content?.invoke(this)
       if (actionLabel != null && onAction != null) {
         Row {
-          TextButton(onClick = onAction) {
+          TextButton(
+            onClick = onAction,
+            modifier = if (actionTestTag != null) Modifier.testTag(actionTestTag) else Modifier,
+          ) {
             Text(actionLabel, style = MaterialTheme.typography.bodySmall)
           }
         }

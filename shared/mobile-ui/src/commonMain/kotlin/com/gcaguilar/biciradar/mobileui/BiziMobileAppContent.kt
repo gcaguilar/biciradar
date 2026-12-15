@@ -9,6 +9,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.gcaguilar.biciradar.core.AssistantAction
 import com.gcaguilar.biciradar.core.City
 import com.gcaguilar.biciradar.core.PlatformBindings
@@ -193,12 +195,15 @@ internal object BiziMobileAppContent {
     onFavoriteToggle: (Station) -> Unit,
     onQuickRoute: (Station) -> Unit,
     onRequestLocationPermission: () -> Unit,
+    onOpenLocationSettings: () -> Unit,
     onTripModeSelected: (TripMode) -> Unit,
     onBikeTypeSelected: (com.gcaguilar.biciradar.mobileui.NearbyBikeType) -> Unit,
     onMaxDistanceSelected: (com.gcaguilar.biciradar.mobileui.NearbyMaxDistance) -> Unit,
     onFavoritesOnlyToggled: () -> Unit,
     onSortSelected: (com.gcaguilar.biciradar.mobileui.NearbySort) -> Unit,
     onClearFilters: () -> Unit,
+    onSearchQueryChange: (String) -> Unit,
+    onClearSearchQuery: () -> Unit,
     refreshControl: @Composable () -> Unit,
     showFeedbackNudge: Boolean,
     onFeedbackOpened: () -> Unit,
@@ -219,12 +224,15 @@ internal object BiziMobileAppContent {
       onFavoriteToggle = onFavoriteToggle,
       onQuickRoute = onQuickRoute,
       onRequestLocationPermission = onRequestLocationPermission,
+      onOpenLocationSettings = onOpenLocationSettings,
       onTripModeSelected = onTripModeSelected,
       onBikeTypeSelected = onBikeTypeSelected,
       onMaxDistanceSelected = onMaxDistanceSelected,
       onFavoritesOnlyToggled = onFavoritesOnlyToggled,
       onSortSelected = onSortSelected,
       onClearFilters = onClearFilters,
+      onSearchQueryChange = onSearchQueryChange,
+      onClearSearchQuery = onClearSearchQuery,
       refreshControl = refreshControl,
       showFeedbackBottomSheet = showFeedbackBottomSheet,
       onFeedbackDismiss = {
@@ -261,12 +269,15 @@ internal object BiziMobileAppContent {
       onFavoriteToggle = viewModel::onFavoriteToggle,
       onQuickRoute = viewModel::onQuickRoute,
       onRequestLocationPermission = viewModel::onRequestLocationPermission,
+      onOpenLocationSettings = viewModel::onOpenLocationSettings,
       onTripModeSelected = viewModel::onTripModeChanged,
       onBikeTypeSelected = viewModel::onBikeTypeSelected,
       onMaxDistanceSelected = viewModel::onMaxDistanceSelected,
       onFavoritesOnlyToggled = viewModel::onFavoritesOnlyToggled,
       onSortSelected = viewModel::onSortSelected,
       onClearFilters = viewModel::onClearFilters,
+      onSearchQueryChange = viewModel::onSearchQueryChange,
+      onClearSearchQuery = viewModel::onClearSearchQuery,
       refreshControl = {
         NearbyRefreshControl(
           viewModel = viewModel,
@@ -403,8 +414,20 @@ internal object BiziMobileAppContent {
     onOpenShortcuts: () -> Unit = {},
     onOpenRoutines: () -> Unit = {},
     onRateApp: () -> Unit = {},
+    onLogin: () -> Unit = {},
+    onLogout: () -> Unit = {},
     onDeleteAccount: () -> Unit = {},
     onDismissAccountDeletionResult: () -> Unit = {},
+    authState: com.gcaguilar.biciradar.core.auth.AuthState =
+      com.gcaguilar.biciradar.core.auth.AuthState.Anonymous,
+    authConfigured: Boolean = false,
+    backendConfigured: Boolean = false,
+    appVersion: String = "",
+    locationPermissionStatus: com.gcaguilar.biciradar.mobileui.viewmodel.PermissionStatus =
+      com.gcaguilar.biciradar.mobileui.viewmodel.PermissionStatus.NotRequested,
+    notificationsPermissionStatus: com.gcaguilar.biciradar.mobileui.viewmodel.PermissionStatus =
+      com.gcaguilar.biciradar.mobileui.viewmodel.PermissionStatus.NotRequested,
+    onOpenAppSettings: () -> Unit = {},
   ) = ProfileScreen(
     state =
       com.gcaguilar.biciradar.mobileui.viewmodel.ProfileUiState(
@@ -415,6 +438,12 @@ internal object BiziMobileAppContent {
         selectedCity = selectedCity,
         showProfileSetupCard = showProfileSetupCard,
         filteredCities = sortedCitiesByDisplayName,
+        authState = authState,
+        authConfigured = authConfigured,
+        backendConfigured = backendConfigured,
+        appVersion = appVersion,
+        locationPermissionStatus = locationPermissionStatus,
+        notificationsPermissionStatus = notificationsPermissionStatus,
       ),
     mobilePlatform = mobilePlatform,
     paddingValues = paddingValues,
@@ -430,8 +459,11 @@ internal object BiziMobileAppContent {
     onOpenRoutines = onOpenRoutines,
     onOpenFeedback = onOpenFeedback,
     onRateApp = onRateApp,
+    onLogin = onLogin,
+    onLogout = onLogout,
     onDeleteAccount = onDeleteAccount,
     onDismissAccountDeletionResult = onDismissAccountDeletionResult,
+    onOpenAppSettings = onOpenAppSettings,
   )
 
   @Composable
@@ -447,6 +479,12 @@ internal object BiziMobileAppContent {
   ) {
     val scope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsState()
+    LaunchedEffect(viewModel) {
+      viewModel.refreshPermissions()
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+      viewModel.refreshPermissions()
+    }
     ProfileScreen(
       state = uiState,
       mobilePlatform = mobilePlatform,
@@ -467,8 +505,11 @@ internal object BiziMobileAppContent {
           platformBindings.reviewPrompter.requestInAppReviewOrStoreFallback()
         }
       },
+      onLogin = viewModel::onLogin,
+      onLogout = viewModel::onLogout,
       onDeleteAccount = viewModel::onDeleteAccount,
       onDismissAccountDeletionResult = viewModel::onDismissAccountDeletionResult,
+      onOpenAppSettings = viewModel::onOpenAppSettings,
     )
   }
 
@@ -565,6 +606,7 @@ internal object BiziMobileAppContent {
       onRoute = { uiState.station?.let(viewModel::onRoute) },
       onUpsertSavedPlaceAlert = viewModel::onUpsertSavedPlaceAlert,
       onRemoveSavedPlaceAlertForTarget = viewModel::onRemoveSavedPlaceAlertForTarget,
+      onRefresh = viewModel::onRefresh,
       showBackButton = showBackButton,
     )
   }

@@ -10,8 +10,21 @@ tags:
 - tapOn: "${L_mapSearchStationOrAddress}"
 - inputText: "${TEST_SEARCH_QUERY}"
 - hideKeyboard
-- assertVisible: "${L_mapFilterBikesAndSlots}"
-- tapOn: "${L_mapFilterBikesAndSlots}"
-- assertVisible: "${L_mapFilterHasBikes}"
-- tapOn: "${L_mapFilterHasBikes}"
+- assertVisible:
+    id: "map_filter_BIKES_AND_SLOTS"
+- tapOn:
+    id: "map_filter_BIKES_AND_SLOTS"
+- assertVisible:
+    id: "map_filter_HAS_BIKES"
+- tapOn:
+    id: "map_filter_HAS_BIKES"
+- assertVisible:
+    id: "map_filter_AIR_QUALITY"
+- assertVisible:
+    id: "map_filter_POLLEN"
+- tapOn:
+    id: "map_filter_AIR_QUALITY"
+- assertVisible: "${L_mapClearEnvironmentalLayer}"
+- tapOn: "${L_mapClearEnvironmentalLayer}"
+- assertNotVisible: "${L_mapClearEnvironmentalLayer}"
 - assertVisible: "${L_mapSearchStationOrAddress}"

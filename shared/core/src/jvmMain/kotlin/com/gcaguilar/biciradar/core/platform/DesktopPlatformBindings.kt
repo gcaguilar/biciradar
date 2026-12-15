@@ -144,6 +144,8 @@ private class DesktopPermissionPrompter : PermissionPrompter {
   override suspend fun hasLocationPermission(): Boolean = false
 
   override suspend fun requestLocationPermission(): Boolean = false
+
+  override fun openAppSettings() = Unit
 }
 
 private class DesktopExternalLinks(

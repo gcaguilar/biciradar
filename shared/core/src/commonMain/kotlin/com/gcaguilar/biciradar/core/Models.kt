@@ -28,6 +28,8 @@ data class Station(
   val sourceLabel: String = "BiciRadar",
   val ebikesAvailable: Int = 0,
   val regularBikesAvailable: Int = 0,
+  /** Source timestamp for this station's availability, in epoch milliseconds. */
+  val updatedAtEpoch: Long? = null,
 )
 
 @Serializable

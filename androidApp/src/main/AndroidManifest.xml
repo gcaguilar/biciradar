@@ -47,6 +47,12 @@
                 <data android:scheme="${auth0Scheme}" android:host="station" />
                 <data android:scheme="${auth0Scheme}" android:host="monitor" />
                 <data android:scheme="${auth0Scheme}" android:host="city" />
+                <!--
+                  Android Assistant smoke/deep links, e.g.
+                  biciradar://assistant?action=station_bike_count&station_query=Plaza
+                  Parsed by AndroidLaunchRequestParser (action/station_query).
+                -->
+                <data android:scheme="${auth0Scheme}" android:host="assistant" />
             </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"

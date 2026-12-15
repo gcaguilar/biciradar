@@ -56,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -75,12 +76,6 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.delete
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favorite
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favorites
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertActive
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertConditionBikesPlural
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertConditionBikesSingular
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertConditionNoBikes
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertConditionNoSlots
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertConditionSlotsPlural
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertConditionSlotsSingular
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertInactive
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesCustomCategoriesTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesCustomCategoryPlaceholder
@@ -102,12 +97,14 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.home
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.myStations
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.remove
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.route
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsBell
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsBellFor
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceNotSet
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.slots
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.useSearchToAssignStation
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.work
 import com.gcaguilar.biciradar.mobileui.BiziSpacing
+import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.DataFreshnessBanner
 import com.gcaguilar.biciradar.mobileui.LocalBiziCardShape
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
@@ -131,6 +128,7 @@ import com.gcaguilar.biciradar.mobileui.layout.BiziStationGridMinCellWidth
 import com.gcaguilar.biciradar.mobileui.pageBackgroundColor
 import com.gcaguilar.biciradar.mobileui.responsivePageWidth
 import com.gcaguilar.biciradar.mobileui.routeIcon
+import com.gcaguilar.biciradar.mobileui.savedPlaceAlertConditionLabel
 import com.gcaguilar.biciradar.mobileui.viewmodel.FavoritesUiState
 import org.jetbrains.compose.resources.stringResource
 
@@ -207,12 +205,14 @@ internal fun FavoritesScreen(
     SavedPlaceAlertEditorSheet(
       target = target,
       existingRule = rule,
-      onDismiss = { },
+      onDismiss = { alertEditor = null },
       onSave = { cond ->
         onUpsertSavedPlaceAlert(target, cond)
+        alertEditor = null
       },
       onRemove = {
         onRemoveSavedPlaceAlertForTarget(target)
+        alertEditor = null
       },
     )
   }
@@ -276,13 +276,14 @@ internal fun FavoritesScreen(
           ) {
             Surface(
               onClick = onOpenSavedPlaceAlerts,
+              modifier = Modifier.testTag(BiziTestTags.FavoritesAlertsButton),
               shape = MaterialTheme.shapes.large,
               color = colors.surface,
               border = if (mobilePlatform == MobileUiPlatform.IOS) BorderStroke(1.dp, colors.panel) else null,
             ) {
               Icon(
                 imageVector = Icons.Filled.Notifications,
-                contentDescription = null,
+                contentDescription = stringResource(Res.string.savedPlaceAlertsTitle),
                 tint = colors.red,
                 modifier = Modifier.padding(12.dp),
               )
@@ -326,7 +327,7 @@ internal fun FavoritesScreen(
               ),
             )
           }
-        val homeSavedPlaceAlertLabel = rule?.let { savedPlaceAlertConditionSummary(it.condition) }
+        val homeSavedPlaceAlertLabel = rule?.let { savedPlaceAlertConditionLabel(it.condition) }
         val workRule =
           workStation?.let { station ->
             findSavedPlaceAlertRule(
@@ -340,7 +341,7 @@ internal fun FavoritesScreen(
               ),
             )
           }
-        val workSavedPlaceAlertLabel = workRule?.let { savedPlaceAlertConditionSummary(it.condition) }
+        val workSavedPlaceAlertLabel = workRule?.let { savedPlaceAlertConditionLabel(it.condition) }
 
         // Tarjetas fijadas (Casa, Trabajo y categorías custom) en una grilla de dos columnas.
         val pinnedCards: List<@Composable () -> Unit> =
@@ -349,6 +350,7 @@ internal fun FavoritesScreen(
               SavedPlaceCard(
                 mobilePlatform = mobilePlatform,
                 title = stringResource(Res.string.home),
+                testTagKey = BiziTestTags.SavedPlaceHomeCard,
                 station = homeStation,
                 assignmentCandidate = assignmentCandidate,
                 onAssignCandidate = onAssignHomeStation,
@@ -395,6 +397,7 @@ internal fun FavoritesScreen(
               SavedPlaceCard(
                 mobilePlatform = mobilePlatform,
                 title = stringResource(Res.string.work),
+                testTagKey = BiziTestTags.SavedPlaceWorkCard,
                 station = workStation,
                 assignmentCandidate = assignmentCandidate,
                 onAssignCandidate = onAssignWorkStation,
@@ -453,11 +456,12 @@ internal fun FavoritesScreen(
                     ),
                   )
                 }
-              val categorySavedPlaceAlertLabel = categoryRule?.let { savedPlaceAlertConditionSummary(it.condition) }
+              val categorySavedPlaceAlertLabel = categoryRule?.let { savedPlaceAlertConditionLabel(it.condition) }
               add {
                 SavedPlaceCard(
                   mobilePlatform = mobilePlatform,
                   title = favoriteCategoryLabel(category, homeLabel, workLabel, favoriteLabel),
+                  testTagKey = "custom_${category.id}",
                   station = assignedStation,
                   assignmentCandidate = assignmentCandidate,
                   onAssignCandidate = { onAssignCandidateToCategory(category.id) },
@@ -682,11 +686,18 @@ internal fun DismissibleFavoriteStationRow(
             {
               IconButton(
                 onClick = onSavedPlaceAlertClick,
-                modifier = Modifier.size(40.dp),
+                modifier =
+                  Modifier
+                    .size(40.dp)
+                    .testTag(BiziTestTags.stationAlertBell(station.id)),
               ) {
                 Icon(
                   imageVector = if (savedPlaceAlertActive) Icons.Filled.Notifications else Icons.Outlined.Notifications,
-                  contentDescription = stringResource(Res.string.savedPlaceAlertsBell),
+                  contentDescription =
+                    stringResource(
+                      Res.string.savedPlaceAlertsBellFor,
+                      stringResource(Res.string.favorite),
+                    ),
                   tint = if (savedPlaceAlertActive) LocalBiziColors.current.blue else LocalBiziColors.current.muted,
                 )
               }
@@ -700,6 +711,7 @@ internal fun DismissibleFavoriteStationRow(
               label = stringResource(Res.string.home),
               tint = LocalBiziColors.current.green,
               onClick = onAssignHome,
+              modifier = Modifier.testTag(BiziTestTags.stationAssignRole(station.id, "home")),
             )
           }
           if (canAssignWork) {
@@ -707,6 +719,7 @@ internal fun DismissibleFavoriteStationRow(
               label = stringResource(Res.string.work),
               tint = LocalBiziColors.current.blue,
               onClick = onAssignWork,
+              modifier = Modifier.testTag(BiziTestTags.stationAssignRole(station.id, "work")),
             )
           }
         },
@@ -727,11 +740,13 @@ internal fun SavedPlaceCard(
   onOpenStationDetails: (Station) -> Unit,
   onQuickRoute: (Station) -> Unit,
   routeIcon: ImageVector,
+  testTagKey: String = "",
   onSavedPlaceAlertClick: (() -> Unit)? = null,
   savedPlaceAlertLabel: String? = null,
   savedPlaceAlertActive: Boolean = false,
 ) {
   val colors = LocalBiziColors.current
+  val tagKey = testTagKey.ifBlank { "saved_place" }
   val assignableCandidate = assignmentCandidate?.takeIf { it.id != station?.id }
   val homeLabel = stringResource(Res.string.home)
   val workLabel = stringResource(Res.string.work)
@@ -749,6 +764,7 @@ internal fun SavedPlaceCard(
     modifier =
       Modifier
         .fillMaxWidth()
+        .testTag(BiziTestTags.savedPlaceAction(tagKey, "card"))
         .animateContentSize(animationSpec = spring(dampingRatio = 0.88f, stiffness = 500f)),
     shape = LocalBiziCardShape.current,
     border = biziCardBorder(),
@@ -774,7 +790,13 @@ internal fun SavedPlaceCard(
         ) {
           LiveStatusDot(isLive = hasGoodAvailability)
           if (station != null) {
-            IconButton(onClick = onClear, modifier = Modifier.size(28.dp)) {
+            IconButton(
+              onClick = onClear,
+              modifier =
+                Modifier
+                  .size(28.dp)
+                  .testTag(BiziTestTags.savedPlaceAction(tagKey, "clear")),
+            ) {
               Icon(
                 imageVector = Icons.Filled.Close,
                 contentDescription = stringResource(Res.string.remove),
@@ -787,7 +809,10 @@ internal fun SavedPlaceCard(
       }
       if (station != null) {
         Column(
-          modifier = Modifier.clickable { onOpenStationDetails(station) },
+          modifier =
+            Modifier
+              .testTag(BiziTestTags.savedPlaceAction(tagKey, "station"))
+              .clickable { onOpenStationDetails(station) },
           verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
           Text(
@@ -835,7 +860,7 @@ internal fun SavedPlaceCard(
         if (hasGoodAvailability) {
           Button(
             onClick = { onQuickRoute(station) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.savedPlaceAction(tagKey, "route")),
             colors = ButtonDefaults.buttonColors(containerColor = colors.red, contentColor = colors.onAccent),
           ) {
             Icon(routeIcon, contentDescription = null)
@@ -845,7 +870,7 @@ internal fun SavedPlaceCard(
         } else {
           OutlinedButton(
             onClick = { onQuickRoute(station) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.savedPlaceAction(tagKey, "route")),
           ) {
             Icon(routeIcon, contentDescription = null)
             Spacer(Modifier.width(8.dp))
@@ -858,6 +883,7 @@ internal fun SavedPlaceCard(
             tint = colors.blue,
             borderTint = colors.blue.copy(alpha = 0.16f),
             onClick = { onAssignCandidate(assignableCandidate) },
+            modifier = Modifier.testTag(BiziTestTags.savedPlaceAction(tagKey, "assign")),
           )
           Text(
             text = stringResource(Res.string.currentSearchAssignmentHint, assignableCandidate.name, title),
@@ -877,6 +903,7 @@ internal fun SavedPlaceCard(
             tint = colors.blue,
             borderTint = colors.blue.copy(alpha = 0.16f),
             onClick = { onAssignCandidate(assignableCandidate) },
+            modifier = Modifier.testTag(BiziTestTags.savedPlaceAction(tagKey, "assign")),
           )
           Text(
             text = stringResource(Res.string.currentSearchAssignmentHint, assignableCandidate.name, title),
@@ -900,8 +927,10 @@ internal fun SavedPlaceQuickAction(
   label: String,
   tint: Color,
   onClick: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
   OutlineActionPill(
+    modifier = modifier,
     label = label,
     tint = tint,
     borderTint = tint.copy(alpha = 0.16f),
@@ -969,32 +998,4 @@ private fun countLabelForFavorites(count: Int): String =
     0 -> stringResource(Res.string.favoritesNoFavoritesCount)
     1 -> stringResource(Res.string.favoritesOneFavoriteCount)
     else -> stringResource(Res.string.favoritesManyFavoritesCount, count)
-  }
-
-@Composable
-private fun savedPlaceAlertConditionSummary(condition: SavedPlaceAlertCondition): String =
-  when (condition) {
-    is SavedPlaceAlertCondition.BikesAtLeast -> {
-      if (condition.count == 1) {
-        stringResource(Res.string.favoritesAlertConditionBikesSingular)
-      } else {
-        stringResource(Res.string.favoritesAlertConditionBikesPlural, condition.count)
-      }
-    }
-
-    is SavedPlaceAlertCondition.DocksAtLeast -> {
-      if (condition.count == 1) {
-        stringResource(Res.string.favoritesAlertConditionSlotsSingular)
-      } else {
-        stringResource(Res.string.favoritesAlertConditionSlotsPlural, condition.count)
-      }
-    }
-
-    SavedPlaceAlertCondition.BikesEqualsZero -> {
-      stringResource(Res.string.favoritesAlertConditionNoBikes)
-    }
-
-    SavedPlaceAlertCondition.DocksEqualsZero -> {
-      stringResource(Res.string.favoritesAlertConditionNoSlots)
-    }
   }

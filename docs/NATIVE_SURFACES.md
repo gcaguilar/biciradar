@@ -52,12 +52,17 @@ Current Android shortcut coverage:
 
 Current Android deep links:
 
-- `biciradar://home`
+- `biciradar://home` (and `biciradar://nearby` alias)
 - `biciradar://map`
 - `biciradar://station/{id}`
 - `biciradar://favorites`
+- `biciradar://alerts`
 - `biciradar://monitor/{id}`
 - `biciradar://city/{id}`
+- `biciradar://assistant?action=...&station_query=...` (Assistant deep links,
+  Android-only; `action` values such as `favorite_stations`, `open_assistant`,
+  `station_bike_count`, `station_slot_count` are parsed by
+  `AndroidLaunchRequestParser`)
 
 ## Wear OS
 
@@ -98,11 +103,16 @@ Current iOS surface coverage:
 Current iOS deep links (shared with Home Screen quick actions, parsed by `AppleDeepLinkParser`):
 
 - `biciradar://home`
+- `biciradar://nearby`
 - `biciradar://map`
 - `biciradar://station/{id}`
 - `biciradar://favorites`
+- `biciradar://alerts`
 - `biciradar://monitor/{id}`
 - `biciradar://city/{id}`
+
+iOS intentionally does not parse the Android `biciradar://assistant` host:
+assistant actions on iOS are owned by Siri/App Intents (`BiziShortcuts.swift`).
 
 ## Apple Watch
 

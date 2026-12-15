@@ -24,11 +24,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.gcaguilar.biciradar.core.OnboardingChecklistSnapshot
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.*
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
+import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.biziCardBorder
 import com.gcaguilar.biciradar.mobileui.biziCardColors
 import com.gcaguilar.biciradar.mobileui.biziCardElevation
@@ -83,21 +86,13 @@ fun GuidedOnboardingFlow(
         .background(MaterialTheme.colorScheme.background)
         .windowInsetsPadding(WindowInsets.safeDrawing),
   ) {
-    TextButton(
-      onClick = callbacks.onSkipAll,
-      modifier =
-        Modifier
-          .align(Alignment.TopEnd)
-          .padding(horizontal = 24.dp),
-    ) {
-      Text(stringResource(Res.string.onboardingSkip))
-    }
-
     Column(
       modifier =
         Modifier
           .fillMaxSize()
-          .padding(24.dp),
+          .padding(horizontal = 24.dp)
+          // Reserve room for the pinned skip action so step content never sits under it.
+          .padding(top = 64.dp, bottom = 24.dp),
       verticalArrangement = Arrangement.Center,
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -121,12 +116,12 @@ fun GuidedOnboardingFlow(
           Spacer(Modifier.height(24.dp))
           Button(
             onClick = callbacks.onRequestLocationPermission,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.OnboardingAllow),
           ) { Text(stringResource(Res.string.onboardingAllow)) }
           Spacer(Modifier.height(8.dp))
           OutlinedButton(
             onClick = callbacks.onDismissLocationStep,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.OnboardingLater),
           ) { Text(stringResource(Res.string.onboardingLater)) }
         }
 
@@ -145,12 +140,12 @@ fun GuidedOnboardingFlow(
           Spacer(Modifier.height(24.dp))
           Button(
             onClick = callbacks.onRequestNotificationsPermission,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.OnboardingAllow),
           ) { Text(stringResource(Res.string.onboardingAllow)) }
           Spacer(Modifier.height(8.dp))
           OutlinedButton(
             onClick = callbacks.onDismissNotificationsStep,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.OnboardingLater),
           ) { Text(stringResource(Res.string.onboardingLater)) }
         }
 
@@ -169,7 +164,7 @@ fun GuidedOnboardingFlow(
           Spacer(Modifier.height(24.dp))
           Button(
             onClick = callbacks.onCompleteSurfacesStep,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.OnboardingFinish),
           ) { Text(stringResource(Res.string.onboardingFinish)) }
         }
 
@@ -177,6 +172,19 @@ fun GuidedOnboardingFlow(
           Unit
         }
       }
+    }
+    // Drawn after the content with a higher z-index so the skip action stays tappable.
+    TextButton(
+      onClick = callbacks.onSkipAll,
+      modifier =
+        Modifier
+          .align(Alignment.TopEnd)
+          .zIndex(1f)
+          .background(MaterialTheme.colorScheme.background)
+          .padding(horizontal = 16.dp, vertical = 8.dp)
+          .testTag(BiziTestTags.OnboardingSkip),
+    ) {
+      Text(stringResource(Res.string.onboardingSkip))
     }
   }
 }
@@ -209,12 +217,11 @@ private fun GuidedOnboardingHighlightsScreen(
           .fillMaxSize()
           .verticalScroll(rememberScrollState())
           .padding(horizontal = 24.dp)
-          // Leave room for the pinned footer so the last card is never hidden behind it.
-          .padding(top = 24.dp, bottom = 104.dp),
+          // Leave room for the pinned skip action and footer so content is never hidden.
+          .padding(top = 64.dp, bottom = 104.dp),
       verticalArrangement = Arrangement.spacedBy(16.dp),
       horizontalAlignment = Alignment.Start,
     ) {
-      Spacer(Modifier.height(8.dp))
       Text(
         stringResource(Res.string.onboardingHighlightsTitle),
         style = MaterialTheme.typography.headlineMedium,
@@ -256,10 +263,14 @@ private fun GuidedOnboardingHighlightsScreen(
       modifier =
         Modifier
           .align(Alignment.TopEnd)
+          .zIndex(1f)
           .background(MaterialTheme.colorScheme.background)
-          .padding(horizontal = 24.dp),
+          .padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
-      TextButton(onClick = onSkipAll) {
+      TextButton(
+        onClick = onSkipAll,
+        modifier = Modifier.testTag(BiziTestTags.OnboardingSkip),
+      ) {
         Text(stringResource(Res.string.onboardingSkip))
       }
     }
@@ -268,13 +279,14 @@ private fun GuidedOnboardingHighlightsScreen(
       modifier =
         Modifier
           .align(Alignment.BottomCenter)
+          .zIndex(1f)
           .fillMaxWidth()
           .background(MaterialTheme.colorScheme.background)
           .padding(horizontal = 24.dp, vertical = 16.dp),
     ) {
       Button(
         onClick = onContinue,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.OnboardingContinue),
       ) {
         Text(stringResource(Res.string.onboardingHighlightsContinue))
       }

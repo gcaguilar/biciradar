@@ -12,10 +12,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.details
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.mapMyLocation
+import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import org.jetbrains.compose.resources.stringResource
 
@@ -59,6 +61,7 @@ private fun MapRecenterButton(
   val c = LocalBiziColors.current
   Surface(
     onClick = onClick,
+    modifier = Modifier.testTag(BiziTestTags.MapRecenter),
     enabled = enabled,
     shape = CircleShape,
     color = c.surface.copy(alpha = if (enabled) 0.96f else 0.88f),
@@ -79,6 +82,7 @@ private fun MapEnvironmentalSheetButton(onClick: () -> Unit) {
   val c = LocalBiziColors.current
   Surface(
     onClick = onClick,
+    modifier = Modifier.testTag(BiziTestTags.MapEnvironmentalDetails),
     shape = CircleShape,
     color = c.surface.copy(alpha = 0.96f),
     tonalElevation = 4.dp,

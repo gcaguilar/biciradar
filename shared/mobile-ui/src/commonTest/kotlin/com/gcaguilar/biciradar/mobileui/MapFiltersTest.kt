@@ -119,6 +119,20 @@ class MapFiltersTest {
   }
 
   @Test
+  fun `ordered filters keep environmental layers at the end for every trip mode`() {
+    val available = MapFilter.entries.toSet()
+
+    listOf(TripMode.Pedestrian, TripMode.Cyclist).forEach { mode ->
+      val ordered = orderedMapFiltersForTripMode(mode, available)
+      assertEquals(available, ordered.toSet())
+      assertEquals(
+        listOf(MapFilter.AIR_QUALITY, MapFilter.POLLEN),
+        ordered.takeLast(2),
+      )
+    }
+  }
+
+  @Test
   fun `has bikes filter keeps every station with bikes regardless of slots`() {
     val stations =
       listOf(

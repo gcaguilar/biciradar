@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.DirectionsBike
@@ -41,7 +42,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,6 +61,7 @@ import com.gcaguilar.biciradar.core.FavoriteCategoryIds
 import com.gcaguilar.biciradar.core.SavedPlaceAlertCondition
 import com.gcaguilar.biciradar.core.SavedPlaceAlertRule
 import com.gcaguilar.biciradar.core.SavedPlaceAlertTarget
+import com.gcaguilar.biciradar.core.epochMillisForUi
 import com.gcaguilar.biciradar.core.findSavedPlaceAlertRule
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.back
@@ -74,10 +79,13 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.slots
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.stationMarkedHome
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.stationMarkedHomeAndWork
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.stationMarkedWork
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.stationUpdatedAt
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tapHomeOrWorkToAssign
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.work
 import com.gcaguilar.biciradar.mobileui.BiziAlpha
 import com.gcaguilar.biciradar.mobileui.BiziSpacing
+import com.gcaguilar.biciradar.mobileui.BiziTestTags
+import com.gcaguilar.biciradar.mobileui.DataFreshnessBanner
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import com.gcaguilar.biciradar.mobileui.PlatformBackHandler
@@ -94,6 +102,7 @@ import com.gcaguilar.biciradar.mobileui.components.station.StationPatternCard
 import com.gcaguilar.biciradar.mobileui.pageBackgroundColor
 import com.gcaguilar.biciradar.mobileui.responsivePageWidth
 import com.gcaguilar.biciradar.mobileui.viewmodel.StationDetailUiState
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -109,6 +118,7 @@ internal fun StationDetailScreen(
   onRoute: () -> Unit,
   onUpsertSavedPlaceAlert: (SavedPlaceAlertTarget, SavedPlaceAlertCondition) -> Unit,
   onRemoveSavedPlaceAlertForTarget: (SavedPlaceAlertTarget) -> Unit,
+  onRefresh: () -> Unit = {},
   /**
    * Whether the top bar renders the back arrow. Two-pane list-detail layouts hide it
    * because the list pane is still visible, but the system back gesture keeps working.
@@ -126,6 +136,7 @@ internal fun StationDetailScreen(
   val patterns = state.patterns
   val patternsLoading = state.patternsLoading
   val patternsError = state.patternsError
+  val stationUpdatedAtEpoch = state.stationUpdatedAtEpoch
   PlatformBackHandler(enabled = true, onBack = onBack)
   var alertEditor by remember { mutableStateOf<Pair<SavedPlaceAlertTarget, SavedPlaceAlertRule?>?>(null) }
   var showWeekend by rememberSaveable { mutableStateOf(false) }
@@ -204,6 +215,18 @@ internal fun StationDetailScreen(
               )
             }
           }
+          item("station-updated-at") {
+            if (stationUpdatedAtEpoch != null) {
+              StationUpdatedAtLine(updatedAtEpoch = stationUpdatedAtEpoch)
+            } else {
+              DataFreshnessBanner(
+                freshness = state.dataFreshness,
+                lastUpdatedEpoch = state.lastUpdatedEpoch,
+                loading = state.stationsLoading,
+                onRefresh = onRefresh,
+              )
+            }
+          }
           if (!isFavorite) {
             item {
               BiziSectionCard(
@@ -216,16 +239,19 @@ internal fun StationDetailScreen(
                     active = isFavorite,
                     onClick = onToggleFavorite,
                     label = if (isFavorite) stringResource(Res.string.favorite) else stringResource(Res.string.save),
+                    modifier = Modifier.testTag(BiziTestTags.StationSaveToggle),
                   )
                   SavedPlacePill(
                     active = isHomeStation,
                     label = stringResource(Res.string.home),
                     onClick = onToggleHome,
+                    modifier = Modifier.testTag(BiziTestTags.StationHomeToggle),
                   )
                   SavedPlacePill(
                     active = isWorkStation,
                     label = stringResource(Res.string.work),
                     onClick = onToggleWork,
+                    modifier = Modifier.testTag(BiziTestTags.StationWorkToggle),
                   )
                 }
                 Text(
@@ -283,6 +309,7 @@ internal fun StationDetailScreen(
                       onClick = {
                         alertEditor = homeTarget to findSavedPlaceAlertRule(savedPlaceAlertRules, homeTarget)
                       },
+                      testTag = BiziTestTags.stationAlert("home"),
                     )
                   }
                   if (isWorkStation) {
@@ -292,6 +319,7 @@ internal fun StationDetailScreen(
                       onClick = {
                         alertEditor = workTarget to findSavedPlaceAlertRule(savedPlaceAlertRules, workTarget)
                       },
+                      testTag = BiziTestTags.stationAlert("work"),
                     )
                   }
                   if (isFavorite) {
@@ -301,6 +329,7 @@ internal fun StationDetailScreen(
                       onClick = {
                         alertEditor = favoriteTarget to findSavedPlaceAlertRule(savedPlaceAlertRules, favoriteTarget)
                       },
+                      testTag = BiziTestTags.stationAlert("favorite"),
                     )
                   }
                 }
@@ -355,6 +384,42 @@ internal fun StationDetailScreen(
         )
       }
     }
+  }
+}
+
+@Composable
+private fun StationUpdatedAtLine(
+  updatedAtEpoch: Long,
+  modifier: Modifier = Modifier,
+) {
+  var minuteTick by remember { mutableIntStateOf(0) }
+  LaunchedEffect(updatedAtEpoch) { minuteTick++ }
+  LaunchedEffect(Unit) {
+    while (true) {
+      delay(60_000)
+      minuteTick++
+    }
+  }
+  val minutes =
+    remember(updatedAtEpoch, minuteTick) {
+      ((epochMillisForUi() - updatedAtEpoch).coerceAtLeast(0L) / 60_000L).toInt().coerceAtLeast(1)
+    }
+  Row(
+    modifier = modifier.fillMaxWidth(),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(BiziSpacing.small, Alignment.CenterHorizontally),
+  ) {
+    Box(
+      modifier =
+        Modifier
+          .size(6.dp)
+          .background(LocalBiziColors.current.green, CircleShape),
+    )
+    Text(
+      text = stringResource(Res.string.stationUpdatedAt, minutes),
+      style = MaterialTheme.typography.bodySmall,
+      color = LocalBiziColors.current.muted,
+    )
   }
 }
 

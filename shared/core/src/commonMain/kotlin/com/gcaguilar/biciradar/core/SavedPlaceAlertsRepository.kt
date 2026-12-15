@@ -422,10 +422,12 @@ private fun Saved_place_alert_rules.toRule(): SavedPlaceAlertRule? {
         )
       }
     }
+  val threshold =
+    condition_threshold?.takeIf { it in 1L..Int.MAX_VALUE.toLong() }?.toInt()
   val condition =
     when (condition_kind) {
-      "BikesAtLeast" -> SavedPlaceAlertCondition.BikesAtLeast(condition_threshold?.toInt() ?: return null)
-      "DocksAtLeast" -> SavedPlaceAlertCondition.DocksAtLeast(condition_threshold?.toInt() ?: return null)
+      "BikesAtLeast" -> SavedPlaceAlertCondition.BikesAtLeast(threshold ?: return null)
+      "DocksAtLeast" -> SavedPlaceAlertCondition.DocksAtLeast(threshold ?: return null)
       "BikesEqualsZero" -> SavedPlaceAlertCondition.BikesEqualsZero
       "DocksEqualsZero" -> SavedPlaceAlertCondition.DocksEqualsZero
       else -> return null

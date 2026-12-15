@@ -11,6 +11,7 @@ import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.core.StationsRepository
 import com.gcaguilar.biciradar.core.StationsState
 import com.gcaguilar.biciradar.core.ThemePreference
+import com.gcaguilar.biciradar.core.auth.AuthProvider
 import com.gcaguilar.biciradar.core.auth.AuthState
 import com.gcaguilar.biciradar.core.auth.NoOpAuthProvider
 import com.gcaguilar.biciradar.core.backend.BackendException
@@ -27,6 +28,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModelTest {
@@ -61,7 +64,12 @@ class ProfileViewModelTest {
           settingsAggregationUseCase = SettingsAggregationUseCase(settingsRepository),
           deleteAccountUseCase = testDeleteAccountUseCase(),
           authProvider = NoOpAuthProvider,
+          permissionPrompter = TestPermissionPrompter(),
+          localNotifier = TestLocalNotifier(),
+          appVersion = "1.0.0",
           canSelectGoogleMapsInIos = true,
+          authConfigured = false,
+          backendConfigured = false,
         )
 
       settingsRepository.onboardingChecklist.value = OnboardingChecklistSnapshot(cityConfirmed = true)
@@ -97,7 +105,12 @@ class ProfileViewModelTest {
           settingsAggregationUseCase = SettingsAggregationUseCase(settingsRepository),
           deleteAccountUseCase = testDeleteAccountUseCase(),
           authProvider = NoOpAuthProvider,
+          permissionPrompter = TestPermissionPrompter(),
+          localNotifier = TestLocalNotifier(),
+          appVersion = "1.0.0",
           canSelectGoogleMapsInIos = true,
+          authConfigured = false,
+          backendConfigured = false,
         )
 
       viewModel.onCitySelected(City.MADRID)
@@ -130,7 +143,12 @@ class ProfileViewModelTest {
           settingsAggregationUseCase = SettingsAggregationUseCase(settingsRepository),
           deleteAccountUseCase = testDeleteAccountUseCase(authProvider, backend),
           authProvider = authProvider,
+          permissionPrompter = TestPermissionPrompter(),
+          localNotifier = TestLocalNotifier(),
+          appVersion = "1.0.0",
           canSelectGoogleMapsInIos = true,
+          authConfigured = false,
+          backendConfigured = false,
         )
 
       viewModel.onDeleteAccount()
@@ -164,7 +182,12 @@ class ProfileViewModelTest {
           settingsAggregationUseCase = SettingsAggregationUseCase(settingsRepository),
           deleteAccountUseCase = testDeleteAccountUseCase(authProvider, backend),
           authProvider = authProvider,
+          permissionPrompter = TestPermissionPrompter(),
+          localNotifier = TestLocalNotifier(),
+          appVersion = "1.0.0",
           canSelectGoogleMapsInIos = true,
+          authConfigured = false,
+          backendConfigured = false,
         )
 
       viewModel.onDeleteAccount()
@@ -175,6 +198,273 @@ class ProfileViewModelTest {
       assertEquals(AuthState.Authenticated, authProvider.credentialsState.value)
       assertEquals(AccountDeletionUiState.Failed, viewModel.uiState.value.accountDeletion)
     }
+
+  @Test
+  fun `profile state exposes auth and backend configuration`() =
+    runTest(dispatcher) {
+      val viewModel =
+        profileViewModel(
+          authProvider = TestAuthProvider(initialState = AuthState.Anonymous),
+          authConfigured = true,
+          backendConfigured = true,
+        )
+      advanceUntilIdle()
+
+      assertTrue(viewModel.uiState.value.authConfigured)
+      assertTrue(viewModel.uiState.value.backendConfigured)
+      assertEquals(AuthState.Anonymous, viewModel.uiState.value.authState)
+    }
+
+  @Test
+  fun `anonymous login success updates auth state`() =
+    runTest(dispatcher) {
+      val authProvider = TestAuthProvider(initialState = AuthState.Anonymous)
+      val viewModel = profileViewModel(authProvider = authProvider, authConfigured = true)
+      advanceUntilIdle()
+
+      viewModel.onLogin()
+      advanceUntilIdle()
+
+      assertEquals(1, authProvider.loginCalls)
+      assertEquals(AuthState.Authenticated, viewModel.uiState.value.authState)
+      assertFalse(viewModel.uiState.value.authLoginInProgress)
+      assertFalse(viewModel.uiState.value.authLoginError)
+    }
+
+  @Test
+  fun `login failure activates account error without authenticating`() =
+    runTest(dispatcher) {
+      val authProvider =
+        TestAuthProvider(initialState = AuthState.Anonymous, loginResult = false)
+      val viewModel = profileViewModel(authProvider = authProvider, authConfigured = true)
+
+      viewModel.onLogin()
+      advanceUntilIdle()
+
+      assertEquals(1, authProvider.loginCalls)
+      assertEquals(AuthState.Anonymous, viewModel.uiState.value.authState)
+      assertFalse(viewModel.uiState.value.authLoginInProgress)
+      assertTrue(viewModel.uiState.value.authLoginError)
+
+      viewModel.onDismissAccountError()
+      advanceUntilIdle()
+      assertFalse(viewModel.uiState.value.authLoginError)
+    }
+
+  @Test
+  fun `login exception is reported as account error`() =
+    runTest(dispatcher) {
+      val authProvider =
+        TestAuthProvider(
+          initialState = AuthState.Anonymous,
+          loginFailure = IllegalStateException("auth unavailable"),
+        )
+      val viewModel = profileViewModel(authProvider = authProvider, authConfigured = true)
+
+      viewModel.onLogin()
+      advanceUntilIdle()
+
+      assertEquals(1, authProvider.loginCalls)
+      assertEquals(AuthState.Anonymous, viewModel.uiState.value.authState)
+      assertFalse(viewModel.uiState.value.authLoginInProgress)
+      assertTrue(viewModel.uiState.value.authLoginError)
+    }
+
+  @Test
+  fun `logout calls provider and returns to anonymous`() =
+    runTest(dispatcher) {
+      val authProvider = TestAuthProvider(initialState = AuthState.Authenticated)
+      val viewModel = profileViewModel(authProvider = authProvider, authConfigured = true)
+      advanceUntilIdle()
+
+      viewModel.onLogout()
+      advanceUntilIdle()
+
+      assertEquals(1, authProvider.logoutCalls)
+      assertEquals(AuthState.Anonymous, authProvider.credentialsState.value)
+      assertEquals(AuthState.Anonymous, viewModel.uiState.value.authState)
+      assertFalse(viewModel.uiState.value.authLogoutInProgress)
+      assertFalse(viewModel.uiState.value.authLoginError)
+    }
+
+  @Test
+  fun `login is ignored when auth is not configured`() =
+    runTest(dispatcher) {
+      val authProvider = TestAuthProvider(initialState = AuthState.Anonymous)
+      val viewModel = profileViewModel(authProvider = authProvider, authConfigured = false)
+
+      viewModel.onLogin()
+      advanceUntilIdle()
+
+      assertEquals(0, authProvider.loginCalls)
+      assertEquals(AuthState.Anonymous, viewModel.uiState.value.authState)
+      assertFalse(viewModel.uiState.value.authLoginInProgress)
+      assertFalse(viewModel.uiState.value.authLoginError)
+    }
+
+  @Test
+  fun `permissions report not requested before any decision`() =
+    runTest(dispatcher) {
+      val viewModel =
+        profileViewModel(
+          permissionPrompter = TestPermissionPrompter(locationGranted = false),
+          localNotifier = TestLocalNotifier(notificationGranted = false),
+        )
+
+      viewModel.refreshPermissions()
+      advanceUntilIdle()
+
+      assertEquals(PermissionStatus.NotRequested, viewModel.uiState.value.locationPermissionStatus)
+      assertEquals(
+        PermissionStatus.NotRequested,
+        viewModel.uiState.value.notificationsPermissionStatus,
+      )
+      assertFalse(viewModel.uiState.value.locationPermissionGranted)
+      assertFalse(viewModel.uiState.value.notificationsPermissionGranted)
+    }
+
+  @Test
+  fun `refresh permissions reports granted and denied states`() =
+    runTest(dispatcher) {
+      val settingsRepository =
+        ProfileTestSettingsRepository().apply {
+          onboardingChecklist.value =
+            OnboardingChecklistSnapshot(
+              locationDecisionMade = true,
+              notificationsDecisionMade = true,
+            )
+        }
+      val permissionPrompter = TestPermissionPrompter(locationGranted = true)
+      val localNotifier = TestLocalNotifier(notificationGranted = false)
+      val viewModel =
+        profileViewModel(
+          settingsRepository = settingsRepository,
+          permissionPrompter = permissionPrompter,
+          localNotifier = localNotifier,
+        )
+
+      viewModel.refreshPermissions()
+      advanceUntilIdle()
+
+      assertEquals(PermissionStatus.Granted, viewModel.uiState.value.locationPermissionStatus)
+      assertEquals(PermissionStatus.Denied, viewModel.uiState.value.notificationsPermissionStatus)
+      assertTrue(viewModel.uiState.value.locationPermissionGranted)
+      assertFalse(viewModel.uiState.value.notificationsPermissionGranted)
+    }
+
+  @Test
+  fun `refresh permissions picks up changes after returning from settings`() =
+    runTest(dispatcher) {
+      val settingsRepository =
+        ProfileTestSettingsRepository().apply {
+          onboardingChecklist.value =
+            OnboardingChecklistSnapshot(
+              locationDecisionMade = true,
+              notificationsDecisionMade = true,
+            )
+        }
+      val permissionPrompter = TestPermissionPrompter(locationGranted = false)
+      val localNotifier = TestLocalNotifier(notificationGranted = false)
+      val viewModel =
+        profileViewModel(
+          settingsRepository = settingsRepository,
+          permissionPrompter = permissionPrompter,
+          localNotifier = localNotifier,
+        )
+
+      viewModel.refreshPermissions()
+      advanceUntilIdle()
+      assertEquals(PermissionStatus.Denied, viewModel.uiState.value.locationPermissionStatus)
+      assertEquals(PermissionStatus.Denied, viewModel.uiState.value.notificationsPermissionStatus)
+
+      permissionPrompter.locationGranted = true
+      localNotifier.notificationGranted = true
+      viewModel.refreshPermissions()
+      advanceUntilIdle()
+
+      assertEquals(PermissionStatus.Granted, viewModel.uiState.value.locationPermissionStatus)
+      assertEquals(PermissionStatus.Granted, viewModel.uiState.value.notificationsPermissionStatus)
+    }
+
+  @Test
+  fun `open app settings delegates to permission prompter`() =
+    runTest(dispatcher) {
+      val permissionPrompter = TestPermissionPrompter()
+      val viewModel = profileViewModel(permissionPrompter = permissionPrompter)
+      advanceUntilIdle()
+
+      viewModel.onOpenAppSettings()
+
+      assertEquals(1, permissionPrompter.openSettingsCalls)
+    }
+
+  @Test
+  fun `profile exposes app version and account mode`() =
+    runTest(dispatcher) {
+      val anonymousViewModel =
+        profileViewModel(
+          authProvider = TestAuthProvider(initialState = AuthState.Anonymous),
+          authConfigured = true,
+          backendConfigured = true,
+          appVersion = "0.42.0",
+        )
+      advanceUntilIdle()
+
+      assertEquals("0.42.0", anonymousViewModel.uiState.value.appVersion)
+      assertFalse(anonymousViewModel.uiState.value.accountModeSynced)
+
+      val syncedViewModel =
+        profileViewModel(
+          authProvider = TestAuthProvider(initialState = AuthState.Authenticated),
+          authConfigured = true,
+          backendConfigured = true,
+          appVersion = "0.42.0",
+        )
+      advanceUntilIdle()
+      assertTrue(syncedViewModel.uiState.value.accountModeSynced)
+
+      val localOnlyViewModel =
+        profileViewModel(
+          authProvider = TestAuthProvider(initialState = AuthState.Authenticated),
+          authConfigured = true,
+          backendConfigured = false,
+          appVersion = "0.42.0",
+        )
+      advanceUntilIdle()
+      assertFalse(localOnlyViewModel.uiState.value.accountModeSynced)
+    }
+}
+
+private fun profileViewModel(
+  authProvider: AuthProvider = NoOpAuthProvider,
+  authConfigured: Boolean = false,
+  backendConfigured: Boolean = false,
+  settingsRepository: ProfileTestSettingsRepository = ProfileTestSettingsRepository(),
+  permissionPrompter: TestPermissionPrompter = TestPermissionPrompter(),
+  localNotifier: TestLocalNotifier = TestLocalNotifier(),
+  appVersion: String = "1.0.0",
+): ProfileViewModel {
+  val favoriteRepository = ProfileTestFavoritesRepository()
+  val stationsRepository = ProfileTestStationsRepository()
+  return ProfileViewModel(
+    settingsRepository = settingsRepository,
+    favoritesRepository = favoriteRepository,
+    changeCityUseCase =
+      ChangeCityUseCase(
+        settingsRepository = settingsRepository,
+        favoritesRepository = favoriteRepository,
+        stationsRepository = stationsRepository,
+      ),
+    settingsAggregationUseCase = SettingsAggregationUseCase(settingsRepository),
+    deleteAccountUseCase = testDeleteAccountUseCase(authProvider),
+    authProvider = authProvider,
+    permissionPrompter = permissionPrompter,
+    localNotifier = localNotifier,
+    appVersion = appVersion,
+    canSelectGoogleMapsInIos = true,
+    authConfigured = authConfigured,
+    backendConfigured = backendConfigured,
+  )
 }
 
 private class ProfileTestSettingsRepository(

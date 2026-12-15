@@ -26,8 +26,18 @@ cd "$ROOT_DIR"
 case "$TARGET" in
   android-assistant)
     device_id="${OVERRIDE:-emulator-5554}"
-    ./gradlew :androidApp:installDebug
-    maestro --device "$device_id" test maestro/android/assistant-smoke.yaml
+    locale="${MAESTRO_LOCALE:-es}"
+    params_file="$ROOT_DIR/build/maestro/params-${locale}.env"
+    python3 "$ROOT_DIR/tooling/project/maestro_i18n.py" \
+      --locale "$locale" \
+      --out "$params_file"
+    env_args=()
+    while IFS= read -r line; do
+      [[ -z "$line" || "$line" == \#* ]] && continue
+      env_args+=(-e "$line")
+    done < "$params_file"
+    ./gradlew :androidApp:installPlaystoreDebug
+    maestro --device "$device_id" test "${env_args[@]}" maestro/android/assistant-smoke.yaml
     ;;
   ios)
     destination="${OVERRIDE:-$($RESOLVE_DESTINATION ios)}"

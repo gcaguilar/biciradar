@@ -1,12 +1,11 @@
 package com.gcaguilar.biciradar.mobileui.components.map
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,10 +14,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.TripMode
 import com.gcaguilar.biciradar.mobileui.BiziAlpha
+import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MapFilter
 import com.gcaguilar.biciradar.mobileui.components.BiziSelectableChip
@@ -40,9 +41,10 @@ internal fun MapFiltersPanel(
   onToggleFilter: (MapFilter) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  Row(
-    modifier = modifier.horizontalScroll(rememberScrollState()),
+  FlowRow(
+    modifier = modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     orderedMapFiltersForTripMode(tripMode, availableFilters).forEach { filter ->
       MapFilterChip(
@@ -50,6 +52,7 @@ internal fun MapFiltersPanel(
         label = stringResource(filter.labelKey),
         selected = filter in activeFilters,
         onClick = { onToggleFilter(filter) },
+        modifier = Modifier.testTag(BiziTestTags.mapFilter(filter.name)),
       )
     }
   }
@@ -61,6 +64,7 @@ private fun MapFilterChip(
   label: String,
   selected: Boolean,
   onClick: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
   val c = LocalBiziColors.current
   val accent =
@@ -82,6 +86,7 @@ private fun MapFilterChip(
   BiziSelectableChip(
     selected = selected,
     onClick = onClick,
+    modifier = modifier,
     tint = accent,
     selectedContainerColor =
       accent.copy(alpha = BiziAlpha.mapFilterSelectedTint).compositeOver(c.surface),

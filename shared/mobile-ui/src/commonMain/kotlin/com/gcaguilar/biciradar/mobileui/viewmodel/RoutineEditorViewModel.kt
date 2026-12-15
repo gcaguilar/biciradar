@@ -166,7 +166,7 @@ class RoutineEditorViewModel(
         if (t.pickerQuery.isBlank()) {
           emptyList()
         } else {
-          filterStationsByQuery(stations.stations, t.pickerQuery).take(12)
+          filterStationsByQuery(stations.stations, t.pickerQuery)
         }
       RoutineEditorUiState(
         routineId = routineId,

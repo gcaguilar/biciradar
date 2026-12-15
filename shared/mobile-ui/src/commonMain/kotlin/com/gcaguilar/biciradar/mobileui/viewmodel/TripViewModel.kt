@@ -18,6 +18,7 @@ import com.gcaguilar.biciradar.core.TripDestination
 import com.gcaguilar.biciradar.core.TripMonitoringFailure
 import com.gcaguilar.biciradar.core.TripMonitoringState
 import com.gcaguilar.biciradar.core.auth.AuthState
+import com.gcaguilar.biciradar.core.filterStationsByQuery
 import com.gcaguilar.biciradar.core.geo.GeoResult
 import com.gcaguilar.biciradar.mobileui.usecases.GeoLocationUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.SurfaceMonitoringUseCase
@@ -54,6 +55,8 @@ data class TripUiState(
   val selectedMapStation: Station? = null,
   val selectedMapLocationLabel: String? = null,
   val canConfirmMapSelection: Boolean = false,
+  /** Estaciones locales filtradas por [query] mientras el picker está en modo estación. */
+  val stationSearchResults: List<Station> = emptyList(),
   val destination: TripDestination? = null,
   val alert: TripAlert? = null,
   val isSearchingStation: Boolean = false,
@@ -133,6 +136,12 @@ class TripViewModel(
       tripManagementUseCase.authState,
     ) { transient, radius, tripState, stationsSnapshot, authState ->
       val (stationsState, favoriteIds) = stationsSnapshot
+      val stationSearchResults =
+        if (transient.mapPickerMode == TripMapPickerMode.Station && transient.query.isNotBlank()) {
+          filterStationsByQuery(stationsState.stations, transient.query)
+        } else {
+          emptyList()
+        }
       TripUiState(
         query = transient.query,
         suggestions = transient.suggestions,
@@ -146,6 +155,7 @@ class TripViewModel(
         selectedMapStation = transient.selectedMapStation,
         selectedMapLocationLabel = transient.selectedMapLocationLabel,
         canConfirmMapSelection = transient.canConfirmMapSelection,
+        stationSearchResults = stationSearchResults,
         destination = tripState.destination,
         alert = tripState.alert,
         isSearchingStation = tripState.isSearchingStation,
@@ -206,6 +216,7 @@ class TripViewModel(
       .distinctUntilChanged()
       .filter { it.isNotBlank() }
       .onEach { query ->
+        if (transientUiState.value.mapPickerMode == TripMapPickerMode.Station) return@onEach
         if (transientUiState.value.query != query) return@onEach
         transientUiState.update {
           it.copy(
@@ -244,6 +255,19 @@ class TripViewModel(
   }
 
   fun onQueryChange(newQuery: String) {
+    if (transientUiState.value.mapPickerMode == TripMapPickerMode.Station) {
+      // En modo estación la búsqueda es local: nunca debe disparar geocoding.
+      queryInput.update { "" }
+      transientUiState.update {
+        it.copy(
+          query = newQuery,
+          suggestions = emptyList(),
+          isLoadingSuggestions = false,
+          suggestionsError = null,
+        )
+      }
+      return
+    }
     transientUiState.update { it.copy(query = newQuery) }
     // Se actualiza también con vacío: si no, al borrar y volver a escribir la misma
     // búsqueda el `distinctUntilChanged` de `queryInput` se la traga y no busca.
@@ -370,8 +394,13 @@ class TripViewModel(
   }
 
   fun onEnterMapPicker(mode: TripMapPickerMode) {
+    queryInput.update { "" }
     transientUiState.update {
       it.copy(
+        query = "",
+        suggestions = emptyList(),
+        isLoadingSuggestions = false,
+        suggestionsError = null,
         mapPickerMode = mode,
         pickedLocation = null,
         isReverseGeocoding = false,
@@ -495,8 +524,13 @@ class TripViewModel(
   }
 
   private fun clearMapPickerState() {
+    queryInput.update { "" }
     transientUiState.update {
       it.copy(
+        query = "",
+        suggestions = emptyList(),
+        isLoadingSuggestions = false,
+        suggestionsError = null,
         isReverseGeocoding = false,
         pickedLocation = null,
         mapPickerMode = null,

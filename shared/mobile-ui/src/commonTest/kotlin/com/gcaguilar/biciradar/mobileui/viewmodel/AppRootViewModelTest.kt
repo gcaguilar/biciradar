@@ -660,6 +660,82 @@ class AppRootViewModelTest {
       assertTrue(settingsRepository.onboardingChecklist.value.surfacesDiscovered)
       assertEquals(false, viewModel.uiState.value.shouldShowGuidedOnboarding)
     }
+
+  @Test
+  fun `onboarding location permission result records denial and marks decision`() =
+    runTest(dispatcher) {
+      val settingsRepository =
+        FakeAppRootSettingsRepository(
+          onboardingChecklist =
+            OnboardingChecklistSnapshot(
+              cityConfirmed = true,
+              featureHighlightsSeen = true,
+            ),
+        )
+      val favoritesRepository = FakeAppRootFavoritesRepository()
+      val stationsRepository = FakeAppRootStationsRepository()
+      val engagementRepository = FakeEngagementRepository()
+
+      val startupUseCase =
+        StartupUseCase(
+          settingsRepository = settingsRepository,
+          favoritesRepository = favoritesRepository,
+          favoritesPeerSync = favoritesRepository,
+          stationsRepository = stationsRepository,
+        )
+      val feedbackUseCase =
+        FeedbackUseCase(
+          appUpdatePrompter = AppRootFakeAppUpdatePrompter(),
+          reviewPrompter = AppRootFakeReviewPrompter(),
+          engagementRepository = engagementRepository,
+        )
+      val changelogUseCase =
+        ChangelogUseCase(
+          settingsRepository = settingsRepository,
+          appVersion = "0.21.0",
+        )
+      val surfaceManagementUseCase =
+        SurfaceManagementUseCase(
+          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
+          surfaceMonitoringRepository = AppRootFakeSurfaceMonitoringRepository(),
+          savedPlaceAlertsRepository = AppRootFakeSavedPlaceAlertsRepository(),
+        )
+      val appInitializer =
+        AppInitializer(
+          startupUseCase = startupUseCase,
+          feedbackUseCase = feedbackUseCase,
+          surfaceManagementUseCase = surfaceManagementUseCase,
+          routineManagementUseCase = appRootRoutineManagementUseCase(),
+          sessionBootstrap = AppRootSessionBootstrap,
+        )
+      val viewModel =
+        AppRootViewModel(
+          startupUseCase = startupUseCase,
+          feedbackUseCase = feedbackUseCase,
+          changelogUseCase = changelogUseCase,
+          appInitializer = appInitializer,
+          onboardingCoordinator =
+            OnboardingCoordinator(
+              startupUseCase = startupUseCase,
+              resolveOnboardingPresentationUseCase = ResolveOnboardingPresentationUseCase(),
+            ),
+          engagementCoordinator = EngagementCoordinator(feedbackUseCase),
+          refreshOrchestrator = RefreshOrchestrator(startupUseCase, appInitializer),
+          appVersion = "0.21.0",
+        )
+
+      advanceUntilIdle()
+      viewModel.onOnboardingLocationPermissionResult(granted = false)
+      advanceUntilIdle()
+
+      assertEquals(true, viewModel.uiState.value.locationPermissionDenied)
+      assertEquals(true, settingsRepository.onboardingChecklist.value.locationDecisionMade)
+
+      viewModel.onOnboardingLocationPermissionResult(granted = true)
+      advanceUntilIdle()
+
+      assertEquals(false, viewModel.uiState.value.locationPermissionDenied)
+    }
 }
 
 private typealias FakeAppRootSettingsRepository = FakeSettingsRepository

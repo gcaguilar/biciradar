@@ -7,6 +7,8 @@ tags:
 - runFlow: shared/start_ready.yaml
 - runFlow: shared/save_favorite.yaml
 - tapOn: "${L_favorites}"
+- assertVisible:
+    id: "favorites_alerts_button"
 - assertVisible: "${L_favoritesSearchStation}"
 - tapOn: "${L_favoritesSearchStation}"
 - assertVisible: "${L_favoritesSearchSubtitle}"
@@ -22,5 +24,19 @@ tags:
 - assertVisible: "${TEST_STATION_NAME}"
 - tapOn: "${L_favoritesAlertInactive}"
 - assertVisible: "${L_savedPlaceAlertsConditionTitle}"
-- tapOn: "${L_alertPresetBikesAtLeast1}"
-- assertVisible: "${L_alertPresetBikesAtLeast1}"
+- tapOn: "${L_alertPresetBikesZero}"
+- assertNotVisible: "${L_savedPlaceAlertsConditionTitle}"
+- assertVisible: "${L_favoritesAlertConditionNoBikes}"
+- tapOn: "${L_favoritesAlertConditionNoBikes}"
+- assertVisible: "${L_savedPlaceAlertsConditionTitle}"
+- tapOn:
+    id: "alert_threshold_increase"
+- tapOn:
+    id: "alert_editor_save"
+- assertNotVisible: "${L_savedPlaceAlertsConditionTitle}"
+- assertNotVisible: "${L_favoritesAlertConditionNoBikes}"
+- assertNotVisible: "${L_favoritesAlertInactive}"
+- tapOn:
+    id: "favorites_alerts_button"
+- assertVisible: "${L_savedPlaceAlertsTitle}"
+- assertVisible: "${L_home}"

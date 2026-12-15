@@ -20,6 +20,23 @@ The intended setup is:
 - Apple Watch: `WatchFavoritesSyncBridge` prepares favorite/home/work reception from the iPhone.
 - Siri/Shortcuts: use the App Intents and App Shortcuts defined here.
 
+## Localized native tab bar
+
+The iPhone native tab bar (`iosApp/NativeNavContentView.swift`) resolves its
+labels from `iosApp/{es,en,ca,eu,gl}.lproj/Localizable.strings` with the keys
+`tab_nearby`, `tab_map`, `tab_favorites`, `tab_trip`, and `tab_settings`. These
+values must stay in sync with the Compose primary tab labels in
+`shared/mobile-ui/src/commonMain/composeResources/values*/strings.xml`
+(`nearby`, `map`, `favorites`, `trip`, and `settings`); the native bar is not
+generated from Compose resources. The values are `Cerca`, `Mapa`, `Favoritas`,
+`Viaje`, `Ajustes` in Spanish and equivalent translations in Catalan, Basque,
+Galician, and English. The tab items keep the stable `tab_*`
+`accessibilityIdentifier` values used by Maestro.
+
+Run `python3 tooling/project/maestro_i18n.py --check maestro/android maestro/ios`
+to validate that the five iOS tab keys exist in all five locales and match the
+Compose labels.
+
 ## Backend, Auth0 and push configuration
 
 Both platforms are functional without configuration (anonymous/local mode). To

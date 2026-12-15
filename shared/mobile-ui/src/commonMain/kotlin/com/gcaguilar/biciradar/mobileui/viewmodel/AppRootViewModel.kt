@@ -48,6 +48,8 @@ internal data class AppRootUiState(
   val changelogPresentation: ChangelogPresentation? = null,
   val topUpdateBanner: TopUpdateBanner = TopUpdateBanner.Hidden,
   val showFeedbackNudge: Boolean = false,
+  /** Keeps an onboarding location denial observable for the compact Nearby banner. */
+  val locationPermissionDenied: Boolean = false,
 )
 
 internal data class AppRootRuntimeState(
@@ -140,6 +142,11 @@ internal class AppRootViewModel(
     viewModelScope.launch {
       onboardingCoordinator.updateChecklist { it.copy(locationDecisionMade = true) }
     }
+  }
+
+  fun onOnboardingLocationPermissionResult(granted: Boolean) {
+    _uiState.update { it.copy(locationPermissionDenied = !granted) }
+    onOnboardingLocationDecisionMade()
   }
 
   fun onOnboardingNotificationsDecisionMade() {

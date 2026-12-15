@@ -8,24 +8,39 @@ tags:
 - runFlow: shared/start_ready.yaml
 - tapOn: "${L_settings}"
 - assertVisible: "${L_profileSubtitle}"
-- tapOn: "${L_openShortcutsGuide}"
+- scrollUntilVisible:
+    element:
+      id: "profile_permissions_section"
+- assertVisible: "${L_permissionsTitle}"
+- assertVisible: "${L_permissionsLocationLabel}"
+- assertVisible: "${L_permissionsNotificationsLabel}"
+- assertVisible: "${L_permissionsOpenSettings}"
+- scrollUntilVisible:
+    element:
+      id: "profile_shortcuts_action"
+- tapOn:
+    id: "profile_shortcuts_action"
 - assertVisible: "${L_shortcuts}"
 - assertVisible: "${L_howToInvoke}"
 - back
-- assertVisible: "${L_profileSubtitle}"
 - scrollUntilVisible:
     element:
       text: "${L_viewWhatsNew}"
 - tapOn:
-    text: "${L_viewWhatsNew}"
-    index: 1
+    id: "profile_changelog_action"
 - assertVisible: "${L_changelogWhatsNew}"
 - tapOn: "${L_gotIt}"
-- assertVisible: "${L_profileSubtitle}"
 - scrollUntilVisible:
     element:
       text: "${L_dataSourceDetailsAction}"
-- tapOn: "${L_dataSourceDetailsAction}"
+- tapOn:
+    id: "profile_data_source_card"
 - assertVisible: "${L_dataSourceTitle}"
 - tapOn: "${L_close}"
 - assertVisible: "${L_dataSourceDetailsAction}"
+- scrollUntilVisible:
+    element:
+      id: "profile_about_section"
+- assertVisible: "${L_aboutAppTitle}"
+- assertVisible: "${L_appVersionLabel}"
+- assertVisible: "${L_accountModeLocal}"

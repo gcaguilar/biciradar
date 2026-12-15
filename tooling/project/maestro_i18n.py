@@ -11,6 +11,11 @@ Combines:
   2. maestro/params/<locale>.env (if present)
   3. localized L_<resourceName> tokens generated from composeResources
 
+`--check` also verifies that the five native iOS tab keys (`tab_nearby`,
+`tab_map`, `tab_favorites`, `tab_trip`, `tab_settings`) exist in every
+`apple/iosApp/*.lproj/Localizable.strings` and match the Compose primary tab
+labels (`nearby`, `map`, `favorites`, `trip`, `settings`).
+
 The resulting .env is shared by droidsim, Maestro Android and Maestro iOS.
 Secrets (AUTH_EMAIL/AUTH_PASSWORD) are provided separately by the process
 environment/CI and never written to disk.
@@ -26,8 +31,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 RES_DIR = ROOT / "shared/mobile-ui/src/commonMain/composeResources"
 PARAMS_DIR = ROOT / "maestro/params"
+IOS_APP_DIR = ROOT / "apple/iosApp"
 LOCALES = ("es", "en", "ca", "eu", "gl")
 TOKEN_RE = re.compile(r"\$\{(L_[A-Za-z0-9_]+)\}")
+IOS_TAB_KEYS = {
+    "tab_nearby": "nearby",
+    "tab_map": "map",
+    "tab_favorites": "favorites",
+    "tab_trip": "trip",
+    "tab_settings": "settings",
+}
+IOS_STRING_RE = re.compile(r'^\s*"((?:[^"\\]|\\.)*)"\s*=\s*"((?:[^"\\]|\\.)*)"\s*;\s*$')
+IOS_ESCAPE_RE = re.compile(r"\\(.)")
 
 
 def resource_dir(locale: str) -> Path:
@@ -47,6 +62,24 @@ def load_strings(locale: str) -> dict[str, str]:
         raw = "".join(node.itertext())
         raw = raw.replace("\\'", "'").replace('\\"', '"').replace("\\n", " ")
         values[name] = " ".join(raw.split())
+    return values
+
+
+def _unescape_strings_literal(value: str) -> str:
+    escapes = {"n": "\n", "r": "\r", "t": "\t", '"': '"', "\\": "\\"}
+    return IOS_ESCAPE_RE.sub(lambda match: escapes.get(match.group(1), match.group(1)), value)
+
+
+def load_ios_strings(locale: str) -> dict[str, str]:
+    path = IOS_APP_DIR / f"{locale}.lproj" / "Localizable.strings"
+    if not path.is_file():
+        raise FileNotFoundError(f"Missing iOS string resources: {path}")
+    values: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        match = IOS_STRING_RE.match(line)
+        if match:
+            key = _unescape_strings_literal(match.group(1))
+            values[key] = _unescape_strings_literal(match.group(2))
     return values
 
 
@@ -87,6 +120,7 @@ def write_env(locale: str, out: Path) -> int:
 
 def check_flows(paths: list[Path]) -> int:
     all_locales = {locale: load_strings(locale) for locale in LOCALES}
+    ios_locales = {locale: load_ios_strings(locale) for locale in LOCALES}
     failed = False
     for locale, values in all_locales.items():
         missing = sorted(set(all_locales["es"]) - set(values))
@@ -97,6 +131,29 @@ def check_flows(paths: list[Path]) -> int:
                 f"[{locale}] resource key mismatch missing={missing[:5]} extra={extra[:5]}",
                 file=sys.stderr,
             )
+        for ios_key, compose_key in IOS_TAB_KEYS.items():
+            expected = values.get(compose_key)
+            actual = ios_locales[locale].get(ios_key)
+            if expected is None:
+                failed = True
+                print(
+                    f"[{locale}] missing Compose tab label {compose_key!r} for {ios_key}",
+                    file=sys.stderr,
+                )
+            elif actual is None:
+                failed = True
+                print(
+                    f"[{locale}] missing iOS tab key {ios_key} in "
+                    f"apple/iosApp/{locale}.lproj/Localizable.strings",
+                    file=sys.stderr,
+                )
+            elif actual != expected:
+                failed = True
+                print(
+                    f"[{locale}] iOS tab key {ios_key}={actual!r} does not match "
+                    f"Compose {compose_key}={expected!r}",
+                    file=sys.stderr,
+                )
 
     files: list[Path] = []
     for path in paths:
@@ -133,7 +190,8 @@ def check_flows(paths: list[Path]) -> int:
     if not failed:
         print(
             f"OK: {len(files)} YAML file(s), {len(used)} localized token(s), "
-            f"{len(LOCALES)} locales, {len(other_tokens)} parameter token(s)"
+            f"{len(LOCALES)} locales, {len(IOS_TAB_KEYS)} iOS tab key(s), "
+            f"{len(other_tokens)} parameter token(s)"
         )
     return 1 if failed else 0
 

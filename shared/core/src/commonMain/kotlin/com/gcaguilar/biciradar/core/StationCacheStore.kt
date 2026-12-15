@@ -118,7 +118,7 @@ class StationCacheStore(
               slotsFree = station.slotsFree.toLong(),
               ebikesAvailable = station.ebikesAvailable.toLong(),
               regularBikesAvailable = station.regularBikesAvailable.toLong(),
-              updatedAt = now,
+              updatedAt = station.updatedAtEpoch?.takeIf { it > 0L } ?: now,
             )
           }
           database.biciradarQueries.upsertCacheMetadata(

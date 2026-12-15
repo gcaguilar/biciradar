@@ -5,6 +5,14 @@ tags:
   - smoke
 ---
 - runFlow: shared/start_ready.yaml
+- tapOn: "${L_nearbySearchStation}"
+- inputText: "ZZZNOMATCH999"
+- hideKeyboard
+- assertVisible: "${L_nearbySearchNoResultsTitle}"
+- assertVisible: "${L_mapTryAnotherQuery}"
+- tapOn: "${L_clearSearch}"
+- assertNotVisible: "${L_nearbySearchNoResultsTitle}"
+- assertVisible: "${L_nearbyStations}"
 - tapOn: "${L_tripModeCyclist}"
 - assertVisible: "${L_nearbyStations}"
 - runFlow: shared/save_favorite.yaml

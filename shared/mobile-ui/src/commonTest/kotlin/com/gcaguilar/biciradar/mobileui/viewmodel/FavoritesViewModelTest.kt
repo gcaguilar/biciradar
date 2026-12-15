@@ -262,6 +262,62 @@ class FavoritesViewModelTest {
     }
 
   @Test
+  fun `saving saved place alerts updates ui state with configured thresholds`() =
+    runTest(dispatcher) {
+      val alertsRepository = FakeFavoriteAlertsRepository()
+      val favoritesRepository = FakeFavoritesRepo()
+      val viewModel =
+        FavoritesViewModel(
+          favoritesManagementUseCase =
+            FavoritesManagementUseCase(
+              favoritesRepository = favoritesRepository,
+              favoritesCategories = favoritesRepository,
+              stationsRepository = FakeFavoriteStationsRepository(emptyList()),
+              settingsRepository = FakeFavoriteSettingsRepository(),
+            ),
+          savedPlaceAlertsUseCase =
+            SavedPlaceAlertsUseCase(
+              savedPlaceAlertsRepository = alertsRepository,
+            ),
+          routeLaunchUseCase =
+            RouteLaunchUseCase(
+              routeLauncher = NoOpFavoriteRouteLauncher,
+              settingsRepository = FakeFavoriteSettingsRepository(),
+            ),
+        )
+      val target =
+        SavedPlaceAlertTarget.FavoriteStation(
+          stationId = "station-1",
+          cityId = City.ZARAGOZA.id,
+          stationName = "Universidad",
+        )
+
+      viewModel.onUpsertSavedPlaceAlert(target, SavedPlaceAlertCondition.BikesAtLeast(3))
+      advanceUntilIdle()
+
+      assertEquals(1, alertsRepository.upsertCalls.size)
+      assertEquals(target, alertsRepository.upsertCalls.single().first)
+      assertEquals(SavedPlaceAlertCondition.BikesAtLeast(3), alertsRepository.upsertCalls.single().second)
+      assertEquals(
+        SavedPlaceAlertCondition.BikesAtLeast(3),
+        viewModel.uiState.value.savedPlaceAlertRules
+          .single()
+          .condition,
+      )
+
+      viewModel.onUpsertSavedPlaceAlert(target, SavedPlaceAlertCondition.DocksAtLeast(5))
+      advanceUntilIdle()
+
+      assertEquals(2, alertsRepository.upsertCalls.size)
+      assertEquals(
+        SavedPlaceAlertCondition.DocksAtLeast(5),
+        viewModel.uiState.value.savedPlaceAlertRules
+          .single()
+          .condition,
+      )
+    }
+
+  @Test
   fun `clearing category assignment removes every duplicated legacy match`() =
     runTest(dispatcher) {
       val favoritesRepository =
@@ -453,31 +509,57 @@ private class FakeFavoriteSettingsRepository : SettingsRepository {
 
 private class FakeFavoriteAlertsRepository : SavedPlaceAlertsRepository {
   override val rules = MutableStateFlow<List<SavedPlaceAlertRule>>(emptyList())
+  val upsertCalls = mutableListOf<Pair<SavedPlaceAlertTarget, SavedPlaceAlertCondition>>()
 
   override suspend fun bootstrap() = Unit
 
-  override fun currentRules(): List<SavedPlaceAlertRule> = emptyList()
+  override fun currentRules(): List<SavedPlaceAlertRule> = rules.value
 
-  override fun ruleForTarget(target: SavedPlaceAlertTarget): SavedPlaceAlertRule? = null
+  override fun ruleForTarget(target: SavedPlaceAlertTarget): SavedPlaceAlertRule? =
+    rules.value.firstOrNull { it.target.identityKey() == target.identityKey() }
 
   override suspend fun upsertRule(
     target: SavedPlaceAlertTarget,
     condition: SavedPlaceAlertCondition,
     enabled: Boolean,
-  ) = Unit
+  ) {
+    upsertCalls += target to condition
+    val rule =
+      SavedPlaceAlertRule(
+        id = target.identityKey(),
+        target = target,
+        condition = condition,
+        isEnabled = enabled,
+      )
+    rules.value =
+      rules.value.filterNot { it.target.identityKey() == target.identityKey() } + rule
+  }
 
-  override suspend fun removeRule(ruleId: String) = Unit
+  override suspend fun removeRule(ruleId: String) {
+    rules.value = rules.value.filterNot { it.id == ruleId }
+  }
 
-  override suspend fun removeRuleForTarget(target: SavedPlaceAlertTarget) = Unit
+  override suspend fun removeRuleForTarget(target: SavedPlaceAlertTarget) {
+    rules.value = rules.value.filterNot { it.target.identityKey() == target.identityKey() }
+  }
 
-  override suspend fun removeRulesForCity(cityId: String) = Unit
+  override suspend fun removeRulesForCity(cityId: String) {
+    rules.value = rules.value.filterNot { it.target.cityId == cityId }
+  }
 
   override suspend fun setRuleEnabled(
     ruleId: String,
     enabled: Boolean,
-  ) = Unit
+  ) {
+    rules.value =
+      rules.value.map { rule ->
+        if (rule.id == ruleId) rule.copy(isEnabled = enabled) else rule
+      }
+  }
 
-  override suspend fun replaceAll(rules: List<SavedPlaceAlertRule>) = Unit
+  override suspend fun replaceAll(rules: List<SavedPlaceAlertRule>) {
+    this.rules.value = rules
+  }
 }
 
 private object NoOpFavoriteRouteLauncher : RouteLauncher {

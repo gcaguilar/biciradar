@@ -179,7 +179,12 @@ class SearchRadiusViewModelTest {
           settingsAggregationUseCase = SettingsAggregationUseCase(settingsRepository),
           deleteAccountUseCase = testDeleteAccountUseCase(),
           authProvider = NoOpAuthProvider,
+          permissionPrompter = TestPermissionPrompter(),
+          localNotifier = TestLocalNotifier(),
+          appVersion = "1.0.0",
           canSelectGoogleMapsInIos = true,
+          authConfigured = false,
+          backendConfigured = false,
         )
       settingsRepository.onboardingChecklist.value = OnboardingChecklistSnapshot(cityConfirmed = true)
       advanceUntilIdle()
@@ -209,7 +214,12 @@ class SearchRadiusViewModelTest {
           settingsAggregationUseCase = SettingsAggregationUseCase(settingsRepository),
           deleteAccountUseCase = testDeleteAccountUseCase(),
           authProvider = NoOpAuthProvider,
+          permissionPrompter = TestPermissionPrompter(),
+          localNotifier = TestLocalNotifier(),
+          appVersion = "1.0.0",
           canSelectGoogleMapsInIos = true,
+          authConfigured = false,
+          backendConfigured = false,
         )
 
       advanceUntilIdle()

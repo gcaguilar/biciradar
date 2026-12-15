@@ -10,6 +10,9 @@ interface PermissionPrompter {
   suspend fun hasLocationPermission(): Boolean
 
   suspend fun requestLocationPermission(): Boolean
+
+  /** Opens the platform app settings screen so a denied permission can be re-enabled. */
+  fun openAppSettings() = Unit
 }
 
 /**

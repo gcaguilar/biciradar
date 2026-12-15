@@ -173,6 +173,7 @@ class DbFirstReactiveRepositoryJvmTest {
                 bikesAvailable = 3,
                 slotsFree = 7,
                 distanceMeters = 120,
+                updatedAtEpoch = 1_234L,
               ),
             )
 
@@ -205,6 +206,7 @@ class DbFirstReactiveRepositoryJvmTest {
         stationsRepository.forceRefresh()
         val refreshed = awaitMatch { state -> state.stations.firstOrNull()?.bikesAvailable == 3 }
         assertEquals(3, refreshed.stations.first().bikesAvailable)
+        assertEquals(1_234L, refreshed.stations.first().updatedAtEpoch)
 
         stationsRepository.refreshAvailability(listOf("st-1"))
         val availabilityRefreshed = awaitMatch { state -> state.stations.firstOrNull()?.bikesAvailable == 9 }

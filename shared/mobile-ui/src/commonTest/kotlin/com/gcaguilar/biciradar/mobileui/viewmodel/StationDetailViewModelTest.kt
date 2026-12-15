@@ -175,6 +175,58 @@ class StationDetailViewModelTest {
     }
 
   @Test
+  fun `station updated timestamp takes precedence over the global timestamp`() =
+    runTest(dispatcher) {
+      val viewModel =
+        createViewModel(
+          stationsState =
+            StationsState(
+              stations = listOf(station(updatedAtEpoch = 1_234L)),
+              lastUpdatedEpoch = 9_999L,
+            ),
+        )
+
+      advanceUntilIdle()
+
+      assertEquals(1_234L, viewModel.uiState.value.stationUpdatedAtEpoch)
+      assertEquals(9_999L, viewModel.uiState.value.lastUpdatedEpoch)
+    }
+
+  @Test
+  fun `station updated timestamp falls back to the global timestamp when missing`() =
+    runTest(dispatcher) {
+      val viewModel =
+        createViewModel(
+          stationsState =
+            StationsState(
+              stations = listOf(station(updatedAtEpoch = null)),
+              lastUpdatedEpoch = 9_999L,
+            ),
+        )
+
+      advanceUntilIdle()
+
+      assertEquals(9_999L, viewModel.uiState.value.stationUpdatedAtEpoch)
+    }
+
+  @Test
+  fun `station updated timestamp is null when neither station nor global has one`() =
+    runTest(dispatcher) {
+      val viewModel =
+        createViewModel(
+          stationsState =
+            StationsState(
+              stations = listOf(station(updatedAtEpoch = null)),
+              lastUpdatedEpoch = null,
+            ),
+        )
+
+      advanceUntilIdle()
+
+      assertEquals(null, viewModel.uiState.value.stationUpdatedAtEpoch)
+    }
+
+  @Test
   fun `hides the patterns card when the backend has no history for the city`() =
     runTest(dispatcher) {
       val datosBiziApi =
@@ -204,6 +256,32 @@ class StationDetailViewModelTest {
       assertFalse(viewModel.uiState.value.patternsLoading)
       assertFalse(viewModel.uiState.value.patternsError)
     }
+
+  private fun createViewModel(stationsState: StationsState): StationDetailViewModel =
+    StationDetailViewModel(
+      stationDetailUseCase =
+        StationDetailUseCase(
+          favoritesRepository = FakeStationDetailFavoritesRepository(),
+          settingsRepository = FakeStationDetailSettingsRepository(),
+          savedPlaceAlertsRepository = FakeStationDetailAlertsRepository(),
+          datosBiziApi = FakeStationDetailDatosBiziApi(),
+          routeLauncher = NoOpStationDetailRouteLauncher,
+        ),
+      stationsRepository = FakeStationDetailStationsRepository(stationsState),
+      stationId = "station-1",
+    )
+
+  private fun station(updatedAtEpoch: Long?): Station =
+    Station(
+      id = "station-1",
+      name = "Plaza España",
+      address = "Centro",
+      location = GeoPoint(41.65, -0.88),
+      bikesAvailable = 3,
+      slotsFree = 5,
+      distanceMeters = 100,
+      updatedAtEpoch = updatedAtEpoch,
+    )
 }
 
 private class FakeStationDetailFavoritesRepository : FavoritesRepository {
@@ -332,8 +410,10 @@ private object NoOpStationDetailRouteLauncher : RouteLauncher {
   override fun launchWalkToLocation(destination: GeoPoint) = Unit
 }
 
-private class FakeStationDetailStationsRepository : StationsRepository {
-  override val state = MutableStateFlow(StationsState())
+private class FakeStationDetailStationsRepository(
+  initialState: StationsState = StationsState(),
+) : StationsRepository {
+  override val state = MutableStateFlow(initialState)
 
   override suspend fun loadIfNeeded() = Unit
 

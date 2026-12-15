@@ -10,6 +10,7 @@ import okio.Path.Companion.toPath
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class SavedPlaceAlertsCoreTest {
@@ -49,6 +50,72 @@ class SavedPlaceAlertsCoreTest {
       assertEquals(1, repoReloaded.currentRules().size)
       assertEquals(SavedPlaceAlertCondition.BikesAtLeast(1), repoReloaded.ruleForTarget(target)?.condition)
     }
+
+  @Test
+  fun `saved place alerts persist configured bike and dock thresholds across reloads`() =
+    runTest {
+      val root = "${FileSystem.SYSTEM_TEMPORARY_DIRECTORY}/biciradar-alerts-thresholds-${Random.nextInt()}"
+      val json = Json { ignoreUnknownKeys = true }
+      val storage =
+        object : StorageDirectoryProvider {
+          override val rootPath: String = root
+        }
+      val repo =
+        SavedPlaceAlertsRepositoryImpl(
+          fileSystem = FileSystem.SYSTEM,
+          json = json,
+          storageDirectoryProvider = storage,
+          scope = testCoroutineScope(),
+        )
+      repo.bootstrap()
+      val homeTarget = SavedPlaceAlertTarget.Home("station-home", "zaragoza", "Casa")
+      val workTarget = SavedPlaceAlertTarget.Work("station-work", "zaragoza", "Trabajo")
+      repo.upsertRule(homeTarget, SavedPlaceAlertCondition.BikesAtLeast(3))
+      repo.upsertRule(workTarget, SavedPlaceAlertCondition.DocksAtLeast(5))
+
+      assertEquals(
+        SavedPlaceAlertCondition.BikesAtLeast(3),
+        repo.ruleForTarget(homeTarget)?.condition,
+      )
+      assertEquals(
+        SavedPlaceAlertCondition.DocksAtLeast(5),
+        repo.ruleForTarget(workTarget)?.condition,
+      )
+
+      val repoReloaded =
+        SavedPlaceAlertsRepositoryImpl(
+          fileSystem = FileSystem.SYSTEM,
+          json = json,
+          storageDirectoryProvider = storage,
+          scope = testCoroutineScope(),
+        )
+      repoReloaded.bootstrap()
+      assertEquals(2, repoReloaded.currentRules().size)
+      assertEquals(
+        SavedPlaceAlertCondition.BikesAtLeast(3),
+        repoReloaded.ruleForTarget(homeTarget)?.condition,
+      )
+      assertEquals(
+        SavedPlaceAlertCondition.DocksAtLeast(5),
+        repoReloaded.ruleForTarget(workTarget)?.condition,
+      )
+    }
+
+  @Test
+  fun `saved place alert thresholds reject zero and negative counts`() {
+    assertFailsWith<IllegalArgumentException> {
+      SavedPlaceAlertCondition.BikesAtLeast(0)
+    }
+    assertFailsWith<IllegalArgumentException> {
+      SavedPlaceAlertCondition.BikesAtLeast(-2)
+    }
+    assertFailsWith<IllegalArgumentException> {
+      SavedPlaceAlertCondition.DocksAtLeast(0)
+    }
+    assertFailsWith<IllegalArgumentException> {
+      SavedPlaceAlertCondition.DocksAtLeast(-1)
+    }
+  }
 
   @Test
   fun `saved place alerts evaluator triggers when condition newly matches`() {

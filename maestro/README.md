@@ -14,14 +14,59 @@ python3 tooling/project/maestro_i18n.py --check maestro/android maestro/ios
   `shared/mobile-ui/src/commonMain/composeResources`.
 - Shared test parameters from `maestro/params/defaults.env` and
   `maestro/params/<locale>.env` (`CITY_*`, `TEST_*`, `SYS_*`, `AUTH_*_FIELD`,
-  `TAB_PROFILE_IOS`, app ids).
+  `RUN_AUTH`, app ids). The Settings tab uses the same `${L_settings}` label and
+  `id: "tab_settings"` on Android and iOS.
 - `AUTH_EMAIL` / `AUTH_PASSWORD` are **not** written to the file; pass them from
   the process environment/CI secrets only for `auth` flows.
+- `RUN_AUTH=false` by default; set `RUN_AUTH=true` together with
+  `AUTH_EMAIL`/`AUTH_PASSWORD` to enable the optional login steps in
+  `10-profile-account.yaml` (and other auth-gated flows).
+- `TEST_STATION_NAME` must be overridden with a station visible in the current
+  live feed of the target city. Flows search in Nearby (`shared/save_favorite.yaml`)
+  so list order no longer matters, but the name still has to exist in the feed.
+  `TEST_STATION_QUERY` is the URL-safe substring/station number used by
+  `assistant-smoke.yaml` deep links; override it together with
+  `TEST_STATION_NAME` when the default no longer matches.
 
 Suites:
 
 - `maestro/android/`: standard Maestro flows for Android (use these for the
   cases droidsim cannot execute: map/GMS pickers, browser login, system
-  dialogs, etc.). `assistant-smoke.yaml` remains the existing assistant smoke.
+  dialogs, etc.). `assistant-smoke.yaml` exercises Android Assistant deep links
+  (`biciradar://assistant?action=...&station_query=...`) and the Shortcuts
+  screen; the `assistant` host is declared in `MainActivity`'s intent filter and
+  is Android-only (iOS assistant actions use Siri/App Intents). Run it with
+  `./tooling/project/run_smoke.sh android-assistant [device-id]`, which
+  generates the locale params file and passes it to Maestro.
 - `maestro/ios/`: standard Maestro flows for the iOS simulator.
 - droidsim: uses the same `params-<locale>.env` for the flows it supports.
+
+## Accessibility labels and test tags
+
+Stable, localized-independent tags live in `BiziTestTags`
+(`shared/mobile-ui/.../UiTestTags.kt`) and are applied with
+`Modifier.testTag(...)`:
+
+- `onboarding_*`, `favorites_alerts_button`, `map_recenter`,
+  `map_environmental_details`, `map_filter_<FILTER_NAME>`, `tab_*`
+  (`tab_nearby`, `tab_map`, `tab_favorites`, `tab_trip`, `tab_settings`);
+- `station_row_<id>`, `station_save_toggle`, `station_alert_<role>`,
+  `station_alert_bell_<id>`, plus station card actions;
+- `profile_*` section actions and stable tags (`profile_account_*`,
+  `profile_permissions_section`, `profile_open_settings`, `profile_about_section`),
+  routine day/dropdown/save controls.
+
+`maestro_i18n.py --check` also validates that the five native iOS tab keys
+(`tab_nearby`, `tab_map`, `tab_favorites`, `tab_trip`, `tab_settings`) exist in
+every `apple/iosApp/*.lproj/Localizable.strings` and match the Compose primary
+tab labels (`nearby`, `map`, `favorites`, `trip`, `settings`).
+
+`BiziMobileApp` applies `.biziTestTagsAsResourceId()` at the Compose root. On
+Android that sets `testTagsAsResourceId = true`, so UiAutomator/Maestro sees
+each `Modifier.testTag(...)` as a `resource-id` and matches it with
+`tapOn: { id: "tag" }` / `assertVisible: { id: "tag" }`. On iOS Compose exposes
+the same tag through its accessibility identifier, and the native
+`UITabBarItem` sets `accessibilityIdentifier` explicitly to the same `tab_*`
+values. Prefer these ids over `index` selectors and repeated localized text;
+icon-only controls also keep a localized `contentDescription` for
+TalkBack/VoiceOver.

@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -65,6 +66,7 @@ fun MobileNavigationRail(
         onClick = { navController.navigateToPrimaryDestination(tab.screen()) },
         icon = { PrimaryTabIcon(tab, selected) },
         label = { Text(stringResource(tab.labelKey)) },
+        modifier = Modifier.testTag(tab.testTag),
         railExpanded = false,
       )
     }

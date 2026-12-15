@@ -13,10 +13,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsBell
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsBellFor
+import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import org.jetbrains.compose.resources.stringResource
 
@@ -25,15 +27,19 @@ internal fun StationDetailAlertBell(
   label: String,
   active: Boolean,
   onClick: () -> Unit,
+  testTag: String = BiziTestTags.StationAlertBell,
 ) {
   Column(
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(4.dp),
   ) {
-    IconButton(onClick = onClick, modifier = Modifier.size(44.dp)) {
+    IconButton(
+      onClick = onClick,
+      modifier = Modifier.size(44.dp).testTag(testTag),
+    ) {
       Icon(
         imageVector = if (active) Icons.Filled.Notifications else Icons.Outlined.Notifications,
-        contentDescription = stringResource(Res.string.savedPlaceAlertsBell),
+        contentDescription = stringResource(Res.string.savedPlaceAlertsBellFor, label),
         tint = if (active) LocalBiziColors.current.blue else LocalBiziColors.current.muted,
       )
     }

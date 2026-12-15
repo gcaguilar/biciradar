@@ -45,3 +45,8 @@
 "Ruta a casa o trabajo" = "Ruta a casa o trabajo";
 "Ruta desde el reloj" = "Ruta desde el reloj";
 "Toca para abrir la ruta." = "Toca para abrir la ruta.";
+"tab_nearby" = "Cerca";
+"tab_map" = "Mapa";
+"tab_favorites" = "Favoritas";
+"tab_trip" = "Viaje";
+"tab_settings" = "Ajustes";

@@ -43,17 +43,16 @@ import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.core.TripMode
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.clearSearch
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.loadStations
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.mapLocationFallbackDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.mapNoStationsOnScreen
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.mapTryAnotherQuery
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearby
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyCardActionsHint
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyFiltersNoResultsAction
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyFiltersNoResultsDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyFiltersNoResultsTitle
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyLocationPermissionAction
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyLocationPermissionBody
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyLocationPermissionTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyNearYou
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyNearestWithBikes
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyNearestWithSlots
@@ -61,6 +60,8 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyNoBikesNearby
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyNoSlotsNearby
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyQuickActionsDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyRadiusFallbackHint
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbySearchNoResultsTitle
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbySearchStation
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyStations
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyStationsSortedByBikesDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyStationsSortedByNameDescription
@@ -79,8 +80,10 @@ import com.gcaguilar.biciradar.mobileui.NearbySort
 import com.gcaguilar.biciradar.mobileui.components.EmptyStatePlaceholder
 import com.gcaguilar.biciradar.mobileui.components.NearbyFiltersButton
 import com.gcaguilar.biciradar.mobileui.components.NearbyFiltersSheet
+import com.gcaguilar.biciradar.mobileui.components.NearbyLocationBanner
 import com.gcaguilar.biciradar.mobileui.components.TripModeSelector
 import com.gcaguilar.biciradar.mobileui.components.cards.QuickRouteActionCard
+import com.gcaguilar.biciradar.mobileui.components.inputs.StationSearchField
 import com.gcaguilar.biciradar.mobileui.components.station.StationRow
 import com.gcaguilar.biciradar.mobileui.layout.BiziStationGridMinCellWidth
 import com.gcaguilar.biciradar.mobileui.pageBackgroundColor
@@ -100,12 +103,15 @@ internal fun NearbyScreen(
   onFavoriteToggle: (Station) -> Unit,
   onQuickRoute: (Station) -> Unit,
   onRequestLocationPermission: () -> Unit,
+  onOpenLocationSettings: () -> Unit,
   onTripModeSelected: (TripMode) -> Unit,
   onBikeTypeSelected: (NearbyBikeType) -> Unit,
   onMaxDistanceSelected: (NearbyMaxDistance) -> Unit,
   onFavoritesOnlyToggled: () -> Unit,
   onSortSelected: (NearbySort) -> Unit,
   onClearFilters: () -> Unit,
+  onSearchQueryChange: (String) -> Unit,
+  onClearSearchQuery: () -> Unit,
   refreshControl: @Composable () -> Unit,
   showFeedbackBottomSheet: Boolean,
   onFeedbackDismiss: () -> Unit,
@@ -184,6 +190,12 @@ internal fun NearbyScreen(
             mobilePlatform = mobilePlatform,
             modifier = Modifier.fillMaxWidth(),
           )
+          StationSearchField(
+            mobilePlatform = mobilePlatform,
+            value = state.searchQuery,
+            onValueChange = onSearchQueryChange,
+            label = stringResource(Res.string.nearbySearchStation),
+          )
           Row(
             modifier = Modifier.animateContentSize(animationSpec = spring(dampingRatio = 0.9f, stiffness = 500f)),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -223,11 +235,10 @@ internal fun NearbyScreen(
 
       if (!state.locationPermissionGranted) {
         item("location-permission", span = { GridItemSpan(maxLineSpan) }) {
-          EmptyStatePlaceholder(
-            title = stringResource(Res.string.nearbyLocationPermissionTitle),
-            description = stringResource(Res.string.nearbyLocationPermissionBody),
-            primaryAction = stringResource(Res.string.nearbyLocationPermissionAction),
-            onPrimaryAction = onRequestLocationPermission,
+          NearbyLocationBanner(
+            denied = state.locationPermissionDenied,
+            onAllowLocation = onRequestLocationPermission,
+            onOpenLocationSettings = onOpenLocationSettings,
           )
         }
       }
@@ -293,7 +304,14 @@ internal fun NearbyScreen(
           exit = fadeOut(animationSpec = tween(120)) + shrinkVertically(animationSpec = tween(120)),
           label = "nearby-empty",
         ) {
-          if (state.filters.isDefault) {
+          if (state.searchQuery.isNotBlank()) {
+            EmptyStatePlaceholder(
+              title = stringResource(Res.string.nearbySearchNoResultsTitle),
+              description = stringResource(Res.string.mapTryAnotherQuery),
+              primaryAction = stringResource(Res.string.clearSearch),
+              onPrimaryAction = onClearSearchQuery,
+            )
+          } else if (state.filters.isDefault) {
             EmptyStatePlaceholder(
               title = stringResource(Res.string.mapNoStationsOnScreen),
               description = stringResource(Res.string.mapLocationFallbackDescription),
@@ -311,7 +329,7 @@ internal fun NearbyScreen(
         }
       }
 
-      items(state.stations.take(12), key = { it.id }) { station ->
+      items(state.stations, key = { it.id }) { station ->
         StationRow(
           mobilePlatform = mobilePlatform,
           station = station,

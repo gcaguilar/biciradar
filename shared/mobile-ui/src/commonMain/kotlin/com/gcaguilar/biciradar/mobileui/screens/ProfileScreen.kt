@@ -11,12 +11,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.City
@@ -38,6 +43,7 @@ import com.gcaguilar.biciradar.core.PreferredMapApp
 import com.gcaguilar.biciradar.core.ThemePreference
 import com.gcaguilar.biciradar.core.auth.AuthState
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.aboutAppTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.accountDeleteAction
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.accountDeleteConfirmAction
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.accountDeleteConfirmBody
@@ -47,8 +53,15 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.accountDeleteFailed
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.accountDeletedBody
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.accountDeletedTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.accountDeleting
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.accountLocalOnlyDescription
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.accountModeLocal
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.accountModeSynced
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.accountSignInAction
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.accountSignInError
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.accountSignOutAction
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.accountSignedInDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.accountTitle
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.appVersionLabel
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.appearance
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.appearanceDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.cancel
@@ -73,6 +86,13 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyStationRadius
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.openFeedbackForm
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.openPrivacyPolicy
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.openShortcutsGuide
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.permissionDenied
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.permissionGranted
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.permissionNotRequested
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.permissionsLocationLabel
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.permissionsNotificationsLabel
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.permissionsOpenSettings
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.permissionsTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.privacyAndData
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.privacyDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.profileSetupCardAction
@@ -91,6 +111,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.system
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripRoutinesDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.viewWhatsNew
 import com.gcaguilar.biciradar.mobileui.BiziSpacing
+import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import com.gcaguilar.biciradar.mobileui.components.SearchRadiusSelector
@@ -99,6 +120,7 @@ import com.gcaguilar.biciradar.mobileui.components.cards.BiziSectionCard
 import com.gcaguilar.biciradar.mobileui.pageBackgroundColor
 import com.gcaguilar.biciradar.mobileui.responsivePageWidth
 import com.gcaguilar.biciradar.mobileui.viewmodel.AccountDeletionUiState
+import com.gcaguilar.biciradar.mobileui.viewmodel.PermissionStatus
 import com.gcaguilar.biciradar.mobileui.viewmodel.ProfileUiState
 import org.jetbrains.compose.resources.stringResource
 
@@ -119,8 +141,11 @@ internal fun ProfileScreen(
   onOpenRoutines: () -> Unit,
   onOpenFeedback: () -> Unit,
   onRateApp: () -> Unit,
+  onLogin: () -> Unit,
+  onLogout: () -> Unit,
   onDeleteAccount: () -> Unit,
   onDismissAccountDeletionResult: () -> Unit,
+  onOpenAppSettings: () -> Unit,
 ) {
   var showDataSourcesDialog by remember { mutableStateOf(false) }
   var confirmAccountDeletion by remember { mutableStateOf(false) }
@@ -160,30 +185,110 @@ internal fun ProfileScreen(
             description = stringResource(Res.string.profileSetupCardBody),
             actionLabel = stringResource(Res.string.profileSetupCardAction),
             onAction = onOpenOnboarding,
+            actionTestTag = "profile_setup_continue",
             contentSpacing = BiziSpacing.medium,
           )
         }
       }
-      if (state.authState == AuthState.Authenticated) {
-        item {
-          BiziSectionCard(
-            title = stringResource(Res.string.accountTitle),
-            description = stringResource(Res.string.accountSignedInDescription),
-          ) {
-            TextButton(
-              onClick = { confirmAccountDeletion = true },
-              enabled = !deletingAccount,
-              colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) {
-              Text(
-                text =
-                  if (deletingAccount) {
-                    stringResource(Res.string.accountDeleting)
-                  } else {
-                    stringResource(Res.string.accountDeleteAction)
-                  },
-              )
+      item {
+        val authenticated = state.authState == AuthState.Authenticated
+        BiziSectionCard(
+          title = stringResource(Res.string.accountTitle),
+          description =
+            stringResource(
+              if (authenticated) {
+                Res.string.accountSignedInDescription
+              } else {
+                Res.string.accountLocalOnlyDescription
+              },
+            ),
+          modifier = Modifier.testTag(BiziTestTags.ProfileAccountSection),
+        ) {
+          if (authenticated) {
+            Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.small)) {
+              TextButton(
+                onClick = onLogout,
+                enabled = !state.authLogoutInProgress && !deletingAccount,
+                modifier = Modifier.testTag(BiziTestTags.ProfileAccountSignOut),
+              ) {
+                if (state.authLogoutInProgress) {
+                  CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
+                  )
+                  Spacer(modifier = Modifier.width(BiziSpacing.medium))
+                }
+                Text(stringResource(Res.string.accountSignOutAction))
+              }
+              TextButton(
+                onClick = { confirmAccountDeletion = true },
+                enabled = !deletingAccount && !state.authLogoutInProgress,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                modifier = Modifier.testTag(BiziTestTags.ProfileAccountDelete),
+              ) {
+                Text(
+                  text =
+                    if (deletingAccount) {
+                      stringResource(Res.string.accountDeleting)
+                    } else {
+                      stringResource(Res.string.accountDeleteAction)
+                    },
+                )
+              }
             }
+          } else if (state.authConfigured) {
+            Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.small)) {
+              Button(
+                onClick = onLogin,
+                enabled = !state.authLoginInProgress,
+                modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.ProfileAccountSignIn),
+                colors =
+                  ButtonDefaults.buttonColors(
+                    containerColor = LocalBiziColors.current.red,
+                    contentColor = LocalBiziColors.current.onAccent,
+                  ),
+              ) {
+                if (state.authLoginInProgress) {
+                  CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = LocalBiziColors.current.onAccent,
+                  )
+                  Spacer(modifier = Modifier.width(BiziSpacing.medium))
+                }
+                Text(stringResource(Res.string.accountSignInAction))
+              }
+              if (state.authLoginError) {
+                Text(
+                  text = stringResource(Res.string.accountSignInError),
+                  style = MaterialTheme.typography.bodySmall,
+                  color = LocalBiziColors.current.red,
+                )
+              }
+            }
+          }
+        }
+      }
+      item {
+        BiziSectionCard(
+          title = stringResource(Res.string.permissionsTitle),
+          actionLabel = stringResource(Res.string.permissionsOpenSettings),
+          onAction = onOpenAppSettings,
+          actionTestTag = BiziTestTags.ProfileOpenSettings,
+          contentSpacing = BiziSpacing.medium,
+          modifier = Modifier.testTag(BiziTestTags.ProfilePermissionsSection),
+        ) {
+          Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.medium)) {
+            PermissionStatusRow(
+              label = stringResource(Res.string.permissionsLocationLabel),
+              status = state.locationPermissionStatus,
+              statusTestTag = BiziTestTags.ProfileLocationPermissionStatus,
+            )
+            PermissionStatusRow(
+              label = stringResource(Res.string.permissionsNotificationsLabel),
+              status = state.notificationsPermissionStatus,
+              statusTestTag = BiziTestTags.ProfileNotificationsPermissionStatus,
+            )
           }
         }
       }
@@ -193,6 +298,7 @@ internal fun ProfileScreen(
           description = stringResource(Res.string.shortcutsReviewCommands, mobilePlatform.profileAssistantName()),
           actionLabel = stringResource(Res.string.openShortcutsGuide),
           onAction = onOpenShortcuts,
+          actionTestTag = BiziTestTags.ProfileShortcutsAction,
         )
       }
       item {
@@ -201,6 +307,7 @@ internal fun ProfileScreen(
           description = stringResource(Res.string.tripRoutinesDescription),
           actionLabel = stringResource(Res.string.routinesManage),
           onAction = onOpenRoutines,
+          actionTestTag = BiziTestTags.ProfileRoutinesAction,
         )
       }
       item {
@@ -208,6 +315,7 @@ internal fun ProfileScreen(
           title = stringResource(Res.string.viewWhatsNew),
           actionLabel = stringResource(Res.string.viewWhatsNew),
           onAction = onShowChangelog,
+          actionTestTag = BiziTestTags.ProfileChangelogAction,
         )
       }
       item {
@@ -246,19 +354,19 @@ internal fun ProfileScreen(
         ) {
           Row(horizontalArrangement = Arrangement.spacedBy(BiziSpacing.xLarge)) {
             RadiusSelectionButton(
-              modifier = Modifier.weight(1f),
+              modifier = Modifier.weight(1f).testTag("profile_theme_system"),
               selected = state.themePreference == ThemePreference.System,
               label = stringResource(Res.string.system),
               onClick = { onThemePreferenceSelected(ThemePreference.System) },
             )
             RadiusSelectionButton(
-              modifier = Modifier.weight(1f),
+              modifier = Modifier.weight(1f).testTag("profile_theme_light"),
               selected = state.themePreference == ThemePreference.Light,
               label = stringResource(Res.string.light),
               onClick = { onThemePreferenceSelected(ThemePreference.Light) },
             )
             RadiusSelectionButton(
-              modifier = Modifier.weight(1f),
+              modifier = Modifier.weight(1f).testTag("profile_theme_dark"),
               selected = state.themePreference == ThemePreference.Dark,
               label = stringResource(Res.string.dark),
               onClick = { onThemePreferenceSelected(ThemePreference.Dark) },
@@ -275,13 +383,13 @@ internal fun ProfileScreen(
           ) {
             Row(horizontalArrangement = Arrangement.spacedBy(BiziSpacing.xLarge)) {
               RadiusSelectionButton(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).testTag("profile_route_app_apple_maps"),
                 selected = state.preferredMapApp == PreferredMapApp.AppleMaps,
                 label = "Apple Maps",
                 onClick = { onPreferredMapAppSelected(PreferredMapApp.AppleMaps) },
               )
               RadiusSelectionButton(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).testTag("profile_route_app_google_maps"),
                 selected = state.preferredMapApp == PreferredMapApp.GoogleMaps,
                 label = "Google Maps",
                 onClick = { onPreferredMapAppSelected(PreferredMapApp.GoogleMaps) },
@@ -300,6 +408,7 @@ internal fun ProfileScreen(
           title = stringResource(Res.string.rateApp),
           actionLabel = stringResource(Res.string.rateApp),
           onAction = onRateApp,
+          actionTestTag = "profile_rate_action",
         )
       }
       item {
@@ -308,6 +417,7 @@ internal fun ProfileScreen(
           description = stringResource(Res.string.feedbackDescription),
           actionLabel = stringResource(Res.string.openFeedbackForm),
           onAction = onOpenFeedback,
+          actionTestTag = "profile_feedback_action",
         )
       }
       item {
@@ -317,12 +427,14 @@ internal fun ProfileScreen(
           description = stringResource(Res.string.privacyDescription),
           actionLabel = stringResource(Res.string.openPrivacyPolicy),
           onAction = { uriHandler.openUri("https://gcaguilar.github.io/biciradar-privacy-policy/") },
+          actionTestTag = "profile_privacy_action",
         )
         Spacer(modifier = Modifier.height(BiziSpacing.xLarge))
         BiziSectionCard(
           title = stringResource(Res.string.dataSourceTitle),
           description = stringResource(Res.string.dataSourceDescription),
           onClick = { showDataSourcesDialog = true },
+          modifier = Modifier.testTag(BiziTestTags.ProfileDataSourceCard),
         ) {
           Text(
             text = stringResource(Res.string.dataSourceDetailsAction),
@@ -330,6 +442,33 @@ internal fun ProfileScreen(
             color = LocalBiziColors.current.blue,
             fontWeight = FontWeight.SemiBold,
           )
+        }
+      }
+      item {
+        BiziSectionCard(
+          title = stringResource(Res.string.aboutAppTitle),
+          contentSpacing = BiziSpacing.medium,
+          modifier = Modifier.testTag(BiziTestTags.ProfileAboutSection),
+        ) {
+          Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.medium)) {
+            ProfileInfoRow(
+              label = stringResource(Res.string.appVersionLabel),
+              value = state.appVersion.ifBlank { "—" },
+              valueTestTag = BiziTestTags.ProfileAppVersion,
+            )
+            ProfileInfoRow(
+              label = stringResource(Res.string.accountTitle),
+              value =
+                stringResource(
+                  if (state.accountModeSynced) {
+                    Res.string.accountModeSynced
+                  } else {
+                    Res.string.accountModeLocal
+                  },
+                ),
+              valueTestTag = BiziTestTags.ProfileAccountMode,
+            )
+          }
         }
       }
     }
@@ -420,6 +559,73 @@ internal fun ProfileScreen(
   }
 }
 
+@Composable
+private fun PermissionStatusRow(
+  label: String,
+  status: PermissionStatus,
+  statusTestTag: String,
+) {
+  val colors = LocalBiziColors.current
+  val statusText =
+    stringResource(
+      when (status) {
+        PermissionStatus.Granted -> Res.string.permissionGranted
+        PermissionStatus.Denied -> Res.string.permissionDenied
+        PermissionStatus.NotRequested -> Res.string.permissionNotRequested
+      },
+    )
+  Row(
+    modifier = Modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.SpaceBetween,
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(
+      text = label,
+      style = MaterialTheme.typography.bodyMedium,
+      color = colors.ink,
+    )
+    Text(
+      text = statusText,
+      style = MaterialTheme.typography.bodySmall,
+      fontWeight = FontWeight.SemiBold,
+      color =
+        when (status) {
+          PermissionStatus.Granted -> colors.blue
+          PermissionStatus.Denied -> colors.red
+          PermissionStatus.NotRequested -> colors.muted
+        },
+      modifier = Modifier.testTag(statusTestTag),
+    )
+  }
+}
+
+@Composable
+private fun ProfileInfoRow(
+  label: String,
+  value: String,
+  valueTestTag: String,
+) {
+  val colors = LocalBiziColors.current
+  Row(
+    modifier = Modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.SpaceBetween,
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(
+      text = label,
+      style = MaterialTheme.typography.bodyMedium,
+      color = colors.muted,
+    )
+    Text(
+      text = value,
+      style = MaterialTheme.typography.bodyMedium,
+      fontWeight = FontWeight.SemiBold,
+      color = colors.ink,
+      modifier = Modifier.testTag(valueTestTag),
+    )
+  }
+}
+
 private fun MobileUiPlatform.profileAssistantName(): String =
   when (this) {
     MobileUiPlatform.Android -> "Gemini"
@@ -445,7 +651,7 @@ private fun CitySelector(
         onClearSearchQuery()
         expanded = true
       },
-      modifier = Modifier.fillMaxWidth(),
+      modifier = Modifier.fillMaxWidth().testTag("profile_city_selector"),
       border = androidx.compose.foundation.BorderStroke(1.dp, colors.panel),
       colors =
         androidx.compose.material3.ButtonDefaults

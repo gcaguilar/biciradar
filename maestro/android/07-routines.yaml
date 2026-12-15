@@ -10,7 +10,8 @@ tags:
 - scrollUntilVisible:
     element:
       text: "${L_routinesManage}"
-- tapOn: "${L_routinesManage}"
+- tapOn:
+    id: "profile_routines_action"
 - assertVisible: "${L_routinesTitle}"
 - runFlow:
     when:

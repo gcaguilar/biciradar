@@ -43,13 +43,31 @@ enum BiziTab: Hashable, CaseIterable {
         }
     }
 
+    /// Localized tab label from Localizable.strings. Keep these keys in sync with the
+    /// Compose primary tab labels in
+    /// `shared/mobile-ui/.../composeResources/values*/strings.xml`
+    /// (`nearby`, `map`, `favorites`, `trip`, `settings`); `maestro_i18n.py --check`
+    /// validates the parity across all five locales.
     var title: String {
         switch self {
-        case .nearby: return "Cerca"
-        case .map: return "Mapa"
-        case .favorites: return "Favoritas"
-        case .trip: return "Viaje"
-        case .profile: return "Perfil"
+        case .nearby: return String(localized: "tab_nearby")
+        case .map: return String(localized: "tab_map")
+        case .favorites: return String(localized: "tab_favorites")
+        case .trip: return String(localized: "tab_trip")
+        // The destination stays Screen.Profile/app deep link; the visible label is
+        // Settings/Ajustes like the Compose tab.
+        case .profile: return String(localized: "tab_settings")
+        }
+    }
+
+    /// Stable snake_case identifier shared with the Compose tab tags and Maestro flows.
+    var accessibilityIdentifier: String {
+        switch self {
+        case .nearby: return "tab_nearby"
+        case .map: return "tab_map"
+        case .favorites: return "tab_favorites"
+        case .trip: return "tab_trip"
+        case .profile: return "tab_settings"
         }
     }
 
@@ -208,11 +226,13 @@ struct NativeTabBar: UIViewRepresentable {
         let bar = UITabBar()
         bar.delegate = context.coordinator
         bar.items = tabs.enumerated().map { index, tab in
-            UITabBarItem(
+            let item = UITabBarItem(
                 title: tab.title,
                 image: UIImage(systemName: tab.systemImage),
                 tag: index
             )
+            item.accessibilityIdentifier = tab.accessibilityIdentifier
+            return item
         }
         bar.selectedItem = bar.items?.first
         return bar

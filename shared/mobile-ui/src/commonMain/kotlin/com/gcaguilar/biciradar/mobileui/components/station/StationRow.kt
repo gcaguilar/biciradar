@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -30,6 +31,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.save
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.saved
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.slots
 import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziCardShape
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
@@ -52,6 +54,7 @@ internal fun StationRow(
     modifier =
       Modifier
         .fillMaxWidth()
+        .testTag(BiziTestTags.stationRow(station.id))
         .animateContentSize(
           animationSpec =
             androidx.compose.animation.core
@@ -100,6 +103,7 @@ internal fun StationRow(
             RoutePill(
               label = stringResource(Res.string.route),
               onClick = quickRoute,
+              modifier = Modifier.testTag(BiziTestTags.stationRoute(station.id)),
               icon = routeIcon,
             )
           }
@@ -116,12 +120,14 @@ internal fun StationRow(
                 } else {
                   stringResource(Res.string.save)
                 },
+              modifier = Modifier.testTag(BiziTestTags.stationFavorite(station.id)),
             )
           } else {
             FavoritePill(
               active = true,
               onClick = onFavoriteToggle,
               label = stringResource(Res.string.favorite),
+              modifier = Modifier.testTag(BiziTestTags.stationFavorite(station.id)),
             )
           }
         }

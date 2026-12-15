@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.Settings
 import androidx.core.content.ContextCompat
 import com.gcaguilar.biciradar.core.AppConfiguration
 import com.gcaguilar.biciradar.core.AppUpdatePrompter
@@ -52,6 +53,28 @@ internal class AndroidPermissionPrompter(
   override suspend fun requestLocationPermission(): Boolean {
     locationPermissionRequester?.let { return it() }
     return hasLocationPermission()
+  }
+
+  override fun openAppSettings() {
+    val appContext = context.applicationContext ?: context
+    val detailsIntent =
+      Intent(
+        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        Uri.parse("package:${appContext.packageName}"),
+      ).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      }
+    val fallbackIntent =
+      Intent(Settings.ACTION_SETTINGS).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      }
+    val target =
+      if (detailsIntent.resolveActivity(appContext.packageManager) != null) {
+        detailsIntent
+      } else {
+        fallbackIntent
+      }
+    runCatching { appContext.startActivity(target) }
   }
 }
 

@@ -45,3 +45,8 @@
 "Ruta a casa o trabajo" = "Etxerako edo lanerako ibilbidea";
 "Ruta desde el reloj" = "Ibilbidea erlojutik";
 "Toca para abrir la ruta." = "Ukitu ibilbidea irekitzeko.";
+"tab_nearby" = "Gertu";
+"tab_map" = "Mapa";
+"tab_favorites" = "Gogokoak";
+"tab_trip" = "Bidaia";
+"tab_settings" = "Ezarpenak";

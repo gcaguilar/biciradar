@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.MONITORING_DURATION_OPTIONS_SECONDS
@@ -71,6 +72,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineRemoveStatio
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineSave
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineStationsLabel
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineTimeLabel
+import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import com.gcaguilar.biciradar.mobileui.PlatformBackHandler
@@ -151,6 +153,7 @@ internal fun RoutineEditorScreen(
           TextButton(
             onClick = onSave,
             enabled = state.canSave,
+            modifier = Modifier.testTag(BiziTestTags.RoutineSaveTop),
           ) {
             Text(stringResource(Res.string.routineSave))
           }
@@ -200,6 +203,7 @@ internal fun RoutineEditorScreen(
                   selected = day in state.selectedDays,
                   onClick = { onDayToggle(day) },
                   label = { Text(routineDayLabel(day)) },
+                  modifier = Modifier.testTag(BiziTestTags.routineDay(day.name)),
                 )
               }
             }
@@ -217,11 +221,13 @@ internal fun RoutineEditorScreen(
                 label = state.hour.toString().padStart(2, '0'),
                 options = (0..23).map { it.toString().padStart(2, '0') },
                 onSelected = { onTimeChanged(it.toInt(), state.minute) },
+                testTag = "routine_hour_dropdown",
               )
               TimeDropdown(
                 label = state.minute.toString().padStart(2, '0'),
                 options = (0..55 step 5).map { it.toString().padStart(2, '0') },
                 onSelected = { onTimeChanged(state.hour, it.toInt()) },
+                testTag = "routine_minute_dropdown",
               )
             }
             Text(
@@ -253,7 +259,7 @@ internal fun RoutineEditorScreen(
         item("add-station") {
           OutlinedButton(
             onClick = onAddStation,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.RoutineAddStation),
           ) {
             Icon(imageVector = Icons.Filled.Add, contentDescription = null)
             Text(
@@ -267,7 +273,7 @@ internal fun RoutineEditorScreen(
           Button(
             onClick = onSave,
             enabled = state.canSave,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.RoutineSaveBottom),
           ) {
             Text(stringResource(Res.string.routineSave))
           }
@@ -299,7 +305,10 @@ private fun RoutineStepCard(
           fontWeight = FontWeight.SemiBold,
           modifier = Modifier.weight(1f),
         )
-        IconButton(onClick = onRemove) {
+        IconButton(
+          onClick = onRemove,
+          modifier = Modifier.testTag(BiziTestTags.routineRemoveStep(step.id)),
+        ) {
           Icon(
             imageVector = Icons.Filled.Close,
             contentDescription = stringResource(Res.string.routineRemoveStation),
@@ -312,6 +321,7 @@ private fun RoutineStepCard(
           value = stringResource(Res.string.routineDurationMinutes, step.durationSeconds / 60),
           options = MONITORING_DURATION_OPTIONS_SECONDS.map { "${it / 60}" },
           onSelected = { index -> onDurationSelected(MONITORING_DURATION_OPTIONS_SECONDS[index]) },
+          testTag = BiziTestTags.routineStepDuration(step.id),
         )
         LabeledDropdown(
           label = stringResource(Res.string.routineKindLabel),
@@ -330,6 +340,7 @@ private fun RoutineStepCard(
               if (index == 1) SurfaceMonitoringKind.Docks else SurfaceMonitoringKind.Bikes,
             )
           },
+          testTag = BiziTestTags.routineStepKind(step.id),
         )
       }
     }
@@ -342,6 +353,7 @@ private fun LabeledDropdown(
   value: String,
   options: List<String>,
   onSelected: (Int) -> Unit,
+  testTag: String,
 ) {
   var expanded by remember { mutableStateOf(false) }
   Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -351,7 +363,10 @@ private fun LabeledDropdown(
       color = LocalBiziColors.current.muted,
     )
     Box {
-      OutlinedButton(onClick = { expanded = true }) {
+      OutlinedButton(
+        onClick = { expanded = true },
+        modifier = Modifier.testTag(testTag),
+      ) {
         Text(value)
         Icon(imageVector = Icons.Filled.ArrowDropDown, contentDescription = null)
       }
@@ -375,10 +390,14 @@ private fun TimeDropdown(
   label: String,
   options: List<String>,
   onSelected: (String) -> Unit,
+  testTag: String,
 ) {
   var expanded by remember { mutableStateOf(false) }
   Box {
-    OutlinedButton(onClick = { expanded = true }) {
+    OutlinedButton(
+      onClick = { expanded = true },
+      modifier = Modifier.testTag(testTag),
+    ) {
       Text(label, style = MaterialTheme.typography.titleMedium)
       Icon(imageVector = Icons.Filled.ArrowDropDown, contentDescription = null)
     }

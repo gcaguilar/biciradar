@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,6 +38,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.mapStationDistanceS
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.route
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.save
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.saved
+import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziCardShape
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
@@ -93,12 +95,14 @@ internal fun StationDetailBottomSheet(
         onDarkBackground = mobilePlatform != MobileUiPlatform.IOS,
         icon = routeIcon,
         onClick = { onQuickRoute(station) },
+        modifier = Modifier.testTag(BiziTestTags.StationSheetRoute),
       )
       if (mobilePlatform == MobileUiPlatform.IOS) {
         FavoritePill(
           active = isFavorite,
           onClick = onFavoriteToggle,
           label = if (isFavorite) stringResource(Res.string.saved) else stringResource(Res.string.save),
+          modifier = Modifier.testTag(BiziTestTags.StationSheetSave),
         )
       } else {
         OutlineActionPill(
@@ -106,6 +110,7 @@ internal fun StationDetailBottomSheet(
           tint = c.onAccent,
           borderTint = c.onAccent.copy(alpha = 0.32f),
           onClick = onFavoriteToggle,
+          modifier = Modifier.testTag(BiziTestTags.StationSheetSave),
         )
       }
       OutlineActionPill(
@@ -120,6 +125,7 @@ internal fun StationDetailBottomSheet(
             c.onAccent.copy(alpha = 0.32f)
           },
         onClick = { onOpenStationDetails(station) },
+        modifier = Modifier.testTag(BiziTestTags.StationSheetDetails),
       )
     }
   }

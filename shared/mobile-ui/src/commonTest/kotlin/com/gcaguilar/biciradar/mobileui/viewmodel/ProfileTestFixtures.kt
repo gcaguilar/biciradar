@@ -1,7 +1,9 @@
 package com.gcaguilar.biciradar.mobileui.viewmodel
 
 import com.gcaguilar.biciradar.core.DeleteAccountUseCase
+import com.gcaguilar.biciradar.core.LocalNotifier
 import com.gcaguilar.biciradar.core.NoOpLogger
+import com.gcaguilar.biciradar.core.PermissionPrompter
 import com.gcaguilar.biciradar.core.RoutineRepositoryImpl
 import com.gcaguilar.biciradar.core.auth.AuthProvider
 import com.gcaguilar.biciradar.core.auth.AuthState
@@ -50,17 +52,26 @@ internal class RecordingAccountBackendApi(
 
 internal class TestAuthProvider(
   initialState: AuthState = AuthState.Authenticated,
+  private val loginResult: Boolean = true,
+  private val loginFailure: Throwable? = null,
 ) : AuthProvider {
   private val state = MutableStateFlow(initialState)
 
   override val credentialsState: StateFlow<AuthState> = state
 
+  var loginCalls: Int = 0
+    private set
+
   var logoutCalls: Int = 0
     private set
 
   override suspend fun login(): Boolean {
-    state.value = AuthState.Authenticated
-    return true
+    loginCalls += 1
+    loginFailure?.let { throw it }
+    if (loginResult) {
+      state.value = AuthState.Authenticated
+    }
+    return loginResult
   }
 
   override suspend fun logout() {
@@ -69,4 +80,32 @@ internal class TestAuthProvider(
   }
 
   override suspend fun accessToken(): String? = null
+}
+
+internal class TestPermissionPrompter(
+  var locationGranted: Boolean = false,
+) : PermissionPrompter {
+  var openSettingsCalls: Int = 0
+    private set
+
+  override suspend fun hasLocationPermission(): Boolean = locationGranted
+
+  override suspend fun requestLocationPermission(): Boolean = locationGranted
+
+  override fun openAppSettings() {
+    openSettingsCalls += 1
+  }
+}
+
+internal class TestLocalNotifier(
+  var notificationGranted: Boolean = false,
+) : LocalNotifier {
+  override suspend fun hasPermission(): Boolean = notificationGranted
+
+  override suspend fun requestPermission(): Boolean = notificationGranted
+
+  override suspend fun notify(
+    title: String,
+    body: String,
+  ) = Unit
 }

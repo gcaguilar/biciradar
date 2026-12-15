@@ -529,6 +529,163 @@ class TripViewModelTest {
       assertFalse(viewModel.uiState.value.authLoginInProgress)
       assertFalse(viewModel.uiState.value.authLoginError)
     }
+
+  @Test
+  fun `station picker filters local stations without geo search`() =
+    runTest(dispatcher) {
+      val plaza =
+        Station(
+          id = "station-plaza",
+          name = "Plaza España",
+          address = "Centro",
+          location = GeoPoint(41.649, -0.887),
+          bikesAvailable = 4,
+          slotsFree = 7,
+          distanceMeters = 120,
+        )
+      val delicias =
+        Station(
+          id = "station-delicias",
+          name = "Estación Delicias",
+          address = "Avenida de Navarra",
+          location = GeoPoint(41.658, -0.907),
+          bikesAvailable = 2,
+          slotsFree = 9,
+          distanceMeters = 800,
+        )
+      val geoApi = TripTestGeoApi()
+      val viewModel =
+        buildTripViewModel(
+          settingsRepository = TripTestSettingsRepository(),
+          tripRepository = TripTestTripRepository(),
+          geoApi = geoApi,
+          stationsRepository = TripTestStationsRepository(listOf(plaza, delicias)),
+        )
+      advanceUntilIdle()
+
+      viewModel.onEnterMapPicker(TripMapPickerMode.Station)
+      viewModel.onQueryChange("delicias")
+      advanceTimeBy(500)
+      advanceUntilIdle()
+
+      val state = viewModel.uiState.value
+      assertEquals(TripMapPickerMode.Station, state.mapPickerMode)
+      assertEquals("delicias", state.query)
+      assertEquals(listOf(delicias.id), state.stationSearchResults.map { it.id })
+      assertTrue(geoApi.searchCalls.isEmpty())
+      assertTrue(state.suggestions.isEmpty())
+      assertFalse(state.isLoadingSuggestions)
+    }
+
+  @Test
+  fun `selecting a searched station requires confirmation and selects the station`() =
+    runTest(dispatcher) {
+      val station =
+        Station(
+          id = "station-delicias",
+          name = "Estación Delicias",
+          address = "Avenida de Navarra",
+          location = GeoPoint(41.658, -0.907),
+          bikesAvailable = 2,
+          slotsFree = 9,
+          distanceMeters = 800,
+        )
+      val tripRepository = TripTestTripRepository()
+      val viewModel =
+        buildTripViewModel(
+          settingsRepository = TripTestSettingsRepository(),
+          tripRepository = tripRepository,
+          geoApi = TripTestGeoApi(),
+          stationsRepository = TripTestStationsRepository(listOf(station)),
+        )
+      advanceUntilIdle()
+
+      viewModel.onEnterMapPicker(TripMapPickerMode.Station)
+      viewModel.onQueryChange("delicias")
+      advanceUntilIdle()
+
+      val result =
+        viewModel.uiState.value.stationSearchResults
+          .single()
+      viewModel.onStationPickedFromMap(result)
+      advanceUntilIdle()
+
+      var state = viewModel.uiState.value
+      assertEquals(station, state.selectedMapStation)
+      assertTrue(state.canConfirmMapSelection)
+      assertTrue(tripRepository.selectedStations.isEmpty())
+
+      viewModel.onConfirmMapSelection()
+      advanceUntilIdle()
+
+      assertEquals(listOf(station), tripRepository.selectedStations)
+      assertEquals(station, tripRepository.state.value.nearestStationWithSlots)
+      state = viewModel.uiState.value
+      assertEquals("", state.query)
+      assertTrue(state.stationSearchResults.isEmpty())
+      assertFalse(state.canConfirmMapSelection)
+      assertEquals(null, state.mapPickerMode)
+    }
+
+  @Test
+  fun `station picker clears query and results on cancel and re-enter`() =
+    runTest(dispatcher) {
+      val station =
+        Station(
+          id = "station-plaza",
+          name = "Plaza España",
+          address = "Centro",
+          location = GeoPoint(41.649, -0.887),
+          bikesAvailable = 4,
+          slotsFree = 7,
+          distanceMeters = 120,
+        )
+      val viewModel =
+        buildTripViewModel(
+          settingsRepository = TripTestSettingsRepository(),
+          tripRepository = TripTestTripRepository(),
+          geoApi = TripTestGeoApi(),
+          stationsRepository = TripTestStationsRepository(listOf(station)),
+        )
+      advanceUntilIdle()
+
+      viewModel.onEnterMapPicker(TripMapPickerMode.Station)
+      viewModel.onQueryChange("plaza")
+      advanceUntilIdle()
+      assertEquals(
+        listOf(station.id),
+        viewModel.uiState.value.stationSearchResults
+          .map { it.id },
+      )
+
+      viewModel.onQueryChange("")
+      advanceUntilIdle()
+      assertEquals("", viewModel.uiState.value.query)
+      assertTrue(
+        viewModel.uiState.value.stationSearchResults
+          .isEmpty(),
+      )
+
+      viewModel.onQueryChange("plaza")
+      advanceUntilIdle()
+      viewModel.onCancelMapPicker()
+      advanceUntilIdle()
+
+      var state = viewModel.uiState.value
+      assertEquals("", state.query)
+      assertTrue(state.stationSearchResults.isEmpty())
+      assertEquals(null, state.mapPickerMode)
+
+      viewModel.onQueryChange("plaza")
+      advanceUntilIdle()
+      viewModel.onEnterMapPicker(TripMapPickerMode.Station)
+      advanceUntilIdle()
+
+      state = viewModel.uiState.value
+      assertEquals(TripMapPickerMode.Station, state.mapPickerMode)
+      assertEquals("", state.query)
+      assertTrue(state.stationSearchResults.isEmpty())
+    }
 }
 
 private fun testStation(): Station =

@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -171,7 +172,7 @@ private fun StationListItem(
 ) {
   Surface(
     onClick = { onStationSelected(station) },
-    modifier = Modifier.fillMaxWidth(),
+    modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.stationRow(station.id)),
     shape = MaterialTheme.shapes.large,
     color = if (highlighted) colors.red.copy(alpha = 0.06f) else colors.surface,
     border =

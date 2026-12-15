@@ -1,4 +1,5 @@
 @testable import BiciRadar
+import Foundation
 import XCTest
 
 final class BiziHomeScreenQuickActionsTests: XCTestCase {
@@ -69,6 +70,61 @@ final class BiziHomeScreenQuickActionsTests: XCTestCase {
             ["surface_nearby", "surface_home_station", "surface_work_station", "surface_monitor_favorite"]
         )
         XCTAssertEqual(actions.filter { $0.deepLink == "biciradar://station/station-home" }.count, 1)
+    }
+}
+
+final class BiziTabAccessibilityTests: XCTestCase {
+    private static let tabLocalizationKeys = [
+        "tab_nearby",
+        "tab_map",
+        "tab_favorites",
+        "tab_trip",
+        "tab_settings",
+    ]
+    private static let locales = ["es", "en", "ca", "eu", "gl"]
+
+    func testTabsExposeStableIdentifiers() {
+        XCTAssertEqual(
+            BiziTab.allCases.map(\.accessibilityIdentifier),
+            Self.tabLocalizationKeys
+        )
+        XCTAssertEqual(Set(BiziTab.allCases.map(\.accessibilityIdentifier)).count, BiziTab.allCases.count)
+    }
+
+    func testTabTitlesAreLocalizedAndNonEmpty() {
+        let titles = BiziTab.allCases.map(\.title)
+        XCTAssertEqual(titles.count, BiziTab.allCases.count)
+        XCTAssertTrue(
+            titles.allSatisfy { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty },
+            "Every tab title must be localized and non-empty, got \(titles)"
+        )
+        XCTAssertEqual(Set(titles).count, titles.count, "Tab titles must be unique, got \(titles)")
+        for key in Self.tabLocalizationKeys {
+            XCTAssertFalse(titles.contains(key), "Tab title resolved to its raw key \(key)")
+        }
+    }
+
+    func testLocalizableStringsExposeTabKeysInEveryLocale() throws {
+        let appleDirectory = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        for locale in Self.locales {
+            let path = appleDirectory.appendingPathComponent("iosApp/\(locale).lproj/Localizable.strings")
+            let strings = try XCTUnwrap(
+                NSDictionary(contentsOfFile: path.path) as? [String: String],
+                "Could not load \(path.path)"
+            )
+            for key in Self.tabLocalizationKeys {
+                let value = try XCTUnwrap(
+                    strings[key],
+                    "Missing \(key) in \(locale).lproj/Localizable.strings"
+                )
+                XCTAssertFalse(
+                    value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                    "Empty \(key) in \(locale).lproj/Localizable.strings"
+                )
+            }
+        }
     }
 }
 

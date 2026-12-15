@@ -11,6 +11,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
@@ -57,6 +59,7 @@ internal fun BiziNavHost(
   onNearbyFeedbackOpened: () -> Unit,
   onNearbyFeedbackDismiss: () -> Unit,
   onOpenNearbyFeedbackForm: () -> Unit,
+  onboardingLocationPermissionDenied: Boolean = false,
   paddingValues: PaddingValues,
   modifier: Modifier = Modifier,
   /**
@@ -116,6 +119,14 @@ internal fun BiziNavHost(
       DisposableEffect(nearbyViewModel) {
         nearbyViewModel.setActive(true)
         onDispose { nearbyViewModel.setActive(false) }
+      }
+      LaunchedEffect(onboardingLocationPermissionDenied) {
+        if (onboardingLocationPermissionDenied) {
+          nearbyViewModel.onOnboardingLocationPermissionDenied()
+        }
+      }
+      LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        nearbyViewModel.refreshLocationPermission()
       }
       StationListDetailHost(
         mobilePlatform = mobilePlatform,
@@ -372,7 +383,11 @@ internal fun BiziNavHost(
     ) {
       val profileViewModel =
         assistedMetroViewModel<ProfileViewModel, ProfileViewModel.Factory>(key = "profile") {
-          create(canSelectGoogleMapsInIos)
+          create(
+            canSelectGoogleMapsInIos = canSelectGoogleMapsInIos,
+            authConfigured = platformBindings.appConfiguration.auth0Configured,
+            backendConfigured = platformBindings.appConfiguration.backendConfigured,
+          )
         }
       BiziMobileAppContent.ProfileScreenContent(
         viewModel = profileViewModel,

@@ -21,6 +21,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.map
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearby
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.settings
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.trip
+import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -33,12 +34,18 @@ internal enum class PrimaryTab(
   val labelKey: StringResource,
   val selectedIcon: ImageVector,
   val unselectedIcon: ImageVector,
+  val testTag: String,
 ) {
-  Cerca(Res.string.nearby, Icons.AutoMirrored.Filled.DirectionsBike, Icons.AutoMirrored.Outlined.DirectionsBike),
-  Mapa(Res.string.map, Icons.Filled.Map, Icons.Outlined.Map),
-  Favoritos(Res.string.favorites, Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder),
-  Viaje(Res.string.trip, Icons.Filled.Directions, Icons.Outlined.Directions),
-  Perfil(Res.string.settings, Icons.Filled.Tune, Icons.Outlined.Tune),
+  Cerca(
+    Res.string.nearby,
+    Icons.AutoMirrored.Filled.DirectionsBike,
+    Icons.AutoMirrored.Outlined.DirectionsBike,
+    BiziTestTags.TabNearby,
+  ),
+  Mapa(Res.string.map, Icons.Filled.Map, Icons.Outlined.Map, BiziTestTags.TabMap),
+  Favoritos(Res.string.favorites, Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder, BiziTestTags.TabFavorites),
+  Viaje(Res.string.trip, Icons.Filled.Directions, Icons.Outlined.Directions, BiziTestTags.TabTrip),
+  Perfil(Res.string.settings, Icons.Filled.Tune, Icons.Outlined.Tune, BiziTestTags.TabSettings),
   ;
 
   fun screen(): Screen =

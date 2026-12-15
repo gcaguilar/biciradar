@@ -45,3 +45,8 @@
 "Ruta a casa o trabajo" = "Ruta a casa o feina";
 "Ruta desde el reloj" = "Ruta des del rellotge";
 "Toca para abrir la ruta." = "Toca per obrir la ruta.";
+"tab_nearby" = "A prop";
+"tab_map" = "Mapa";
+"tab_favorites" = "Favorits";
+"tab_trip" = "Viatge";
+"tab_settings" = "Ajustos";

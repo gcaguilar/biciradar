@@ -2,12 +2,15 @@ package com.gcaguilar.biciradar.mobileui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gcaguilar.biciradar.core.AppVersion
 import com.gcaguilar.biciradar.core.AssistantAction
 import com.gcaguilar.biciradar.core.ChangeCityUseCase
 import com.gcaguilar.biciradar.core.City
 import com.gcaguilar.biciradar.core.DeleteAccountResult
 import com.gcaguilar.biciradar.core.DeleteAccountUseCase
 import com.gcaguilar.biciradar.core.FavoritesRepository
+import com.gcaguilar.biciradar.core.LocalNotifier
+import com.gcaguilar.biciradar.core.PermissionPrompter
 import com.gcaguilar.biciradar.core.PreferredMapApp
 import com.gcaguilar.biciradar.core.SettingsRepository
 import com.gcaguilar.biciradar.core.ThemePreference
@@ -22,6 +25,7 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -45,8 +49,32 @@ data class ProfileUiState(
   val citySearchQuery: String = "",
   val filteredCities: List<City> = City.entries,
   val authState: AuthState = AuthState.Anonymous,
+  val authConfigured: Boolean = false,
+  val authLoginInProgress: Boolean = false,
+  val authLoginError: Boolean = false,
+  val authLogoutInProgress: Boolean = false,
+  val backendConfigured: Boolean = false,
   val accountDeletion: AccountDeletionUiState = AccountDeletionUiState.Idle,
-)
+  val appVersion: String = "",
+  val locationPermissionStatus: PermissionStatus = PermissionStatus.NotRequested,
+  val notificationsPermissionStatus: PermissionStatus = PermissionStatus.NotRequested,
+) {
+  val locationPermissionGranted: Boolean
+    get() = locationPermissionStatus == PermissionStatus.Granted
+
+  val notificationsPermissionGranted: Boolean
+    get() = notificationsPermissionStatus == PermissionStatus.Granted
+
+  val accountModeSynced: Boolean
+    get() = authState == AuthState.Authenticated && backendConfigured
+}
+
+/** Permission state shown in Settings, distinguishing never-requested from denied. */
+enum class PermissionStatus {
+  Granted,
+  Denied,
+  NotRequested,
+}
 
 /** Progress of the "delete account" action offered in Profile. */
 enum class AccountDeletionUiState {
@@ -64,6 +92,32 @@ data class ShortcutGuide(
 
 internal val sortedCitiesByDisplayName = City.entries.sortedBy(City::displayName)
 
+private data class AccountSessionUiState(
+  val loginInProgress: Boolean = false,
+  val loginError: Boolean = false,
+  val logoutInProgress: Boolean = false,
+)
+
+private data class PermissionSnapshot(
+  val locationGranted: Boolean = false,
+  val notificationsGranted: Boolean = false,
+)
+
+private data class PermissionUiStatus(
+  val location: PermissionStatus = PermissionStatus.NotRequested,
+  val notifications: PermissionStatus = PermissionStatus.NotRequested,
+)
+
+private fun permissionStatus(
+  granted: Boolean,
+  decisionMade: Boolean,
+): PermissionStatus =
+  when {
+    granted -> PermissionStatus.Granted
+    decisionMade -> PermissionStatus.Denied
+    else -> PermissionStatus.NotRequested
+  }
+
 @AssistedInject
 internal class ProfileViewModel(
   private val settingsRepository: SettingsRepository,
@@ -72,13 +126,22 @@ internal class ProfileViewModel(
   private val settingsAggregationUseCase: SettingsAggregationUseCase,
   private val deleteAccountUseCase: DeleteAccountUseCase,
   private val authProvider: AuthProvider,
+  private val permissionPrompter: PermissionPrompter,
+  private val localNotifier: LocalNotifier,
+  @AppVersion private val appVersion: String,
   @Assisted val canSelectGoogleMapsInIos: Boolean,
+  @Assisted val authConfigured: Boolean,
+  @Assisted val backendConfigured: Boolean,
 ) : ViewModel() {
   @AssistedFactory
   @ManualViewModelAssistedFactoryKey
   @ContributesIntoMap(AppScope::class)
   interface Factory : ManualViewModelAssistedFactory {
-    fun create(canSelectGoogleMapsInIos: Boolean): ProfileViewModel
+    fun create(
+      canSelectGoogleMapsInIos: Boolean,
+      authConfigured: Boolean,
+      backendConfigured: Boolean,
+    ): ProfileViewModel
   }
 
   private val latestAnswer = MutableStateFlow("Ask about stations, favorites, or routes")
@@ -86,6 +149,17 @@ internal class ProfileViewModel(
   private val shortcutGuides = MutableStateFlow<List<ShortcutGuide>>(emptyList())
   private val citySearchQuery = MutableStateFlow("")
   private val accountDeletion = MutableStateFlow(AccountDeletionUiState.Idle)
+  private val accountSessionUiState = MutableStateFlow(AccountSessionUiState())
+  private val permissionSnapshot = MutableStateFlow(PermissionSnapshot())
+
+  private val permissionUiStatus =
+    combine(settingsRepository.onboardingChecklist, permissionSnapshot) { checklist, snapshot ->
+      PermissionUiStatus(
+        location = permissionStatus(snapshot.locationGranted, checklist.locationDecisionMade),
+        notifications =
+          permissionStatus(snapshot.notificationsGranted, checklist.notificationsDecisionMade),
+      )
+    }
 
   private val repositoryState =
     combine(
@@ -102,6 +176,9 @@ internal class ProfileViewModel(
         themePreference = themePreference,
         selectedCity = selectedCity,
         showProfileSetupCard = settingsAggregationUseCase.shouldShowProfileSetupSection(checklist),
+        authConfigured = authConfigured,
+        backendConfigured = backendConfigured,
+        appVersion = appVersion,
       )
     }
 
@@ -140,10 +217,27 @@ internal class ProfileViewModel(
       state.copy(authState = authState)
     }.combine(accountDeletion) { state, deletion ->
       state.copy(accountDeletion = deletion)
+    }.combine(accountSessionUiState) { state, session ->
+      state.copy(
+        authLoginInProgress = session.loginInProgress,
+        authLoginError = session.loginError,
+        authLogoutInProgress = session.logoutInProgress,
+      )
+    }.combine(permissionUiStatus) { state, permissions ->
+      state.copy(
+        locationPermissionStatus = permissions.location,
+        notificationsPermissionStatus = permissions.notifications,
+      )
     }.stateIn(
       scope = viewModelScope,
       started = SharingStarted.Eagerly,
-      initialValue = ProfileUiState(canSelectGoogleMapsInIos = canSelectGoogleMapsInIos),
+      initialValue =
+        ProfileUiState(
+          canSelectGoogleMapsInIos = canSelectGoogleMapsInIos,
+          authConfigured = authConfigured,
+          backendConfigured = backendConfigured,
+          appVersion = appVersion,
+        ),
     )
 
   init {
@@ -153,6 +247,24 @@ internal class ProfileViewModel(
           settingsRepository.setPreferredMapApp(PreferredMapApp.AppleMaps)
         }
       }.launchIn(viewModelScope)
+  }
+
+  /** Re-checks platform location and notification permission after mount/resume. */
+  fun refreshPermissions() {
+    viewModelScope.launch {
+      val locationGranted = permissionPrompter.hasLocationPermission()
+      val notificationsGranted = localNotifier.hasPermission()
+      permissionSnapshot.value =
+        PermissionSnapshot(
+          locationGranted = locationGranted,
+          notificationsGranted = notificationsGranted,
+        )
+    }
+  }
+
+  /** Opens the platform app settings screen so denied permissions can be re-enabled. */
+  fun onOpenAppSettings() {
+    permissionPrompter.openAppSettings()
   }
 
   fun onSearchRadiusSelected(radius: Int) {
@@ -200,6 +312,47 @@ internal class ProfileViewModel(
 
   fun setShortcutGuides(guides: List<ShortcutGuide>) {
     shortcutGuides.update { guides }
+  }
+
+  /**
+   * Starts the interactive login from Profile. Without Auth0 configured the
+   * action is a no-op so a local-only build never reports a technical error.
+   */
+  fun onLogin() {
+    if (!authConfigured) return
+    if (accountSessionUiState.value.loginInProgress) return
+    accountSessionUiState.update { it.copy(loginInProgress = true, loginError = false) }
+    viewModelScope.launch {
+      val success =
+        try {
+          authProvider.login()
+        } catch (cancelled: CancellationException) {
+          throw cancelled
+        } catch (_: Throwable) {
+          false
+        }
+      accountSessionUiState.update { it.copy(loginInProgress = false, loginError = !success) }
+    }
+  }
+
+  /** Closes the active session from Profile and clears any previous login error. */
+  fun onLogout() {
+    if (accountSessionUiState.value.logoutInProgress) return
+    accountSessionUiState.update { it.copy(logoutInProgress = true, loginError = false) }
+    viewModelScope.launch {
+      try {
+        authProvider.logout()
+      } catch (cancelled: CancellationException) {
+        throw cancelled
+      } catch (_: Throwable) {
+        // A logout failure must not crash the screen or leave the spinner stuck.
+      }
+      accountSessionUiState.update { it.copy(logoutInProgress = false) }
+    }
+  }
+
+  fun onDismissAccountError() {
+    accountSessionUiState.update { it.copy(loginError = false) }
   }
 
   /**

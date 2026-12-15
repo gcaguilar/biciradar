@@ -16,6 +16,7 @@ import com.gcaguilar.biciradar.core.StationHourlyPattern
 import com.gcaguilar.biciradar.core.StationsRepository
 import com.gcaguilar.biciradar.core.StationsState
 import com.gcaguilar.biciradar.core.TripMode
+import com.gcaguilar.biciradar.core.filterStationsByQuery
 import com.gcaguilar.biciradar.core.geo.currentLocalTimeSnapshot
 import com.gcaguilar.biciradar.core.launchForTripMode
 import com.gcaguilar.biciradar.core.selectNearbyStationForTripMode
@@ -72,8 +73,12 @@ data class NearbyUiState(
       radiusMeters = DEFAULT_SEARCH_RADIUS_METERS,
     ),
   val locationPermissionGranted: Boolean = true,
+  /** `true` after the user denied location access and should be offered app settings. */
+  val locationPermissionDenied: Boolean = false,
   val tripMode: TripMode = TripMode.Pedestrian,
   val filters: NearbyFilters = NearbyFilters(),
+  /** Texto de búsqueda de estación dentro de la lista de Cerca. */
+  val searchQuery: String = "",
   /** `true` cuando la ciudad distingue bicicletas eléctricas y mecánicas. */
   val supportsBikeTypeFilter: Boolean = false,
 )
@@ -92,7 +97,9 @@ class NearbyViewModel(
   private val _refreshCountdownSeconds = MutableStateFlow(0)
   val refreshCountdownSeconds: StateFlow<Int> = _refreshCountdownSeconds.asStateFlow()
   private val locationPermissionGranted = MutableStateFlow(true)
+  private val locationPermissionDenied = MutableStateFlow(false)
   private val filters = MutableStateFlow(NearbyFilters())
+  private val searchQuery = MutableStateFlow("")
   private val patternCache = MutableStateFlow<Map<String, List<StationHourlyPattern>>>(emptyMap())
 
   val uiState: StateFlow<NearbyUiState> =
@@ -112,11 +119,23 @@ class NearbyViewModel(
           locationPermissionGranted = locationGranted,
         )
       },
-      filters,
-      patternCache,
-      settingsRepository.selectedCity,
-    ) { base, activeFilters, patterns, city ->
-      buildNearbyUiState(base, activeFilters, patterns, city)
+      combine(
+        filters,
+        searchQuery,
+        patternCache,
+        settingsRepository.selectedCity,
+        locationPermissionDenied,
+      ) { activeFilters, query, patterns, city, locationDenied ->
+        NearbyOverlayState(
+          filters = activeFilters,
+          searchQuery = query,
+          patterns = patterns,
+          city = city,
+          locationPermissionDenied = locationDenied,
+        )
+      },
+    ) { base, overlay ->
+      buildNearbyUiState(base, overlay)
     }.stateIn(
       viewModelScope,
       SharingStarted.Eagerly,
@@ -156,11 +175,12 @@ class NearbyViewModel(
     }
   }
 
-  /** Al cambiar de ciudad se descartan los filtros activos. */
+  /** Al cambiar de ciudad se descartan los filtros activos y la búsqueda. */
   private fun observeSelectedCity() {
     viewModelScope.launch {
       settingsRepository.selectedCity.collect {
         filters.value = NearbyFilters()
+        searchQuery.value = ""
       }
     }
   }
@@ -217,20 +237,20 @@ class NearbyViewModel(
 
   private fun buildNearbyUiState(
     base: NearbyBaseState,
-    activeFilters: NearbyFilters,
-    patterns: Map<String, List<StationHourlyPattern>>,
-    city: City,
+    overlay: NearbyOverlayState,
   ): NearbyUiState {
     val localTime = currentLocalTimeSnapshot()
     val effectiveFilters =
-      if (city.supportsEbikes) activeFilters else activeFilters.copy(bikeType = NearbyBikeType.BOTH)
+      if (overlay.city.supportsEbikes) overlay.filters else overlay.filters.copy(bikeType = NearbyBikeType.BOTH)
     val modeStations = stationsForTripMode(base.stationsState.stations, base.tripMode)
+    val filteredStations = filterNearbyStations(modeStations, effectiveFilters, base.favoriteIds)
+    val searchedStations = filterStationsByQuery(stations = filteredStations, query = overlay.searchQuery)
     val visibleStations =
       sortNearbyStations(
-        stations = filterNearbyStations(modeStations, effectiveFilters, base.favoriteIds),
+        stations = searchedStations,
         sort = effectiveFilters.sort,
         tripMode = base.tripMode,
-        patterns = patterns,
+        patterns = overlay.patterns,
         hour = localTime.hour,
         isWeekend = localTime.isWeekend,
       )
@@ -253,9 +273,11 @@ class NearbyViewModel(
       nearestWithSlotsSelection =
         selectNearbyStationWithSlots(base.stationsState.stations, base.radiusMeters),
       locationPermissionGranted = base.locationPermissionGranted,
+      locationPermissionDenied = overlay.locationPermissionDenied,
       tripMode = base.tripMode,
       filters = effectiveFilters,
-      supportsBikeTypeFilter = city.supportsEbikes,
+      searchQuery = overlay.searchQuery,
+      supportsBikeTypeFilter = overlay.city.supportsEbikes,
     )
   }
 
@@ -263,25 +285,62 @@ class NearbyViewModel(
     isActive.update { active }
     if (active) {
       viewModelScope.launch {
-        locationPermissionGranted.update { permissionPrompter.hasLocationPermission() }
-        val snapshot = stationsRepository.state.value
-        if (snapshot.stations.isEmpty() && !snapshot.isLoading && snapshot.errorMessage == null) {
-          stationsRepository.loadIfNeeded()
+        val becameGranted = syncLocationPermissionState()
+        if (becameGranted) {
+          stationsRepository.forceRefresh()
+        } else {
+          val snapshot = stationsRepository.state.value
+          if (snapshot.stations.isEmpty() && !snapshot.isLoading && snapshot.errorMessage == null) {
+            stationsRepository.loadIfNeeded()
+          }
         }
       }
     }
   }
 
+  /** Re-checks the platform permission after returning from system settings. */
+  fun refreshLocationPermission() {
+    viewModelScope.launch {
+      if (syncLocationPermissionState()) {
+        stationsRepository.forceRefresh()
+      }
+    }
+  }
+
+  /** Re-checks the permission state saved during onboarding without prompting again. */
+  fun onOnboardingLocationPermissionDenied() {
+    viewModelScope.launch {
+      val isGranted = permissionPrompter.hasLocationPermission()
+      locationPermissionGranted.update { isGranted }
+      locationPermissionDenied.update { !isGranted }
+    }
+  }
+
+  private suspend fun syncLocationPermissionState(): Boolean {
+    val wasGranted = locationPermissionGranted.value
+    val isGranted = permissionPrompter.hasLocationPermission()
+    locationPermissionGranted.update { isGranted }
+    if (isGranted) {
+      locationPermissionDenied.update { false }
+    }
+    return !wasGranted && isGranted
+  }
+
   fun onRequestLocationPermission() {
     viewModelScope.launch {
       val wasGranted = locationPermissionGranted.value
-      permissionPrompter.requestLocationPermission()
-      val isGranted = permissionPrompter.hasLocationPermission()
+      val requestResult = permissionPrompter.requestLocationPermission()
+      val isGranted = requestResult || permissionPrompter.hasLocationPermission()
       locationPermissionGranted.update { isGranted }
+      locationPermissionDenied.update { !isGranted }
       if (!wasGranted && isGranted) {
         stationsRepository.forceRefresh()
       }
     }
+  }
+
+  fun onOpenLocationSettings() {
+    permissionPrompter.openAppSettings()
   }
 
   fun onRetry() {
@@ -292,6 +351,7 @@ class NearbyViewModel(
 
   fun onRefresh() {
     viewModelScope.launch {
+      syncLocationPermissionState()
       stationsRepository.forceRefresh()
     }
   }
@@ -332,12 +392,28 @@ class NearbyViewModel(
     filters.update { NearbyFilters() }
   }
 
+  fun onSearchQueryChange(query: String) {
+    searchQuery.value = query
+  }
+
+  fun onClearSearchQuery() {
+    searchQuery.value = ""
+  }
+
   private data class NearbyBaseState(
     val stationsState: StationsState,
     val favoriteIds: Set<String>,
     val radiusMeters: Int,
     val tripMode: TripMode,
     val locationPermissionGranted: Boolean,
+  )
+
+  private data class NearbyOverlayState(
+    val filters: NearbyFilters,
+    val searchQuery: String,
+    val patterns: Map<String, List<StationHourlyPattern>>,
+    val city: City,
+    val locationPermissionDenied: Boolean,
   )
 
   private companion object {

@@ -71,6 +71,7 @@ private fun rememberNavigationConfig(
   onNearbyFeedbackOpened: () -> Unit,
   onNearbyFeedbackDismiss: () -> Unit,
   onOpenNearbyFeedbackForm: () -> Unit,
+  onboardingLocationPermissionDenied: Boolean,
   onNavigateNative: ((Screen) -> Unit)?,
   onActivateNative: ((Screen) -> Unit)?,
 ): NavigationHostConfig {
@@ -98,6 +99,7 @@ private fun rememberNavigationConfig(
     onNearbyFeedbackOpened = onNearbyFeedbackOpened,
     onNearbyFeedbackDismiss = onNearbyFeedbackDismiss,
     onOpenNearbyFeedbackForm = onOpenNearbyFeedbackForm,
+    onboardingLocationPermissionDenied = onboardingLocationPermissionDenied,
     paddingValues = PaddingValues(),
     onNavigateNative = onNavigateNative,
     onActivateNative = onActivateNative,
@@ -277,7 +279,7 @@ fun BiziMobileApp(
         onNativeChromeVisibilityChanged?.invoke(nativeTabBarVisible)
       }
       Surface(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().biziTestTagsAsResourceId(),
         color = pageBackgroundColor(mobilePlatform),
       ) {
         when {
@@ -314,9 +316,9 @@ fun BiziMobileApp(
                   },
                   onRequestLocationPermission = {
                     scope.launch {
-                      platformBindings.permissionPrompter.requestLocationPermission()
+                      val granted = platformBindings.permissionPrompter.requestLocationPermission()
+                      appRootViewModel.onOnboardingLocationPermissionResult(granted)
                     }
-                    appRootViewModel.onOnboardingLocationDecisionMade()
                   },
                   onDismissLocationStep = {
                     appRootViewModel.onOnboardingLocationDecisionMade()
@@ -324,8 +326,8 @@ fun BiziMobileApp(
                   onRequestNotificationsPermission = {
                     scope.launch {
                       platformBindings.localNotifier.requestPermission()
+                      appRootViewModel.onOnboardingNotificationsDecisionMade()
                     }
-                    appRootViewModel.onOnboardingNotificationsDecisionMade()
                   },
                   onDismissNotificationsStep = {
                     appRootViewModel.onOnboardingNotificationsDecisionMade()
@@ -371,6 +373,7 @@ fun BiziMobileApp(
                       onNearbyFeedbackOpened = appRootViewModel::onFeedbackOpened,
                       onNearbyFeedbackDismiss = appRootViewModel::onFeedbackDismissed,
                       onOpenNearbyFeedbackForm = platformBindings.externalLinks::openFeedbackForm,
+                      onboardingLocationPermissionDenied = appRootUiState.locationPermissionDenied,
                       onNavigateNative = onNavigateNative,
                       onActivateNative = onActivateNative,
                     )

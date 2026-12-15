@@ -1,0 +1,42 @@
+appId: com.gcaguilar.biciradar
+name: Android - Nearby location banner and settings recovery
+tags:
+  - android
+  - smoke
+  - regression
+---
+# Location denied from a clean state: Nearby shows a single compact banner,
+# not the old full onboarding card. Denying the system prompt exposes settings.
+- launchApp:
+    clearState: true
+    permissions:
+      location: deny
+      notifications: deny
+- assertVisible: "${L_citySelectionTitle}"
+- scrollUntilVisible:
+    element:
+      text: "${CITY_NAME}"
+    direction: DOWN
+- tapOn: "${CITY_NAME}"
+- assertVisible: "${L_onboardingHighlightsTitle}"
+- tapOn:
+    id: "onboarding_skip"
+- assertVisible: "${L_nearbyStations}"
+- assertVisible:
+    id: "nearby_location_banner"
+- assertVisible: "${L_nearbyLocationPermissionCompactBody}"
+- assertNotVisible: "${L_nearbyLocationPermissionBody}"
+- assertVisible:
+    id: "nearby_location_banner_allow"
+- assertNotVisible:
+    id: "nearby_location_banner_settings"
+- tapOn:
+    id: "nearby_location_banner_allow"
+- runFlow:
+    when:
+      visible: "${SYS_DENY_LOCATION}"
+    commands:
+      - tapOn: "${SYS_DENY_LOCATION}"
+- assertVisible:
+    id: "nearby_location_banner_settings"
+- assertVisible: "${L_nearbyLocationPermissionSettingsAction}"

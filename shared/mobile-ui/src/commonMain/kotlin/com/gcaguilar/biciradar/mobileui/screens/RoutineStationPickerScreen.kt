@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,7 +21,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -32,14 +32,15 @@ import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.back
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.bikes
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.clearSearch
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.mapTryAnotherQuery
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbySearchNoResultsTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineAddStation
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineNoFavorites
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinePickFavorites
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinePickMap
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinePickSearch
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineSearchStation
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.slots
 import com.gcaguilar.biciradar.mobileui.LocalBiziCardShape
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
@@ -47,9 +48,12 @@ import com.gcaguilar.biciradar.mobileui.PlatformStationMap
 import com.gcaguilar.biciradar.mobileui.biziCardBorder
 import com.gcaguilar.biciradar.mobileui.biziCardColors
 import com.gcaguilar.biciradar.mobileui.biziCardElevation
+import com.gcaguilar.biciradar.mobileui.components.EmptyStatePlaceholder
 import com.gcaguilar.biciradar.mobileui.components.biziTopAppBarColors
 import com.gcaguilar.biciradar.mobileui.components.inputs.StationSearchField
+import com.gcaguilar.biciradar.mobileui.components.station.StationPickerRow
 import com.gcaguilar.biciradar.mobileui.pageBackgroundColor
+import com.gcaguilar.biciradar.mobileui.responsiveContentWidth
 import com.gcaguilar.biciradar.mobileui.responsivePageWidth
 import com.gcaguilar.biciradar.mobileui.viewmodel.RoutineEditorUiState
 import com.gcaguilar.biciradar.mobileui.viewmodel.RoutineStationPickerMode
@@ -118,6 +122,58 @@ internal fun RoutineStationPickerScreen(
             onMapClick = null,
             pinLocation = null,
           )
+
+          Column(
+            modifier =
+              Modifier
+                .align(Alignment.TopCenter)
+                .responsiveContentWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+          ) {
+            PickerModeChips(mode = mode, onModeChange = onModeChange)
+            Card(
+              shape = LocalBiziCardShape.current,
+              colors = biziCardColors(),
+              border = biziCardBorder(),
+              elevation = biziCardElevation(),
+            ) {
+              Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+              ) {
+                StationSearchField(
+                  mobilePlatform = mobilePlatform,
+                  value = state.pickerQuery,
+                  onValueChange = onQueryChange,
+                  label = stringResource(Res.string.routineSearchStation),
+                )
+                if (state.pickerQuery.isNotBlank()) {
+                  if (state.filteredStations.isEmpty()) {
+                    EmptyStatePlaceholder(
+                      title = stringResource(Res.string.nearbySearchNoResultsTitle),
+                      description = stringResource(Res.string.mapTryAnotherQuery),
+                      primaryAction = stringResource(Res.string.clearSearch),
+                      onPrimaryAction = { onQueryChange("") },
+                    )
+                  } else {
+                    LazyColumn(
+                      modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp),
+                      verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                      items(state.filteredStations, key = { it.id }) { station ->
+                        StationPickerRow(
+                          station = station,
+                          actionLabel = stringResource(Res.string.routineAddStation),
+                          onClick = { onStationPicked(station) },
+                        )
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
 
         else -> {
@@ -155,14 +211,28 @@ internal fun RoutineStationPickerScreen(
               )
             }
 
-            LazyColumn(
-              verticalArrangement = Arrangement.spacedBy(8.dp),
+            if (
+              mode == RoutineStationPickerMode.Search &&
+              state.pickerQuery.isNotBlank() &&
+              stations.isEmpty()
             ) {
-              items(stations, key = { it.id }) { station ->
-                StationPickerRow(
-                  station = station,
-                  onClick = { onStationPicked(station) },
-                )
+              EmptyStatePlaceholder(
+                title = stringResource(Res.string.nearbySearchNoResultsTitle),
+                description = stringResource(Res.string.mapTryAnotherQuery),
+                primaryAction = stringResource(Res.string.clearSearch),
+                onPrimaryAction = { onQueryChange("") },
+              )
+            } else {
+              LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                items(stations, key = { it.id }) { station ->
+                  StationPickerRow(
+                    station = station,
+                    actionLabel = stringResource(Res.string.routineAddStation),
+                    onClick = { onStationPicked(station) },
+                  )
+                }
               }
             }
           }
@@ -198,42 +268,3 @@ private fun pickerModeLabel(mode: RoutineStationPickerMode): String =
     RoutineStationPickerMode.Search -> stringResource(Res.string.routinePickSearch)
     RoutineStationPickerMode.Map -> stringResource(Res.string.routinePickMap)
   }
-
-@Composable
-private fun StationPickerRow(
-  station: Station,
-  onClick: () -> Unit,
-) {
-  Card(
-    onClick = onClick,
-    modifier = Modifier.fillMaxWidth(),
-    shape = LocalBiziCardShape.current,
-    colors = biziCardColors(),
-    border = biziCardBorder(),
-    elevation = biziCardElevation(),
-  ) {
-    androidx.compose.foundation.layout.Row(
-      modifier = Modifier.fillMaxWidth().padding(16.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-          text = station.name,
-          style = MaterialTheme.typography.titleSmall,
-          fontWeight = FontWeight.SemiBold,
-        )
-        Text(
-          text =
-            "${stringResource(Res.string.bikes)}: ${station.bikesAvailable} · " +
-              "${stringResource(Res.string.slots)}: ${station.slotsFree}",
-          style = MaterialTheme.typography.bodySmall,
-          color = LocalBiziColors.current.muted,
-        )
-      }
-      TextButton(onClick = onClick) {
-        Text(stringResource(Res.string.routineAddStation))
-      }
-    }
-  }
-}

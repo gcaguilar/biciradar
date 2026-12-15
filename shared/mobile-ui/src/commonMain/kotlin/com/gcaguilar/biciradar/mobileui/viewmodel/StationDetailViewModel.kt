@@ -44,6 +44,8 @@ data class StationDetailUiState(
   val patterns: List<StationHourlyPattern> = emptyList(),
   val patternsLoading: Boolean = true,
   val patternsError: Boolean = false,
+  /** Per-station update time, falling back to the global state timestamp. */
+  val stationUpdatedAtEpoch: Long? = null,
 )
 
 @AssistedInject
@@ -206,9 +208,10 @@ class StationDetailViewModel(
   private fun StationDetailRelationState.toUiState(
     patternsState: PatternState,
     stationsState: com.gcaguilar.biciradar.core.StationsState,
-  ): StationDetailUiState =
-    StationDetailUiState(
-      station = stationsState.stations.firstOrNull { it.id == stationId },
+  ): StationDetailUiState {
+    val station = stationsState.stations.firstOrNull { it.id == stationId }
+    return StationDetailUiState(
+      station = station,
       userLocation = stationsState.userLocation,
       dataFreshness = stationsState.freshness,
       lastUpdatedEpoch = stationsState.lastUpdatedEpoch,
@@ -222,7 +225,9 @@ class StationDetailViewModel(
       patterns = patternsState.patterns,
       patternsLoading = patternsState.loading,
       patternsError = patternsState.error,
+      stationUpdatedAtEpoch = station?.updatedAtEpoch ?: stationsState.lastUpdatedEpoch,
     )
+  }
 }
 
 internal data class PatternState(

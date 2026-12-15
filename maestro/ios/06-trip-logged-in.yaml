@@ -17,5 +17,13 @@ tags:
 - assertVisible: "${L_whereAreYouGoing}"
 - tapOn: "${L_tripMapStationAction}"
 - assertVisible: "${L_tripMapStationTitle}"
-- tapOn: "${L_back}"
+- tapOn: "${L_tripSearchStation}"
+- inputText: "${TEST_STATION_NAME}"
+- hideKeyboard
+- assertVisible: "${TEST_STATION_NAME}"
+- tapOn:
+    id: "station_search_result_.*"
+    text: "${TEST_STATION_NAME}"
+- assertVisible: "${L_tripConfirmStation}"
+- tapOn: "${L_tripConfirmStation}"
 - assertVisible: "${L_whereAreYouGoing}"

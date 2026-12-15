@@ -120,6 +120,7 @@ class GbfsBiziApi(
           sourceLabel = "GBFS",
           ebikesAvailable = ebikesCount,
           regularBikesAvailable = regularBikesCount,
+          updatedAtEpoch = gbfsTimestampToEpochMillis(status.lastReported),
         )
       }.sortedBy(Station::distanceMeters)
   }
@@ -510,10 +511,21 @@ private data class GbfsStationStatus(
   @SerialName("num_vehicles_available") val numVehiclesAvailable: Int? = null,
   @SerialName("num_docks_available") val numDocksAvailable: Int,
   @SerialName("vehicle_types_available") val vehicleTypesAvailable: List<VehicleTypeAvailable>? = null,
+  @SerialName("last_reported") val lastReported: Long? = null,
 ) {
   /** GBFS 3.0 renamed `num_bikes_available` to `num_vehicles_available`. */
   val bikesAvailable: Int
     get() = numBikesAvailable ?: numVehiclesAvailable ?: 0
+}
+
+/**
+ * GBFS `last_reported` is seconds since the POSIX epoch, while the rest of the
+ * app stores epoch milliseconds. Some feeds already send milliseconds; keep
+ * those untouched.
+ */
+private fun gbfsTimestampToEpochMillis(timestamp: Long?): Long? {
+  val value = timestamp?.takeIf { it > 0L } ?: return null
+  return if (value < 100_000_000_000L) value * 1_000L else value
 }
 
 @Serializable

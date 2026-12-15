@@ -18,6 +18,7 @@ import platform.CoreLocation.kCLAuthorizationStatusAuthorizedWhenInUse
 import platform.Foundation.NSURL
 import platform.StoreKit.SKStoreReviewController
 import platform.UIKit.UIApplication
+import platform.UIKit.UIApplicationOpenSettingsURLString
 import platform.UIKit.UISceneActivationStateForegroundActive
 import platform.UIKit.UIWindowScene
 
@@ -54,6 +55,15 @@ internal class IOSPermissionPrompterImpl : PermissionPrompter {
   override suspend fun requestLocationPermission(): Boolean {
     CLLocationManager().requestWhenInUseAuthorization()
     return hasLocationPermission()
+  }
+
+  override fun openAppSettings() {
+    val url = NSURL.URLWithString(UIApplicationOpenSettingsURLString) ?: return
+    UIApplication.sharedApplication.openURL(
+      url = url,
+      options = emptyMap<Any?, Any>(),
+      completionHandler = null,
+    )
   }
 }
 
