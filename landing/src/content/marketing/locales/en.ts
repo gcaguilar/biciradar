@@ -45,9 +45,9 @@ export const en = {
   },
   home: {
     seo: {
-      title: 'BiciRadar | Bikes and free docks at your station, before you go',
+      title: 'City bike share near me in Spain: live bikes & docks | BiciRadar',
       description:
-        'Check whether your public bike station has bikes or free docks before you leave. Favorites, widgets, watch and alerts. Free on iPhone and Android.',
+        'Check live bikes and free docks near you across Spain’s public bike-share systems: Bicing, BiciMAD, Sevici, Valenbisi and more. Free on iOS and Android.',
     },
     header: {
       sections: [

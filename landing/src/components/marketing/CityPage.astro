@@ -8,7 +8,8 @@ import SiteFooter from './SiteFooter.astro';
 import AnalyticsScripts from './AnalyticsScripts.astro';
 import BetaForm from './BetaForm.astro';
 import { appStoreUrlForLocale, playStoreUrlForLocale } from '../../lib/site-config';
-import { getCityPageMessaging } from '../../lib/city-page-messaging';
+import { getCityPageFaqItems, getCityPageMessaging } from '../../lib/city-page-messaging';
+import { getLocalizedCityLinks } from '../../lib/marketing-pages';
 
 interface LanguageLink {
   href: string;
@@ -29,6 +30,8 @@ interface Props {
 const { content, cityKey, languageLinks, homeHref, betaHref, canonicalUrl } = Astro.props;
 const city = content.cityPages[cityKey];
 const cityMessaging = getCityPageMessaging(content.locale, cityKey, city);
+const faqItems = getCityPageFaqItems(content, cityKey);
+const otherCityLinks = getLocalizedCityLinks(content.locale).filter((item) => item.key !== cityKey);
 const appStoreHref = appStoreUrlForLocale(content.locale);
 const playStoreHref = playStoreUrlForLocale(content.locale);
 ---
@@ -96,6 +99,30 @@ const playStoreHref = playStoreUrlForLocale(content.locale);
     </div>
   </section>
 
+  <section class="marketing-shell" aria-labelledby="city-availability-title">
+    <div class="space-y-3">
+      <p class="marketing-section-kicker">{cityMessaging.availability.kicker}</p>
+      <h2 id="city-availability-title" class="marketing-section-title">
+        {cityMessaging.availability.title}
+      </h2>
+      <p class="max-w-3xl text-base leading-7 text-slate-600">
+        {cityMessaging.availability.intro}
+      </p>
+    </div>
+
+    <div class="mt-8 grid gap-4 md:grid-cols-3">
+      {cityMessaging.availability.cards.map((card) => (
+        <article class="marketing-card">
+          <span class="marketing-card-icon">
+            <Icon name={card.icon} class="size-5" />
+          </span>
+          <h3 class="marketing-card-title">{card.title}</h3>
+          <p class="marketing-card-copy">{card.description}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
   <section class="marketing-shell">
     <div class="space-y-3">
       <p class="marketing-section-kicker">{city.badge}</p>
@@ -140,8 +167,29 @@ const playStoreHref = playStoreUrlForLocale(content.locale);
     </div>
 
     <div class="mt-8">
-      <FaqList items={[...content.home.faq.items, ...city.faq]} />
+      <FaqList items={faqItems} />
     </div>
+  </section>
+
+  <section class="marketing-shell" aria-labelledby="other-cities-title">
+    <div class="space-y-3">
+      <h2 id="other-cities-title" class="marketing-section-title">{cityMessaging.otherCitiesTitle}</h2>
+    </div>
+
+    <ul class="mt-6 flex flex-wrap gap-2">
+      {otherCityLinks.map((item) => (
+        <li>
+          <a
+            class="inline-flex min-h-10 items-center rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 transition hover:border-slate-900 hover:text-slate-950"
+            href={item.href}
+            data-track-event="city_page_click"
+            data-track-city={item.label}
+          >
+            {item.label}
+          </a>
+        </li>
+      ))}
+    </ul>
   </section>
 
   <section class="marketing-shell">

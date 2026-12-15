@@ -1,310 +1,421 @@
-import type { CityKey, CityPageContent, Locale } from '../content/marketing/types';
+import type {
+  CityKey,
+  CityPageContent,
+  FaqItemContent,
+  Locale,
+  LocaleContent,
+} from '../content/marketing/types';
+
+export type AvailabilityIcon = 'pin' | 'clock' | 'star' | 'bell';
+
+export interface CityAvailabilityCard {
+  icon: AvailabilityIcon;
+  title: string;
+  description: string;
+}
+
+export interface CityAvailabilityContent {
+  kicker: string;
+  title: string;
+  intro: string;
+  cards: CityAvailabilityCard[];
+}
 
 export interface CityPageMessaging {
   title: string;
   description: string;
   seoTitle: string;
   seoDescription: string;
+  availability: CityAvailabilityContent;
+  extraFaq: FaqItemContent[];
+  otherCitiesTitle: string;
 }
+
+const brandByCity: Partial<Record<CityKey, string>> = {
+  madrid: 'BiciMAD',
+  barcelona: 'Bicing',
+  sevilla: 'Sevici',
+  valencia: 'Valenbisi',
+  zaragoza: 'Bizi',
+};
 
 function getCityName(badge: string) {
   const [cityName = badge] = badge.split(' · ');
   return cityName.trim();
 }
 
-function esMessaging(cityKey: CityKey, cityName: string): CityPageMessaging {
-  switch (cityKey) {
-    case 'madrid':
-      return {
-        title: 'Mira BiciMAD antes de bajar a la calle',
-        description:
-          'Abre tu base de siempre y comprueba si hoy te compensa ir a por la bici o si es mejor cambiar de estación.',
-        seoTitle: 'BiciMAD en Madrid: mira tu estación antes de salir',
-        seoDescription:
-          'Consulta BiciMAD y comprueba si tu base habitual tiene bicis o huecos antes de bajar a la calle.',
-      };
-    case 'barcelona':
-      return {
-        title: 'Comprueba Bicing antes de salir del metro',
-        description:
-          'Si esa estación no te viene bien, lo sabes antes de subir a la calle y dar la vuelta.',
-        seoTitle: 'Bicing en Barcelona: compruébalo antes de llegar',
-        seoDescription:
-          'Consulta Bicing y decide si seguir ruta, cambiar de base o esperar un poco antes de llegar.',
-      };
-    case 'sevilla':
-      return {
-        title: 'Mira Sevici antes de arrancar',
-        description:
-          'Comprueba si tu estación tiene bicis o huecos y evita plantarte allí para nada.',
-        seoTitle: 'Sevici en Sevilla: compruébalo antes de salir',
-        seoDescription:
-          'Consulta Sevici y mira si tu estación habitual te compensa antes de empezar el trayecto.',
-      };
-    case 'valencia':
-      return {
-        title: 'Comprueba Valenbisi antes de acercarte',
-        description:
-          'Te sirve para ver si esa base te viene bien para coger o dejar la bici sin improvisar sobre la marcha.',
-        seoTitle: 'Valenbisi en Valencia: míralo antes de acercarte',
-        seoDescription:
-          'Consulta Valenbisi y decide mejor dónde coger o dejar la bici antes de llegar a la estación.',
-      };
-    case 'zaragoza':
-      return {
-        title: 'Mira Bizi antes de ponerte en marcha',
-        description:
-          'Abres tu estación habitual y sabes enseguida si te compensa salir ya o mirar otra base.',
-        seoTitle: 'Bizi en Zaragoza: míralo antes de salir',
-        seoDescription:
-          'Consulta Bizi y comprueba si tu estación habitual tiene bicis o huecos antes de ponerte en marcha.',
-      };
-    default:
-      return {
-        title: `Mira tu estación en ${cityName} antes de salir`,
-        description:
-          `Consulta bicis y huecos en ${cityName} y decide si te compensa salir ya o si prefieres ir a otra estación.`,
-        seoTitle: `${cityName}: consulta tu estación antes de salir`,
-        seoDescription:
-          `Consulta bicis y huecos en ${cityName} y comprueba si te compensa salir ya o cambiar de estación.`,
-      };
+function esMessaging(cityKey: CityKey, cityName: string, brand?: string): CityPageMessaging {
+  const isZaragoza = cityKey === 'zaragoza';
+  const systemForTitle = brand && isZaragoza ? `Bizi ${cityName}` : brand;
+
+  const extraFaq: FaqItemContent[] = [
+    {
+      question: `¿Cómo consulto la disponibilidad de ${brand ?? 'la bici pública'} cerca de mí?`,
+      answer: `Abre BiciRadar, elige ${cityName} y activa tu ubicación. Verás la estación más cercana con bicis y la más cercana con huecos libres, con distancia y ruta a un toque.`,
+    },
+    {
+      question: `¿Dónde veo el mapa de ${brand ?? `la bici pública de ${cityName}`} en tiempo real?`,
+      answer:
+        'En la pantalla principal de BiciRadar tienes el mapa con la disponibilidad actualizada desde los datos abiertos oficiales y la hora de la última actualización.',
+    },
+    {
+      question: `¿Cada cuánto se actualizan los datos de ${brand ?? 'la bici pública'}?`,
+      answer: `BiciRadar usa los datos abiertos oficiales de ${brand ?? 'cada sistema'} y muestra la marca de tiempo de la última actualización. La frecuencia depende de cada operador; si hay retraso, verás la última información disponible.`,
+    },
+  ];
+
+  if (cityKey === 'madrid') {
+    extraFaq.push({
+      question: '¿Cómo desanclar una BiciMAD?',
+      answer:
+        'El desbloqueo, el desanclaje y el pago se hacen desde la base o la app oficial de BiciMAD. BiciRadar no gestiona alquileres: solo consulta la disponibilidad de bicis y huecos para que sepas a qué estación ir.',
+    });
   }
+
+  return {
+    title: brand
+      ? isZaragoza
+        ? `Bizi en ${cityName}: mira bicis y huecos antes de salir`
+        : `${brand} cerca de mí: mira bicis y huecos antes de salir`
+      : `Bici pública en ${cityName}: mira bicis y huecos antes de salir`,
+    description: brand
+      ? `Consulta en tiempo real la disponibilidad de ${brand} en ${cityName}: encuentra la estación más cercana con bicis o huecos y evita desvíos antes de salir.`
+      : `Consulta en tiempo real la disponibilidad de la bici pública en ${cityName}: encuentra la estación más cercana con bicis o huecos y evita desvíos antes de salir.`,
+    seoTitle: systemForTitle
+      ? isZaragoza
+        ? `${systemForTitle}: bicis y huecos en tiempo real`
+        : `${systemForTitle} cerca de mí: bicis y huecos en tiempo real`
+      : `${cityName}: bicis y huecos en tiempo real`,
+    seoDescription: brand
+      ? isZaragoza
+        ? `Consulta en tiempo real las estaciones de Bizi en ${cityName}: bicis y huecos cerca de ti, estación más cercana, mapa y avisos. Gratis en iOS y Android.`
+        : `Mira en tiempo real qué estaciones de ${brand} tienen bicis y huecos cerca de ti en ${cityName}. Estación más cercana, mapa y avisos. Gratis en iOS y Android.`
+      : `Consulta en tiempo real las estaciones de bici pública en ${cityName}: bicis y huecos cerca de ti, mapa y avisos antes de salir. Gratis en iOS y Android.`,
+    availability: {
+      kicker: 'Disponibilidad en tiempo real',
+      title: brand
+        ? `Disponibilidad de ${brand} en ${cityName} en tiempo real`
+        : `Disponibilidad de la bici pública en ${cityName} en tiempo real`,
+      intro: brand
+        ? `BiciRadar te enseña la disponibilidad de ${brand} en ${cityName} con datos abiertos oficiales: la estación más cercana con bicis, la más cercana con huecos libres y la hora de la última actualización. Así decides antes de bajar a la calle.`
+        : `BiciRadar te enseña la disponibilidad de la bici pública en ${cityName} con datos abiertos oficiales: la estación más cercana con bicis, la más cercana con huecos libres y la hora de la última actualización. Así decides antes de bajar a la calle.`,
+      cards: [
+        {
+          icon: 'pin',
+          title: 'Cerca de mí',
+          description:
+            'Con tu ubicación, la app separa la estación más cercana con bicis de la más cercana con huecos para devolver.',
+        },
+        {
+          icon: 'clock',
+          title: 'En tiempo real',
+          description: brand
+            ? `Consulta la disponibilidad actualizada de ${brand} y la hora de la última actualización antes de salir.`
+            : `Consulta la disponibilidad actualizada de la bici pública en ${cityName} y la hora de la última actualización antes de salir.`,
+        },
+        {
+          icon: 'star',
+          title: 'Mapa, favoritas y avisos',
+          description:
+            'Guarda Casa, Trabajo y tus estaciones favoritas, mira el mapa y recibe avisos si tu estación se queda sin bicis o sin huecos.',
+        },
+      ],
+    },
+    extraFaq,
+    otherCitiesTitle: 'Otras ciudades con bici pública',
+  };
 }
 
-function enMessaging(cityKey: CityKey, cityName: string): CityPageMessaging {
-  switch (cityKey) {
-    case 'madrid':
-      return {
-        title: 'Check BiciMAD before you head out',
-        description:
-          'Open the base you usually use and you will quickly see whether it is worth heading there or trying another station.',
-        seoTitle: 'BiciMAD in Madrid: check your station before you leave',
-        seoDescription:
-          'Check BiciMAD and see whether your usual base has bikes or docks before you step outside.',
-      };
-    case 'barcelona':
-      return {
-        title: 'Check Bicing before you leave the metro',
-        description:
-          'If that station is not going to work, it is better to know before you come up to street level and take the longer way round.',
-        seoTitle: 'Bicing in Barcelona: check it before you arrive',
-        seoDescription:
-          'Check Bicing and decide whether to stay on route, switch bases, or wait a bit before you get there.',
-      };
-    case 'sevilla':
-      return {
-        title: 'Check Sevici before you get moving',
-        description:
-          'See whether your station has bikes or docks before you set off and avoid walking there for nothing.',
-        seoTitle: 'Sevici in Seville: check it before you leave',
-        seoDescription:
-          'Check Sevici and see whether your usual station is worth heading to before your trip starts.',
-      };
-    case 'valencia':
-      return {
-        title: 'Check Valenbisi before you get close',
-        description:
-          'It helps you see whether that station makes sense for picking up or returning a bike before you start improvising on the move.',
-        seoTitle: 'Valenbisi in Valencia: check before you get close',
-        seoDescription:
-          'Check Valenbisi and choose a better station before you get there.',
-      };
-    case 'zaragoza':
-      return {
-        title: 'Check Bizi before you set off',
-        description:
-          'Open the station you usually use and you will quickly know whether it is worth heading out now or trying another base.',
-        seoTitle: 'Bizi in Zaragoza: check before you leave',
-        seoDescription:
-          'Check Bizi and see whether your usual station has bikes or docks before you start moving.',
-      };
-    default:
-      return {
-        title: `Check your station in ${cityName} before you leave`,
-        description:
-          `Check bikes and docks in ${cityName} and see whether it is worth heading out now or trying another station.`,
-        seoTitle: `${cityName}: check your station before you leave`,
-        seoDescription:
-          `Check bikes and docks in ${cityName} and see whether it makes sense to head out now or switch stations.`,
-      };
+function enMessaging(cityKey: CityKey, cityName: string, brand?: string): CityPageMessaging {
+  const extraFaq: FaqItemContent[] = [
+    {
+      question: `How do I check ${brand ?? 'public bike'} availability near me?`,
+      answer: `Open BiciRadar, choose ${cityName} and enable your location. You will see the nearest station with bikes and the nearest with free docks, with distance and directions in one tap.`,
+    },
+    {
+      question: `Where can I see the live ${brand ?? `${cityName} public bike`} map?`,
+      answer:
+        'The main screen in BiciRadar shows the map with availability updated from official open data and the time of the last update.',
+    },
+    {
+      question: `How often is ${brand ?? 'public bike'} data updated?`,
+      answer: `BiciRadar uses the official open data published for ${brand ?? 'each system'} and shows the last update timestamp. Frequency depends on each operator; if there is a delay, you will see the latest available information.`,
+    },
+  ];
+
+  if (cityKey === 'madrid') {
+    extraFaq.push({
+      question: 'How do I undock a BiciMAD?',
+      answer:
+        'Unlocking, undocking and payment are handled at the docking point or in the official BiciMAD app. BiciRadar does not manage rentals: it only checks bike and dock availability so you know which station to head to.',
+    });
   }
+
+  return {
+    title: brand
+      ? `${brand} check: live bikes and docks in ${cityName}`
+      : `Public bike share in ${cityName}: check live bikes and docks`,
+    description: brand
+      ? `Check ${brand} availability in real time in ${cityName}: find the nearest station with bikes or free docks and avoid wasted trips before you leave.`
+      : `Check live public bike availability in ${cityName}: find the nearest station with bikes or free docks and avoid wasted trips before you leave.`,
+    seoTitle: brand
+      ? `${brand} check: live bikes & docks in ${cityName}`
+      : `${cityName} bike share: live bikes & docks`,
+    seoDescription: brand
+      ? `Check ${brand} availability in real time: find the nearest station with bikes or free docks in ${cityName}, see the map and set alerts. Free on iOS and Android.`
+      : `Check live public bike availability in ${cityName}: find bikes and free docks near you, see the map and set alerts before you leave. Free on iOS and Android.`,
+    availability: {
+      kicker: 'Live availability',
+      title: brand
+        ? `Live ${brand} availability in ${cityName}`
+        : `Live public bike availability in ${cityName}`,
+      intro: brand
+        ? `BiciRadar shows ${brand} availability in ${cityName} from official open data: the nearest station with bikes, the nearest with free docks and the last update time, so you can decide before you head out.`
+        : `BiciRadar shows public bike availability in ${cityName} from official open data: the nearest station with bikes, the nearest with free docks and the last update time, so you can decide before you head out.`,
+      cards: [
+        {
+          icon: 'pin',
+          title: 'Near me',
+          description:
+            'Using your location, the app separates the nearest station with bikes from the nearest with free docks to return a bike.',
+        },
+        {
+          icon: 'clock',
+          title: 'In real time',
+          description: brand
+            ? `Check the latest ${brand} availability and the last update time before you leave.`
+            : `Check the latest public bike availability in ${cityName} and the last update time before you leave.`,
+        },
+        {
+          icon: 'star',
+          title: 'Map, favorites and alerts',
+          description:
+            'Save Home, Work and your favorite stations, check the map and get alerts when your station runs out of bikes or docks.',
+        },
+      ],
+    },
+    extraFaq,
+    otherCitiesTitle: 'Other public bike cities',
+  };
 }
 
-function caMessaging(cityKey: CityKey, cityName: string): CityPageMessaging {
-  switch (cityKey) {
-    case 'madrid':
-      return {
-        title: 'Mira BiciMAD abans de baixar al carrer',
-        description:
-          'Comprova si la teva base habitual de BiciMAD té bicis o ancoratges abans de sortir i evita baixar sense context.',
-        seoTitle: 'BiciMAD a Madrid: decideix abans de sortir',
-        seoDescription:
-          'Consulta BiciMAD i decideix si la teva base habitual et compensa abans de baixar al carrer.',
-      };
-    case 'barcelona':
-      return {
-        title: 'Comprova Bicing abans de sortir del metro',
-        description:
-          'Mira si aquella estació de Bicing et convé abans de sortir del metro, seguir ruta o canviar de base.',
-        seoTitle: 'Bicing a Barcelona: evita el desviament abans d’arribar',
-        seoDescription:
-          'Consulta Bicing i decideix si mantens ruta, canvies de base o esperes abans de sortir del metro o de l’oficina.',
-      };
-    case 'sevilla':
-      return {
-        title: 'Mira Sevici abans d’arrencar',
-        description:
-          'Comprova si la teva estació habitual de Sevici té bicis o ancoratges abans d’arrencar el trajecte.',
-        seoTitle: 'Sevici a Sevilla: surt amb menys incertesa',
-        seoDescription:
-          'Consulta Sevici i decideix si vas a la teva estació habitual, esperes o canvies de base abans de començar el trajecte.',
-      };
-    case 'valencia':
-      return {
-        title: 'Comprova Valenbisi abans d’acostar-t’hi',
-        description:
-          'Veu si aquella estació et convé per agafar o deixar bici abans d’improvisar sobre la marxa.',
-        seoTitle: 'Valenbisi a València: decideix abans d’acostar-t’hi',
-        seoDescription:
-          'Comprova Valenbisi i decideix on agafar o tornar bici abans d’acostar-te a l’estació.',
-      };
-    case 'zaragoza':
-      return {
-        title: 'Mira Bizi abans de posar-te en marxa',
-        description:
-          'Obre la teva estació habitual de Bizi i decideix si surts ara, esperes o canvies de base abans de moure’t.',
-        seoTitle: 'Bizi a Saragossa: comprova abans de pedalar',
-        seoDescription:
-          'Consulta Bizi i decideix si la teva estació habitual et compensa abans de sortir o canviar de base.',
-      };
-    default:
-      return {
-        title: `Mira la teva estació a ${cityName} abans de sortir`,
-        description:
-          `Consulta bicis i ancoratges a ${cityName} i decideix si et convé sortir ara, esperar o canviar de base abans de moure’t.`,
-        seoTitle: `${cityName}: decideix la teva estació abans de sortir`,
-        seoDescription:
-          `Consulta bicis i ancoratges a ${cityName} i decideix si et convé sortir ara, esperar o canviar de base abans de moure’t.`,
-      };
+function caMessaging(cityKey: CityKey, cityName: string, brand?: string): CityPageMessaging {
+  const extraFaq: FaqItemContent[] = [
+    {
+      question: `Com consulto la disponibilitat de ${brand ?? 'la bici pública'} a prop meu?`,
+      answer: `Obre BiciRadar, tria ${cityName} i activa la ubicació. Veuràs l’estació més propera amb bicis i la més propera amb ancoratges lliures, amb distància i ruta amb un toc.`,
+    },
+    {
+      question: `On puc veure el mapa de ${brand ?? `la bici pública de ${cityName}`} en temps real?`,
+      answer:
+        'A la pantalla principal de BiciRadar tens el mapa amb la disponibilitat actualitzada des de les dades obertes oficials i l’hora de l’última actualització.',
+    },
+    {
+      question: `Cada quant s’actualitzen les dades de ${brand ?? 'la bici pública'}?`,
+      answer: `BiciRadar utilitza les dades obertes oficials de ${brand ?? 'cada sistema'} i mostra la marca de temps de l’última actualització. La freqüència depèn de cada operador; si hi ha retard, veuràs la darrera informació disponible.`,
+    },
+  ];
+
+  if (cityKey === 'madrid') {
+    extraFaq.push({
+      question: 'Com es desancora una BiciMAD?',
+      answer:
+        'El desbloqueig, el desancoratge i el pagament es fan des de la base o l’app oficial de BiciMAD. BiciRadar no gestiona lloguers: només consulta la disponibilitat de bicis i ancoratges perquè sàpigues a quina estació anar.',
+    });
   }
+
+  return {
+    title: brand
+      ? `${brand} a prop: mira bicis i ancoratges abans de sortir`
+      : `Bici pública a ${cityName}: mira bicis i ancoratges abans de sortir`,
+    description: brand
+      ? `Consulta en temps real la disponibilitat de ${brand} a ${cityName}: troba l’estació més propera amb bicis o ancoratges i evita desviaments abans de sortir.`
+      : `Consulta en temps real la disponibilitat de la bici pública a ${cityName}: troba l’estació més propera amb bicis o ancoratges i evita desviaments abans de sortir.`,
+    seoTitle: brand
+      ? `${brand} a prop: bicis i ancoratges en temps real`
+      : `${cityName}: bicis i ancoratges en temps real`,
+    seoDescription: brand
+      ? `Consulta en temps real quines estacions de ${brand} tenen bicis i ancoratges a prop teu a ${cityName}. Estació més propera, mapa i avisos. Gratis a iOS i Android.`
+      : `Consulta en temps real les estacions de bici pública a ${cityName}: bicis i ancoratges a prop teu, mapa i avisos abans de sortir. Gratis a iOS i Android.`,
+    availability: {
+      kicker: 'Disponibilitat en temps real',
+      title: brand
+        ? `Disponibilitat de ${brand} a ${cityName} en temps real`
+        : `Disponibilitat de la bici pública a ${cityName} en temps real`,
+      intro: brand
+        ? `BiciRadar et mostra la disponibilitat de ${brand} a ${cityName} amb dades obertes oficials: l’estació més propera amb bicis, la més propera amb ancoratges lliures i l’hora de l’última actualització. Així decideixes abans de baixar al carrer.`
+        : `BiciRadar et mostra la disponibilitat de la bici pública a ${cityName} amb dades obertes oficials: l’estació més propera amb bicis, la més propera amb ancoratges lliures i l’hora de l’última actualització. Així decideixes abans de baixar al carrer.`,
+      cards: [
+        {
+          icon: 'pin',
+          title: 'A prop',
+          description:
+            'Amb la teva ubicació, l’app separa l’estació més propera amb bicis de la més propera amb ancoratges per tornar.',
+        },
+        {
+          icon: 'clock',
+          title: 'En temps real',
+          description: brand
+            ? `Consulta la disponibilitat actualitzada de ${brand} i l’hora de l’última actualització abans de sortir.`
+            : `Consulta la disponibilitat actualitzada de la bici pública a ${cityName} i l’hora de l’última actualització abans de sortir.`,
+        },
+        {
+          icon: 'star',
+          title: 'Mapa, preferides i avisos',
+          description:
+            'Guarda Casa, Feina i les teves estacions preferides, mira el mapa i rep avisos si la teva estació es queda sense bicis o sense ancoratges.',
+        },
+      ],
+    },
+    extraFaq,
+    otherCitiesTitle: 'Altres ciutats amb bici pública',
+  };
 }
 
-function glMessaging(cityKey: CityKey, cityName: string): CityPageMessaging {
-  switch (cityKey) {
-    case 'madrid':
-      return {
-        title: 'Mira BiciMAD antes de baixar á rúa',
-        description:
-          'Comproba se a túa base habitual de BiciMAD ten bicis ou prazas antes de saír e evita facelo sen contexto.',
-        seoTitle: 'BiciMAD en Madrid: decide antes de saír',
-        seoDescription:
-          'Consulta BiciMAD e decide se a túa base habitual che compensa antes de baixar a rúa.',
-      };
-    case 'barcelona':
-      return {
-        title: 'Comproba Bicing antes de saír do metro',
-        description:
-          'Mira se esa estación de Bicing che compensa antes de saír do metro, seguir ruta ou cambiar de base.',
-        seoTitle: 'Bicing en Barcelona: evita o desvío antes de chegar',
-        seoDescription:
-          'Consulta Bicing e decide se mantés ruta, cambias de base ou esperas antes de saír do metro ou da oficina.',
-      };
-    case 'sevilla':
-      return {
-        title: 'Mira Sevici antes de arrincar',
-        description:
-          'Comproba se a túa estación habitual de Sevici ten bicis ou prazas antes de arrincar o traxecto.',
-        seoTitle: 'Sevici en Sevilla: sae con menos incerteza',
-        seoDescription:
-          'Consulta Sevici e decide se vas á túa estación habitual, esperas ou cambias de base antes de comezar o traxecto.',
-      };
-    case 'valencia':
-      return {
-        title: 'Comproba Valenbisi antes de achegarte',
-        description:
-          'Ve se esa estación che convén para coller ou devolver bici antes de improvisar sobre a marcha.',
-        seoTitle: 'Valenbisi en Valencia: decide antes de achegarte',
-        seoDescription:
-          'Comproba Valenbisi e decide onde coller ou devolver bici antes de achegarte á estación.',
-      };
-    case 'zaragoza':
-      return {
-        title: 'Mira Bizi antes de poñerte en marcha',
-        description:
-          'Abre a túa estación habitual de Bizi e decide se saes xa, esperas ou cambias de base antes de poñerte en marcha.',
-        seoTitle: 'Bizi en Zaragoza: comproba antes de pedalear',
-        seoDescription:
-          'Consulta Bizi e decide se a túa estación habitual che compensa antes de saír ou cambiar de base.',
-      };
-    default:
-      return {
-        title: `Mira a túa estación en ${cityName} antes de saír`,
-        description:
-          `Consulta bicis e prazas en ${cityName} e decide se che convén saír xa, esperar ou cambiar de base antes de moverte.`,
-        seoTitle: `${cityName}: decide a túa estación antes de saír`,
-        seoDescription:
-          `Consulta bicis e prazas en ${cityName} e decide se saír xa, esperar ou cambiar de base antes de moverte.`,
-      };
+function glMessaging(cityKey: CityKey, cityName: string, brand?: string): CityPageMessaging {
+  const extraFaq: FaqItemContent[] = [
+    {
+      question: `Como consulto a dispoñibilidade de ${brand ?? 'a bici pública'} preto de min?`,
+      answer: `Abre BiciRadar, escolle ${cityName} e activa a localización. Verás a estación máis próxima con bicis e a máis próxima con prazas libres, con distancia e ruta nun toque.`,
+    },
+    {
+      question: `Onde vexo o mapa de ${brand ?? `a bici pública de ${cityName}`} en tempo real?`,
+      answer:
+        'Na pantalla principal de BiciRadar tes o mapa coa dispoñibilidade actualizada desde os datos abertos oficiais e a hora da última actualización.',
+    },
+    {
+      question: `Cada canto se actualizan os datos de ${brand ?? 'a bici pública'}?`,
+      answer: `BiciRadar usa os datos abertos oficiais de ${brand ?? 'cada sistema'} e mostra a marca de tempo da última actualización. A frecuencia depende de cada operador; se hai atraso, verás a última información dispoñible.`,
+    },
+  ];
+
+  if (cityKey === 'madrid') {
+    extraFaq.push({
+      question: 'Como se desancora unha BiciMAD?',
+      answer:
+        'O desbloqueo, o desancoraxe e o pago fanse desde a base ou a app oficial de BiciMAD. BiciRadar non xestiona alugueiros: só consulta a dispoñibilidade de bicis e prazas para que saibas a que estación ir.',
+    });
   }
+
+  return {
+    title: brand
+      ? `${brand} cerca de ti: mira bicis e prazas antes de saír`
+      : `Bici pública en ${cityName}: mira bicis e prazas antes de saír`,
+    description: brand
+      ? `Consulta en tempo real a dispoñibilidade de ${brand} en ${cityName}: atopade a estación máis próxima con bicis ou prazas e evita desvíos antes de saír.`
+      : `Consulta en tempo real a dispoñibilidade da bici pública en ${cityName}: atopade a estación máis próxima con bicis ou prazas e evita desvíos antes de saír.`,
+    seoTitle: brand
+      ? `${brand} cerca de ti: bicis e prazas en tempo real`
+      : `${cityName}: bicis e prazas en tempo real`,
+    seoDescription: brand
+      ? `Consulta en tempo real que estacións de ${brand} teñen bicis e prazas preto de ti en ${cityName}. Estación máis próxima, mapa e avisos. Gratis en iOS e Android.`
+      : `Consulta en tempo real as estacións de bici pública en ${cityName}: bicis e prazas preto de ti, mapa e avisos antes de saír. Gratis en iOS e Android.`,
+    availability: {
+      kicker: 'Dispoñibilidade en tempo real',
+      title: brand
+        ? `Dispoñibilidade de ${brand} en ${cityName} en tempo real`
+        : `Dispoñibilidade da bici pública en ${cityName} en tempo real`,
+      intro: brand
+        ? `BiciRadar amósache a dispoñibilidade de ${brand} en ${cityName} con datos abertos oficiais: a estación máis próxima con bicis, a máis próxima con prazas libres e a hora da última actualización. Así decides antes de baixar á rúa.`
+        : `BiciRadar amósache a dispoñibilidade da bici pública en ${cityName} con datos abertos oficiais: a estación máis próxima con bicis, a máis próxima con prazas libres e a hora da última actualización. Así decides antes de baixar á rúa.`,
+      cards: [
+        {
+          icon: 'pin',
+          title: 'Preto de ti',
+          description:
+            'Coa túa localización, a app separa a estación máis próxima con bicis da máis próxima con prazas para devolver.',
+        },
+        {
+          icon: 'clock',
+          title: 'En tempo real',
+          description: brand
+            ? `Consulta a dispoñibilidade actualizada de ${brand} e a hora da última actualización antes de saír.`
+            : `Consulta a dispoñibilidade actualizada da bici pública en ${cityName} e a hora da última actualización antes de saír.`,
+        },
+        {
+          icon: 'star',
+          title: 'Mapa, favoritas e avisos',
+          description:
+            'Garda Casa, Traballo e as túas estacións favoritas, mira o mapa e recibe avisos se a túa estación queda sen bicis ou sen prazas.',
+        },
+      ],
+    },
+    extraFaq,
+    otherCitiesTitle: 'Outras cidades con bici pública',
+  };
 }
 
-function euMessaging(cityKey: CityKey, cityName: string): CityPageMessaging {
-  switch (cityKey) {
-    case 'madrid':
-      return {
-        title: 'Begiratu BiciMAD kalera atera aurretik',
-        description:
-          'Egiaztatu zure ohiko BiciMAD oinarriak bizikletak edo lekuak dituen abiatu aurretik eta ez irten testuingururik gabe.',
-        seoTitle: 'BiciMAD Madrilen: erabaki atera aurretik',
-        seoDescription:
-          'Kontsultatu BiciMAD eta erabaki zure ohiko oinarriak merezi duen kalera atera aurretik.',
-      };
-    case 'barcelona':
-      return {
-        title: 'Begiratu Bicing metroa utzi aurretik',
-        description:
-          'Ikusi Bicing geltoki horrek merezi duen metroa utzi, ibilbidea mantendu edo oinarria aldatu aurretik.',
-        seoTitle: 'Bicing Bartzelonan: saihestu desbideratzea iritsi aurretik',
-        seoDescription:
-          'Kontsultatu Bicing eta erabaki ibilbidea mantendu, oinarria aldatu edo itxaron metroa edo bulegoa utzi aurretik.',
-      };
-    case 'sevilla':
-      return {
-        title: 'Begiratu Sevici abiatu aurretik',
-        description:
-          'Egiaztatu zure ohiko Sevici geltokiak bizikletak edo lekuak dituen ibilbidea hasi aurretik.',
-        seoTitle: 'Sevici Sevillan: irten ziurgabetasun gutxiagorekin',
-        seoDescription:
-          'Kontsultatu Sevici eta erabaki zure ohiko geltokira joan, itxaron edo oinarria aldatu ibilbidea hasi aurretik.',
-      };
-    case 'valencia':
-      return {
-        title: 'Begiratu Valenbisi hurbildu aurretik',
-        description:
-          'Ikusi geltoki hori bizikleta hartzeko edo uzteko egokia den, bidean inprobisatu aurretik.',
-        seoTitle: 'Valenbisi Valentzian: erabaki hurbildu aurretik',
-        seoDescription:
-          'Kontsultatu Valenbisi eta erabaki non hartu edo utzi bizikleta geltokira hurbildu aurretik.',
-      };
-    case 'zaragoza':
-      return {
-        title: 'Begiratu Bizi abiatu aurretik',
-        description:
-          'Ireki zure ohiko Bizi geltokia eta erabaki orain abiatu, itxaron edo oinarria aldatu behar duzun.',
-        seoTitle: 'Bizi Zaragozan: egiaztatu pedalei ekin aurretik',
-        seoDescription:
-          'Kontsultatu Bizi eta erabaki zure ohiko geltokiak merezi duen abiatu edo oinarria aldatu aurretik.',
-      };
-    default:
-      return {
-        title: `Begiratu zure geltokia ${cityName} hirian irten aurretik`,
-        description:
-          `${cityName} hiriko bizikletak eta lekuak kontsultatu, eta irten, itxaron edo oinarria aldatu behar duzun erabaki mugitu aurretik.`,
-        seoTitle: `${cityName}: erabaki zure geltokia irten aurretik`,
-        seoDescription:
-          `${cityName} hiriko bizikletak eta lekuak kontsultatu, eta irten, itxaron edo oinarria aldatu behar duzun erabaki mugitu aurretik.`,
-      };
+function euMessaging(cityKey: CityKey, cityName: string, brand?: string): CityPageMessaging {
+  const extraFaq: FaqItemContent[] = [
+    {
+      question: `Nola kontsultatu ${brand ?? 'bizikleta publikoaren'} erabilgarritasuna nire ondoan?`,
+      answer: `Ireki BiciRadar, aukeratu ${cityName} eta aktibatu kokapena. Bizikletak dituen geltoki hurbilena eta leku libreak dituen hurbilena ikusiko dituzu, distantziarekin eta ibilbidearekin ukitu batean.`,
+    },
+    {
+      question: `Non ikusi ${brand ?? `${cityName} hiriko bizikleta publikoaren`} mapa denbora errealean?`,
+      answer:
+        'BiciRadarren hasierako pantailan datu ireki ofizialetatik eguneratutako erabilgarritasunarekin eta azken eguneratze-orduarekin mapa ikusiko duzu.',
+    },
+    {
+      question: `Zenbat aldiz eguneratzen dira ${brand ?? 'bizikleta publikoaren'} datuak?`,
+      answer: `BiciRadarrek ${brand ?? 'sistema bakoitzaren'} datu ireki ofizialak erabiltzen ditu eta azken eguneratzearen denbora-marka erakusten du. Maiztasuna operadore bakoitzaren araberakoa da; atzerapena badago, eskuragarri dagoen azken informazioa ikusiko duzu.`,
+    },
+  ];
+
+  if (cityKey === 'madrid') {
+    extraFaq.push({
+      question: 'Nola askatu BiciMAD bat?',
+      answer:
+        'Desblokeatzea, askatzea eta ordaintzea geltokian edo BiciMADen app ofizialean egiten dira. BiciRadarrek ez ditu alokairuak kudeatzen: bizikletak eta lekuak dauden baino ez du kontsultatzen, jakin dezazun zein geltokira joan.',
+    });
   }
+
+  return {
+    title: brand
+      ? `${brand} zure ondoan: begiratu bizikletak eta lekuak irten aurretik`
+      : `Bizikleta publikoa ${cityName} hirian: begiratu bizikletak eta lekuak irten aurretik`,
+    description: brand
+      ? `Kontsultatu ${brand} bizikletak eta lekuak denbora errealean ${cityName} hirian: aurkitu bizikletak edo lekuak dituen geltoki hurbilena eta saihestu desbideratzeak irten aurretik.`
+      : `Kontsultatu bizikleta publikoaren erabilgarritasuna denbora errealean ${cityName} hirian: aurkitu bizikletak edo lekuak dituen geltoki hurbilena eta saihestu desbideratzeak irten aurretik.`,
+    seoTitle: brand
+      ? `${brand} zure ondoan: bizikletak eta lekuak`
+      : `${cityName}: bizikletak eta lekuak`,
+    seoDescription: brand
+      ? `Kontsultatu denbora errealean ${brand} geltokiek bizikletak eta lekuak dituzten zure ondoan ${cityName} hirian. Geltoki hurbilena, mapa eta abisuak. Doan iOS eta Androiden.`
+      : `Kontsultatu denbora errealean ${cityName} hiriko bizikleta publikoaren geltokiak: bizikletak eta lekuak zure ondoan, mapa eta abisuak irten aurretik. Doan iOS eta Androiden.`,
+    availability: {
+      kicker: 'Denbora errealeko erabilgarritasuna',
+      title: brand
+        ? `${brand} erabilgarritasuna ${cityName} hirian denbora errealean`
+        : `Bizikleta publikoaren erabilgarritasuna ${cityName} hirian denbora errealean`,
+      intro: brand
+        ? `BiciRadarrek ${brand} bizikleten erabilgarritasuna erakusten du ${cityName} hirian datu ireki ofizialekin: bizikletak dituen geltoki hurbilena, leku libreak dituen hurbilena eta azken eguneratze-ordua. Horrela kalera atera aurretik erabakitzen duzu.`
+        : `BiciRadarrek bizikleta publikoaren erabilgarritasuna erakusten du ${cityName} hirian datu ireki ofizialekin: bizikletak dituen geltoki hurbilena, leku libreak dituen hurbilena eta azken eguneratze-ordua. Horrela kalera atera aurretik erabakitzen duzu.`,
+      cards: [
+        {
+          icon: 'pin',
+          title: 'Nire ondoan',
+          description:
+            'Zure kokapenarekin, appak bizikletak dituen geltoki hurbilena eta itzultzeko lekuak dituen hurbilena bereizten ditu.',
+        },
+        {
+          icon: 'clock',
+          title: 'Denbora errealean',
+          description: brand
+            ? `Kontsultatu ${brand}en azken erabilgarritasuna eta azken eguneratze-ordua irten aurretik.`
+            : `Kontsultatu ${cityName} hiriko bizikleta publikoaren azken erabilgarritasuna eta azken eguneratze-ordua irten aurretik.`,
+        },
+        {
+          icon: 'star',
+          title: 'Mapa, gogokoak eta abisuak',
+          description:
+            'Gorde Etxea, Lana eta gogoko geltokiak, begiratu mapa eta jaso abisuak zure geltokia bizikletarik edo leku librerik gabe geratzen bada.',
+        },
+      ],
+    },
+    extraFaq,
+    otherCitiesTitle: 'Bizikleta publikoa duten beste hiri batzuk',
+  };
 }
 
 export function getCityPageMessaging(
@@ -313,24 +424,26 @@ export function getCityPageMessaging(
   city: CityPageContent,
 ): CityPageMessaging {
   const cityName = getCityName(city.badge);
+  const brand = brandByCity[cityKey];
 
   switch (locale) {
     case 'es':
-      return esMessaging(cityKey, cityName);
+      return esMessaging(cityKey, cityName, brand);
     case 'en':
-      return enMessaging(cityKey, cityName);
+      return enMessaging(cityKey, cityName, brand);
     case 'ca':
-      return caMessaging(cityKey, cityName);
+      return caMessaging(cityKey, cityName, brand);
     case 'gl':
-      return glMessaging(cityKey, cityName);
+      return glMessaging(cityKey, cityName, brand);
     case 'eu':
-      return euMessaging(cityKey, cityName);
+      return euMessaging(cityKey, cityName, brand);
     default:
-      return {
-        title: city.title,
-        description: city.description,
-        seoTitle: city.seo.title,
-        seoDescription: city.seo.description,
-      };
+      return esMessaging(cityKey, cityName, brand);
   }
+}
+
+export function getCityPageFaqItems(content: LocaleContent, cityKey: CityKey) {
+  const city = content.cityPages[cityKey];
+  const messaging = getCityPageMessaging(content.locale, cityKey, city);
+  return [...content.home.faq.items, ...city.faq, ...messaging.extraFaq];
 }

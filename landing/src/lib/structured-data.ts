@@ -1,6 +1,7 @@
 import type { Locale, LocaleContent } from '../content/marketing/types';
 import type { CityKey } from '../content/marketing/types';
 import { appStoreUrlForLocale, playStoreUrlForLocale, siteConfig } from './site-config';
+import { getCityPageFaqItems } from './city-page-messaging';
 import { absolutePageUrl, absoluteUrl } from '../utils/site';
 
 export const siteAuthor = {
@@ -181,6 +182,7 @@ export function buildCityStructuredData(
   const homeUrl = absolutePageUrl(locale === 'es' ? '/' : `/${locale}/`, site, basePath);
   const ids = getStructuredDataIds(site, basePath);
   const city = content.cityPages[cityKey];
+  const faqItems = getCityPageFaqItems(content, cityKey);
 
   return [
     buildOrganizationSchema(site, basePath),
@@ -216,6 +218,6 @@ export function buildCityStructuredData(
         },
       ],
     },
-    buildFaqSchema(city.faq, pageUrl, site, basePath),
+    buildFaqSchema(faqItems, pageUrl, site, basePath),
   ];
 }

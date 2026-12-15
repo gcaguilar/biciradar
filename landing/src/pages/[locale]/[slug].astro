@@ -47,7 +47,7 @@ const betaHref = '#beta-form';
 const pageContent = content.cityPages[cityKey];
 const cityMessaging = getCityPageMessaging(locale, cityKey, pageContent);
 const pageTitle = `${cityMessaging.seoTitle} | ${content.common.citySeoTitleSuffix}`;
-const pageDescription = `${cityMessaging.seoDescription} ${content.common.citySeoDescriptionSuffix}`;
+const pageDescription = cityMessaging.seoDescription;
 
 const canonicalUrl = absolutePageUrl(`/${locale}/${canonicalSlug}/`, site, import.meta.env.BASE_URL);
 const structuredData = buildCityStructuredData(
