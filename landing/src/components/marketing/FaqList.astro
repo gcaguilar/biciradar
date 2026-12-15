@@ -4,17 +4,18 @@ import type { FaqItemContent } from '../../content/marketing/types';
 
 interface Props {
   items: FaqItemContent[];
+  keyPrefix?: string;
 }
 
-const { items } = Astro.props;
+const { items, keyPrefix = 'faq' } = Astro.props;
 ---
 
 <div class="space-y-3">
-  {items.map((item) => (
+  {items.map((item, index) => (
     <details
       class="group rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm transition open:border-slate-900"
       data-faq-item
-      data-faq-question={item.question}
+      data-faq-key={`${keyPrefix}_${index}`}
     >
       <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-left font-semibold text-slate-950">
         <span>{item.question}</span>

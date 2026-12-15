@@ -24,7 +24,7 @@ interface Props {
   primaryCtaLabel?: string;
   /** Fallback target (desktop / unknown OS). */
   primaryCtaHref?: string;
-  primaryEvent?: string;
+  primaryCtaId?: string;
   /** When both are set, the CTA opens the store matching the visitor's phone OS. */
   appStoreHref?: string;
   playStoreHref?: string;
@@ -39,7 +39,7 @@ const {
   navLinks = [],
   primaryCtaLabel,
   primaryCtaHref = '#descargar',
-  primaryEvent = 'hero_cta_click',
+  primaryCtaId = 'header_download',
   appStoreHref,
   playStoreHref,
   githubAriaLabel,
@@ -79,7 +79,8 @@ const primaryCtaIsExternal = Boolean(primaryCtaHref?.startsWith('http'));
         target="_blank"
         rel="noopener noreferrer"
         aria-label={githubAriaLabel}
-        data-track-event="github_click"
+        data-track-event="cta_click"
+        data-track-cta-id="github"
         data-track-placement="header"
       >
         <Icon name="github" class="size-6" />
@@ -91,7 +92,9 @@ const primaryCtaIsExternal = Boolean(primaryCtaHref?.startsWith('http'));
           href={primaryCtaHref}
           target={primaryCtaIsExternal ? '_blank' : undefined}
           rel={primaryCtaIsExternal ? 'noopener noreferrer' : undefined}
-          data-track-event={primaryEvent}
+          data-track-event="cta_click"
+          data-track-cta-id={primaryCtaId}
+          data-track-placement="header"
           data-smart-store-cta={smartCta ? '' : undefined}
           data-ios-href={smartCta ? appStoreHref : undefined}
           data-android-href={smartCta ? playStoreHref : undefined}

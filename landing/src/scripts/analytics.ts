@@ -1,121 +1,153 @@
+import { getAnalyticsConfig } from '../lib/analytics/config';
+import { configureAnalytics, trackEvent } from '../lib/analytics/client';
+import { readAnalyticsConsent, subscribeToAnalyticsConsent } from '../lib/analytics/consent';
+import {
+  buildCityPageClickEvent,
+  buildCtaClickEvent,
+  buildFaqOpenEvent,
+  buildPageViewEvent,
+  buildScrollDepthEvent,
+  buildStoreDownloadClickEvent,
+  type PageContext,
+} from '../lib/analytics/events';
+
 interface AnalyticsConfigElement extends HTMLElement {
   dataset: DOMStringMap & {
     locale?: string;
     pageKind?: string;
-    cityPageKey?: string;
+    routeKey?: string;
+    cityKey?: string;
   };
 }
 
-const configElement = document.querySelector<AnalyticsConfigElement>('[data-analytics-config]');
-const locale = configElement?.dataset.locale || 'es';
-const pageKind = configElement?.dataset.pageKind || 'home';
-const cityPageKey = configElement?.dataset.cityPageKey || '';
+const LEGACY_STORAGE_KEYS = ['biciradar:utm'];
 
-const utmKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
-const storageKey = 'biciradar:utm';
-const pageContext = {
-  locale,
-  page_kind: pageKind,
-  city_page_key: cityPageKey || undefined,
-  path: window.location.pathname,
-};
-
-const readStoredUtm = () => {
-  try {
-    return JSON.parse(localStorage.getItem(storageKey) || '{}');
-  } catch {
-    return {};
-  }
-};
-
-const persistUtm = () => {
-  const search = new URLSearchParams(window.location.search);
-  const existing = readStoredUtm();
-  const next = { ...existing };
-
-  for (const key of utmKeys) {
-    const value = search.get(key);
-    if (value) {
-      next[key] = value;
+function cleanupLegacyStorage(): void {
+  if (typeof window === 'undefined') return;
+  for (const store of [window.localStorage, window.sessionStorage]) {
+    try {
+      for (const key of LEGACY_STORAGE_KEYS) {
+        store.removeItem(key);
+      }
+    } catch {
+      // Storage may be blocked; nothing else to clean.
     }
   }
+}
 
-  if (Object.keys(next).length > 0) {
-    next.last_path = window.location.pathname;
-    next.updated_at = new Date().toISOString();
+function readPageContext(): PageContext {
+  const element = document.querySelector<AnalyticsConfigElement>('[data-analytics-config]');
+  const locale = element?.dataset.locale || 'es';
+  const pageKind = element?.dataset.pageKind || 'home';
+  const routeKey = element?.dataset.routeKey || pageKind;
+  const cityKey = element?.dataset.cityKey || undefined;
 
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-      sessionStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {}
+  return { locale, pageKind, routeKey, ...(cityKey ? { cityKey } : {}) };
+}
+
+const config = getAnalyticsConfig();
+
+if (config && typeof window !== 'undefined' && typeof document !== 'undefined') {
+  cleanupLegacyStorage();
+
+  const context = readPageContext();
+  configureAnalytics(config);
+
+  let pageViewSent = false;
+  const firedMilestones = new Set<number>();
+
+  const sendPageView = () => {
+    if (pageViewSent || readAnalyticsConsent() !== 'granted') return;
+    pageViewSent = true;
+    trackEvent(buildPageViewEvent(context));
+  };
+
+  const onScroll = () => {
+    if (readAnalyticsConsent() !== 'granted') return;
+    const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+    if (scrollable <= 0) return;
+    const percent = Math.round((window.scrollY / scrollable) * 100);
+
+    for (const milestone of [25, 50, 75, 100] as const) {
+      if (percent >= milestone && !firedMilestones.has(milestone)) {
+        firedMilestones.add(milestone);
+        trackEvent(buildScrollDepthEvent({ ...context, percent: String(milestone) }));
+      }
+    }
+  };
+
+  subscribeToAnalyticsConsent((consent) => {
+    if (consent === 'granted') {
+      sendPageView();
+      onScroll();
+    } else {
+      // Allow a later re-grant on the same page to emit one fresh pageview.
+      pageViewSent = false;
+    }
+  });
+
+  if (readAnalyticsConsent() === 'granted') {
+    sendPageView();
   }
 
-  return next;
-};
+  document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target.closest('[data-track-event]') : null;
+    if (!(target instanceof HTMLElement)) return;
 
-const getUtm = () => {
-  const stored = persistUtm();
-  return stored;
-};
+    const eventName = target.dataset.trackEvent || '';
+    const placement = target.dataset.trackPlacement || 'unknown';
 
-const track = (eventName: string, payload: Record<string, unknown> = {}) => {
-  const umami = (window as typeof window & { umami?: { track: (name: string, data: Record<string, unknown>) => void } }).umami;
-  umami?.track(eventName, {
-    ...pageContext,
-    ...payload,
-  });
-};
-
-(window as typeof window & { BiciRadarAnalytics?: unknown }).BiciRadarAnalytics = {
-  getUtm,
-  track,
-  pageContext,
-};
-
-persistUtm();
-
-document.addEventListener('click', (event) => {
-  const target = event.target instanceof Element ? event.target.closest('[data-track-event]') : null;
-  if (!(target instanceof HTMLElement)) return;
-
-  const payload: Record<string, string> = {};
-  if (target.dataset.trackStore) payload.store = target.dataset.trackStore;
-  if (target.dataset.trackCity) payload.city = target.dataset.trackCity;
-  if (target.dataset.trackSystem) payload.system = target.dataset.trackSystem;
-  if (target.dataset.trackLabel) payload.label = target.dataset.trackLabel;
-  if (target.dataset.trackPlacement) payload.placement = target.dataset.trackPlacement;
-  track(target.dataset.trackEvent || '', payload);
-});
-
-document.addEventListener(
-  'toggle',
-  (event) => {
-    const target = event.target;
-    if (!(target instanceof HTMLDetailsElement) || !target.open || !target.matches('[data-faq-item]')) {
+    if (eventName === 'store_download_click') {
+      const store = target.dataset.trackStore;
+      if (store === 'app_store' || store === 'play_store') {
+        trackEvent(buildStoreDownloadClickEvent({ ...context, store, placement }));
+      }
       return;
     }
 
-    track('faq_open', {
-      question: target.dataset.faqQuestion || '',
-    });
-  },
-  true,
-);
-
-const milestones = [25, 50, 75, 100];
-const fired = new Set<number>();
-const onScroll = () => {
-  const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-  if (scrollable <= 0) return;
-  const percent = Math.round((window.scrollY / scrollable) * 100);
-
-  for (const milestone of milestones) {
-    if (percent >= milestone && !fired.has(milestone)) {
-      fired.add(milestone);
-      track(`scroll_${milestone}`);
+    if (eventName === 'city_page_click') {
+      const cityKey = target.dataset.trackCityKey;
+      if (cityKey) {
+        trackEvent(buildCityPageClickEvent({ ...context, cityKey, placement }));
+      }
+      return;
     }
-  }
-};
 
-window.addEventListener('scroll', onScroll, { passive: true });
-onScroll();
+    if (eventName === 'cta_click') {
+      const ctaId = target.dataset.trackCtaId;
+      if (ctaId) {
+        trackEvent(buildCtaClickEvent({ ...context, ctaId, placement }));
+      }
+      return;
+    }
+
+    // Backwards-compatible aliases for any old attributes left in markup.
+    const legacyCtaIds: Record<string, string> = {
+      hero_cta_click: 'hero_cta',
+      footer_beta_click: 'footer_beta',
+      github_click: 'github',
+    };
+    const legacyCtaId = legacyCtaIds[eventName];
+    if (legacyCtaId) {
+      trackEvent(buildCtaClickEvent({ ...context, ctaId: legacyCtaId, placement }));
+    }
+  });
+
+  document.addEventListener(
+    'toggle',
+    (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLDetailsElement) || !target.open || !target.matches('[data-faq-item]')) {
+        return;
+      }
+      const faqKey = target.dataset.faqKey;
+      if (faqKey) {
+        trackEvent(buildFaqOpenEvent({ ...context, faqKey }));
+      }
+    },
+    true,
+  );
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+}

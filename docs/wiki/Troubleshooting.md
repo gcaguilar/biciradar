@@ -28,16 +28,22 @@
 
 The most reliable method is launching intents directly instead of natural voice capture.
 
-## Website analytics (Umami) are not showing visits
+## Website analytics (PostHog) are not showing visits
 
 If you are validating the landing analytics:
 
-- Confirm the Umami script is present in page source:
-  - `https://cloud.umami.is/script.js`
-  - expected `data-website-id` value.
-- Verify your deployed domain is allowed in Umami settings.
+- Analytics is optional and only loads after accepting the consent banner
+  (or after enabling it from «Preferencias de analítica» in the footer).
+- Before consenting there must be no requests to `eu.i.posthog.com` or
+  `eu-assets.i.posthog.com` and no `ph_*` keys in storage.
+- The public project token is configured in
+  `landing/src/lib/analytics/config.ts` (project `358992`, EU Cloud) and can be
+  overridden with `PUBLIC_POSTHOG_KEY`; an explicit empty value disables it.
+- Verify the deployed domain is allowed in PostHog and that the project uses
+  the EU region.
 - Disable ad-blockers/privacy shields during testing.
 - Check browser console and network tab for blocked script/CSP errors.
-- If you use CSP, allow:
-  - `script-src https://cloud.umami.is`
-  - `connect-src https://cloud.umami.is`
+- If you use CSP, allow `'self'` plus the PostHog EU origins
+  `https://eu.i.posthog.com` and `https://eu-assets.i.posthog.com` in
+  `script-src` and `connect-src`, and keep the Trusted Types default policy
+  used by the SDK's optional web-vitals extension.

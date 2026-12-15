@@ -32,12 +32,22 @@ const site = resolveSiteUrl(Astro.site);
 const canonicalUrl = absolutePageUrl(canonicalPath, site, import.meta.env.BASE_URL);
 const appStoreHref = appStoreUrlForLocale('es');
 const playStoreHref = playStoreUrlForLocale('es');
+const infoRouteMeta =
+  canonicalPath === '/contacto/'
+    ? { pageKind: 'contact', routeKey: 'contact' }
+    : canonicalPath === '/sobre-biciradar/'
+      ? { pageKind: 'info', routeKey: 'about' }
+      : canonicalPath === '/politica-editorial/'
+        ? { pageKind: 'info', routeKey: 'editorial_policy' }
+        : { pageKind: 'info', routeKey: 'page' };
 ---
 
 <Layout
   title={title}
   description={description}
   lang="es"
+  pageKind={infoRouteMeta.pageKind}
+  routeKey={infoRouteMeta.routeKey}
   canonicalPath={canonicalPath}
   skipLinkLabel={content.common.skipToContent}
   structuredData={structuredData}
@@ -56,7 +66,6 @@ const playStoreHref = playStoreUrlForLocale('es');
     primaryCtaHref="/#descargar"
     appStoreHref={appStoreHref}
     playStoreHref={playStoreHref}
-    primaryEvent="hero_cta_click"
     githubAriaLabel={content.common.githubAriaLabel}
   />
 

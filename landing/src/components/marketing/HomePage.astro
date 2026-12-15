@@ -6,7 +6,6 @@ import PageHeader from './PageHeader.astro';
 import PhoneShot from './PhoneShot.astro';
 import SiteFooter from './SiteFooter.astro';
 import StoreButtons from './StoreButtons.astro';
-import AnalyticsScripts from './AnalyticsScripts.astro';
 import Icon from '../Icon.astro';
 import { appStoreUrlForLocale, playStoreUrlForLocale } from '../../lib/site-config';
 
@@ -62,7 +61,6 @@ const webMcpConfig = {
   primaryCtaHref="#descargar"
   appStoreHref={appStoreHref}
   playStoreHref={playStoreHref}
-  primaryEvent="hero_cta_click"
   githubAriaLabel={content.common.githubAriaLabel}
 />
 
@@ -177,8 +175,8 @@ const webMcpConfig = {
           class="marketing-city-card"
           href={cityHrefByKey.get(city.key)}
           data-track-event="city_page_click"
-          data-track-city={city.name}
-          data-track-system={city.system}
+          data-track-city-key={city.key}
+          data-track-placement="home_featured"
         >
           <div class="space-y-2">
             <p class="text-sm font-semibold text-sky-700">{city.name} · {city.system}</p>
@@ -199,7 +197,8 @@ const webMcpConfig = {
                 class="inline-flex min-h-10 items-center rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 transition hover:border-slate-900 hover:text-slate-950"
                 href={city.href}
                 data-track-event="city_page_click"
-                data-track-city={city.label}
+                data-track-city-key={city.key}
+                data-track-placement="home_other"
               >
                 {city.label}
               </a>
@@ -279,7 +278,7 @@ const webMcpConfig = {
     </div>
 
     <div class="mt-8">
-      <FaqList items={home.faq.items} />
+      <FaqList items={home.faq.items} keyPrefix="home" />
     </div>
   </section>
 
@@ -333,8 +332,6 @@ const webMcpConfig = {
 <script>
   import '../../scripts/sticky-bar';
 </script>
-
-<AnalyticsScripts locale={content.locale} pageKind="home" />
 
 <div hidden data-webmcp-config={JSON.stringify(webMcpConfig)}></div>
 <script>

@@ -59,8 +59,9 @@ files under `/tmp`; no other path needs to be writable.
   `assetsInlineLimit: 0`) so `script-src` does not need `'unsafe-inline'`.
   JSON-LD stays as an inline data block. Fonts are self-hosted from
   `src/assets/fonts`, so no Google Fonts or un-hashed third-party stylesheet is
-  loaded. Trusted Types is enabled and the only policy (`biciradar-analytics`)
-  is used by the Umami loader to create its script URL.
+  loaded. Trusted Types is enabled; the PostHog SDK is loaded lazily as a local
+  Vite chunk after analytics consent and registers the CSP-allowed `default`
+  policy only for its EU asset hosts.
 - Behind Cloudflare or another TLS proxy, plain-HTTP requests are redirected to
   HTTPS. Cloudflare's `CF-Visitor` scheme takes precedence over
   `X-Forwarded-Proto` because a proxy behind Cloudflare (for example Cloudflare
@@ -85,3 +86,34 @@ patched releases are API-compatible with `svgo`; the Dockerfile and CI still
 install the same tree with `npm ci`, and `bun.lock` carries the same versions.
 Revisit the overrides when Astro ships a `svgo` release that depends on them
 directly. Run `npm audit` after touching them; it must stay at zero findings.
+
+## Analytics and consent
+
+The landing site uses **PostHog Cloud EU** (project `358992`) only after an
+explicit analytics opt-in. No SDK, script or storage write happens before the
+visitor chooses in the consent banner; rejecting or revoking keeps the site
+functional and clears PostHog's local persistence.
+
+- Configuration: `src/lib/analytics/config.ts`. The public project ingestion
+  token is compiled into the static build and can be overridden with
+  `PUBLIC_POSTHOG_KEY` (`PUBLIC_POSTHOG_HOST`, `PUBLIC_POSTHOG_UI_HOST`); an
+  explicit empty key disables analytics for preview/staging builds.
+- Consent: `src/lib/analytics/consent.ts`, stored in
+  `biciradar:analytics-consent:v1`. The banner and preferences dialog live in
+  `src/components/marketing/AnalyticsConsent.astro`; the footer exposes a
+  permanent preferences button.
+- Events and privacy: `src/lib/analytics/events.ts` is an allowlist-based
+  catalog (no free text, query strings, emails or field content).
+  `src/lib/analytics/client.ts` enables no autocapture/session recording/
+  heatmaps/person profiles and redacts payloads in `before_send`.
+- CSP (`default.conf`): allows only `'self'` and the PostHog EU origins
+  (`https://eu.i.posthog.com`, `https://eu-assets.i.posthog.com`) in
+  `script-src`/`connect-src`, plus the Trusted Types `default` policy used by
+  the SDK's optional web-vitals extension. GitHub Pages does not apply nginx
+  headers; the strict CSP and security headers apply to the Docker/Coolify
+  deployment.
+- The legacy Umami loader and the pre-consent `biciradar:utm` storage were
+  removed. The privacy policy at
+  <https://gcaguilar.github.io/biciradar-privacy-policy/> documents PostHog Cloud
+  EU, approximate GeoIP, the optional consent and withdrawal from «Preferencias
+  de analítica».

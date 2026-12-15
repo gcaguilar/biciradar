@@ -93,6 +93,10 @@
   --marketing-dark: #0f172a;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html {
   scroll-behavior: smooth;
 }

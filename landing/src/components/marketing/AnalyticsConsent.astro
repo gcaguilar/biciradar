@@ -1,0 +1,74 @@
+---
+import type { Locale } from '../../content/marketing/types';
+import { getConsentCopy, PRIVACY_POLICY_URL } from '../../lib/analytics/consent-copy';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = getConsentCopy(locale);
+const actionClass =
+  'inline-flex min-h-9 items-center justify-center rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-900 hover:text-slate-950';
+---
+
+<section
+  data-analytics-banner
+  hidden
+  aria-label={copy.bannerAriaLabel}
+  class="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-4 py-4 shadow-[0_-8px_30px_rgba(15,23,42,0.14)] backdrop-blur"
+>
+  <div class="mx-auto flex max-w-6xl flex-col gap-3 md:flex-row md:items-center md:justify-between">
+    <div class="max-w-3xl">
+      <h2 class="text-sm font-black text-slate-950">{copy.bannerTitle}</h2>
+      <p class="mt-1 text-xs leading-5 text-slate-600">
+        {copy.bannerDescription}{' '}
+        <a
+          href={PRIVACY_POLICY_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="underline underline-offset-2 hover:text-slate-950"
+        >
+          {copy.privacyLink}
+        </a>
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" class={actionClass} data-analytics-action="accept">{copy.accept}</button>
+      <button type="button" class={actionClass} data-analytics-action="reject">{copy.reject}</button>
+      <button type="button" class={actionClass} data-analytics-action="open">{copy.configure}</button>
+    </div>
+  </div>
+</section>
+
+<div data-analytics-dialog hidden class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="analytics-consent-title"
+    class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+  >
+    <h2 id="analytics-consent-title" class="text-xl font-black text-slate-950">{copy.settingsTitle}</h2>
+    <p class="mt-2 text-sm leading-6 text-slate-600">{copy.settingsDescription}</p>
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 px-4 py-3">
+      <div>
+        <p class="text-sm font-bold text-slate-950">{copy.analyticsLabel}</p>
+        <p data-analytics-status-granted hidden class="text-xs text-slate-600">{copy.enabled}</p>
+        <p data-analytics-status-disabled class="text-xs text-slate-600">{copy.disabled}</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class={actionClass} data-analytics-action="accept">{copy.save}</button>
+        <button type="button" class={actionClass} data-analytics-action="reject">{copy.reject}</button>
+        <button type="button" class={actionClass} data-analytics-action="revoke" hidden>{copy.revoke}</button>
+      </div>
+    </div>
+    <div class="mt-5 flex justify-end">
+      <button type="button" class={actionClass} data-analytics-action="close">{copy.close}</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  import '../../scripts/analytics';
+  import '../../scripts/analytics-consent-ui';
+</script>

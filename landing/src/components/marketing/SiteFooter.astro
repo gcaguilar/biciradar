@@ -3,6 +3,8 @@ import LanguageSwitcher from './LanguageSwitcher.astro';
 import Icon from '../Icon.astro';
 import { siteConfig } from '../../lib/site-config';
 import type { Locale } from '../../content/marketing/types';
+import { getAnalyticsConfig } from '../../lib/analytics/config';
+import { getConsentCopy } from '../../lib/analytics/consent-copy';
 
 interface FooterLink {
   href: string;
@@ -47,6 +49,8 @@ const {
 } = Astro.props;
 const currentYear = new Date().getFullYear();
 const githubHref = siteConfig.githubUrl;
+const analyticsEnabled = Boolean(getAnalyticsConfig());
+const consentCopy = getConsentCopy(locale);
 
 const uiLabels: Record<
   Locale,
@@ -141,7 +145,9 @@ const shareLinks = [
       <a
         class="inline-flex items-center justify-center rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
         href={betaHref}
-        data-track-event="footer_beta_click"
+        data-track-event="cta_click"
+        data-track-cta-id="footer_beta"
+        data-track-placement="footer"
       >
         {betaLabel}
       </a>
@@ -153,7 +159,8 @@ const shareLinks = [
         href={githubHref}
         target="_blank"
         rel="noopener noreferrer"
-        data-track-event="github_click"
+        data-track-event="cta_click"
+        data-track-cta-id="github"
         data-track-placement="footer"
       >
         <Icon name="github" class="size-5 shrink-0" />
@@ -170,6 +177,15 @@ const shareLinks = [
             {link.label}
           </a>
         ))}
+        {analyticsEnabled ? (
+          <button
+            type="button"
+            class="transition hover:text-slate-950 hover:underline"
+            data-analytics-preferences
+          >
+            {consentCopy.footerPreferences}
+          </button>
+        ) : null}
       </div>
 
       <div class="space-y-2">
