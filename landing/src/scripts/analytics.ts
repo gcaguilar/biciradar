@@ -1,0 +1,121 @@
+interface AnalyticsConfigElement extends HTMLElement {
+  dataset: DOMStringMap & {
+    locale?: string;
+    pageKind?: string;
+    cityPageKey?: string;
+  };
+}
+
+const configElement = document.querySelector<AnalyticsConfigElement>('[data-analytics-config]');
+const locale = configElement?.dataset.locale || 'es';
+const pageKind = configElement?.dataset.pageKind || 'home';
+const cityPageKey = configElement?.dataset.cityPageKey || '';
+
+const utmKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+const storageKey = 'biciradar:utm';
+const pageContext = {
+  locale,
+  page_kind: pageKind,
+  city_page_key: cityPageKey || undefined,
+  path: window.location.pathname,
+};
+
+const readStoredUtm = () => {
+  try {
+    return JSON.parse(localStorage.getItem(storageKey) || '{}');
+  } catch {
+    return {};
+  }
+};
+
+const persistUtm = () => {
+  const search = new URLSearchParams(window.location.search);
+  const existing = readStoredUtm();
+  const next = { ...existing };
+
+  for (const key of utmKeys) {
+    const value = search.get(key);
+    if (value) {
+      next[key] = value;
+    }
+  }
+
+  if (Object.keys(next).length > 0) {
+    next.last_path = window.location.pathname;
+    next.updated_at = new Date().toISOString();
+
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+      sessionStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {}
+  }
+
+  return next;
+};
+
+const getUtm = () => {
+  const stored = persistUtm();
+  return stored;
+};
+
+const track = (eventName: string, payload: Record<string, unknown> = {}) => {
+  const umami = (window as typeof window & { umami?: { track: (name: string, data: Record<string, unknown>) => void } }).umami;
+  umami?.track(eventName, {
+    ...pageContext,
+    ...payload,
+  });
+};
+
+(window as typeof window & { BiciRadarAnalytics?: unknown }).BiciRadarAnalytics = {
+  getUtm,
+  track,
+  pageContext,
+};
+
+persistUtm();
+
+document.addEventListener('click', (event) => {
+  const target = event.target instanceof Element ? event.target.closest('[data-track-event]') : null;
+  if (!(target instanceof HTMLElement)) return;
+
+  const payload: Record<string, string> = {};
+  if (target.dataset.trackStore) payload.store = target.dataset.trackStore;
+  if (target.dataset.trackCity) payload.city = target.dataset.trackCity;
+  if (target.dataset.trackSystem) payload.system = target.dataset.trackSystem;
+  if (target.dataset.trackLabel) payload.label = target.dataset.trackLabel;
+  if (target.dataset.trackPlacement) payload.placement = target.dataset.trackPlacement;
+  track(target.dataset.trackEvent || '', payload);
+});
+
+document.addEventListener(
+  'toggle',
+  (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLDetailsElement) || !target.open || !target.matches('[data-faq-item]')) {
+      return;
+    }
+
+    track('faq_open', {
+      question: target.dataset.faqQuestion || '',
+    });
+  },
+  true,
+);
+
+const milestones = [25, 50, 75, 100];
+const fired = new Set<number>();
+const onScroll = () => {
+  const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+  if (scrollable <= 0) return;
+  const percent = Math.round((window.scrollY / scrollable) * 100);
+
+  for (const milestone of milestones) {
+    if (percent >= milestone && !fired.has(milestone)) {
+      fired.add(milestone);
+      track(`scroll_${milestone}`);
+    }
+  }
+};
+
+window.addEventListener('scroll', onScroll, { passive: true });
+onScroll();

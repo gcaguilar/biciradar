@@ -1,11 +1,27 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../assets/fonts/ibm-plex-sans-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("../assets/fonts/space-grotesk-latin.woff2") format("woff2");
+}
+
 @variant dark (&:is(.dark *));
 
 @theme {
   --font-headline: "Space Grotesk", sans-serif;
-  --font-body: "Manrope", sans-serif;
-  --font-label: "Manrope", sans-serif;
+  --font-body: "IBM Plex Sans", sans-serif;
+  --font-label: "IBM Plex Sans", sans-serif;
 
   --color-secondary-container: var(--secondary-container);
   --color-on-surface: var(--on-surface);
@@ -242,6 +258,10 @@ summary:focus-visible {
     aspect-ratio: 1290 / 2796;
   }
 
+  .phone-frame__picture {
+    display: contents;
+  }
+
   .phone-frame__img {
     @apply block h-full w-full object-cover object-top;
   }
@@ -274,12 +294,11 @@ summary:focus-visible {
   }
 
   .showcase-track {
-    @apply -mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-8 pt-2 md:-mx-6 md:px-6 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-8 lg:overflow-visible lg:p-0;
-    -webkit-overflow-scrolling: touch;
+    @apply grid grid-cols-1 gap-8 pt-2 sm:grid-cols-2 lg:grid-cols-4;
   }
 
   .showcase-item {
-    @apply w-[68%] max-w-[260px] shrink-0 snap-center sm:w-[42%] lg:w-auto lg:max-w-none;
+    @apply min-w-0;
   }
 
   .marketing-card-icon {

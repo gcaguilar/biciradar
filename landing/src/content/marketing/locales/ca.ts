@@ -186,6 +186,44 @@ export const ca = {
       moreLabel: 'I més ciutats dins de l’app: tria la teva en obrir-la.',
       otherCitiesLabel: 'Pàgines d’altres ciutats',
     },
+    sources: {
+      kicker: 'Dades obertes',
+      title: 'D’on surten les dades i com es manté BiciRadar',
+      intro:
+        'BiciRadar no inventa la disponibilitat: es basa en les dades obertes que publiquen les xarxes de bici pública i en l’estàndard GBFS (General Bikeshare Feed Specification), mantingut per MobilityData. Cada estació mostra l’hora de l’última actualització perquè sàpigues quan cal contrastar amb l’app oficial.',
+      details: [
+        'Què significa la disponibilitat que veus: cada estació mostra bicis disponibles i ancoratges lliures. Aquesta foto pot canviar entre l’última actualització i la teva arribada, així que convé mirar l’hora de la dada i tornar-ho a comprovar just abans de sortir. Si la teva estació habitual és buida o plena, BiciRadar t’ensenya alternatives properes.',
+        'Com es tria l’estació útil: amb la teva ubicació, l’app ordena les estacions per distància i separa la més propera amb bicis (per agafar) de la més propera amb ancoratges lliures (per deixar). Pots filtrar per només bicis o només ancoratges, ordenar per disponibilitat habitual i guardar Casa, Feina i preferides per obrir-les amb un toc.',
+        'Dades obertes, sense estimacions inventades: quan un operador publica un feed amb menys freqüència o deixa d’exposar un camp, BiciRadar mostra l’última informació disponible amb la seva marca temporal i no omple buits amb xifres inventades. Per a abonaments, pagaments o incidències del teu compte, l’app oficial continua sent el canal adequat.',
+        'Com fer servir BiciRadar en el dia a dia: abans de baixar al carrer, obre l’app o el widget per confirmar la teva estació; si vas amb pressa, mira el rellotge o pregunta per veu. Si viatges a una altra ciutat amb bici pública, tria la xarxa a l’app i guarda una estació de referència.',
+        'Preguntes habituals abans de sortir: hi ha bicis a prop? Queda ancoratge per deixar-la? Quina és l’alternativa si la meva estació és plena? A les preguntes freqüents expliquem com funcionen el compte opcional, els avisos, els widgets i la ubicació. També pots consultar la política editorial i la pàgina sobre BiciRadar per saber qui manté el projecte, quines fonts es fan servir i com es corregeixen els errors.',
+        'Què veuràs a cada estació: el nom i l’adreça de la base, la distància des de la teva posició, les bicicletes disponibles i els ancoratges lliures, l’hora de l’última actualització i accessos per guardar-la com a preferida, Casa o Feina. Des del detall pots obrir la ruta al teu mapa habitual; si prefereixes no compartir la ubicació, pots buscar la teva estació manualment. Els indicadors visuals t’ajuden a distingir d’un cop d’ull si val la pena acostar-t’hi o si convé triar una altra base propera.',
+      ],
+      standards: [
+        {
+          label: 'Especificació GBFS',
+          href: 'https://github.com/MobilityData/gbfs',
+          description:
+            'Estàndard obert de feeds de bici compartida que fan servir molts sistemes i agregadors.',
+        },
+        {
+          label: 'datos.gob.es',
+          href: 'https://datos.gob.es/',
+          description: 'Catàleg oficial de dades obertes del sector públic espanyol.',
+        },
+      ],
+      systemsLabel: 'Sistemes oficials citats en aquesta web',
+      systems: [
+        { label: 'BiciMAD', href: 'https://www.bicimad.com/' },
+        { label: 'Bicing', href: 'https://www.bicing.cat/' },
+        { label: 'Sevici', href: 'https://www.sevici.es/' },
+        { label: 'Valenbisi', href: 'https://www.valenbisi.es/' },
+      ],
+      editorialNote:
+        'BiciRadar és un projecte independent de codi obert mantingut per Guillermo Castella, desenvolupador de programari, i no està afiliat a ajuntaments ni operadors. El codi és a GitHub i la política editorial explica com es comprova i actualitza la informació.',
+      aboutLabel: 'Sobre BiciRadar',
+      editorialLabel: 'Política editorial',
+    },
     midCta: {
       title: 'Abans de sortir, mira la teva estació.',
       description:

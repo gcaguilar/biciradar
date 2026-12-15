@@ -131,6 +131,18 @@ export interface HomeContent {
     moreLabel: string;
     otherCitiesLabel: string;
   };
+  sources: {
+    kicker: string;
+    title: string;
+    intro: string;
+    details: string[];
+    standards: Array<{ label: string; href: string; description: string }>;
+    systemsLabel: string;
+    systems: Array<{ label: string; href: string }>;
+    editorialNote: string;
+    aboutLabel: string;
+    editorialLabel: string;
+  };
   midCta: {
     title: string;
     description: string;

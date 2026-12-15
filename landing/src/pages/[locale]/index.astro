@@ -6,6 +6,8 @@ import { buildAlternateLinks } from '../../lib/seo';
 import { getLanguageSwitchLinks, getLocalizedCityLinks } from '../../lib/marketing-pages';
 import { defaultLocale } from '../../lib/i18n';
 import { absolutePageUrl, resolveSiteUrl } from '../../utils/site';
+import { buildHomeStructuredData } from '../../lib/structured-data';
+import { getHeroImagePreload } from '../../lib/images';
 
 export function getStaticPaths() {
   return locales
@@ -22,43 +24,9 @@ const route = { kind: 'home', locale } as const;
 const site = resolveSiteUrl(Astro.site);
 const alternates = buildAlternateLinks(route, site, import.meta.env.BASE_URL);
 const cityLinks = getLocalizedCityLinks(locale);
-
-const structuredData = [
-  {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    name: content.metadata.siteName,
-    url: absolutePageUrl(`/${locale}/`, site, import.meta.env.BASE_URL),
-    inLanguage: locale,
-    description: content.home.seo.description,
-  },
-  {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: content.home.faq.items.map((item) => ({
-      '@type': 'Question',
-      name: item.question,
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: item.answer,
-      },
-    })),
-  },
-  {
-    '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: 'BiciRadar',
-    applicationCategory: 'TravelApplication',
-    operatingSystem: 'iOS, Android, watchOS, Wear OS',
-    description: content.home.seo.description,
-    url: absolutePageUrl(`/${locale}/`, site, import.meta.env.BASE_URL),
-    downloadUrl: [
-      'https://apps.apple.com/es/app/biciradar/id6760931316',
-      'https://play.google.com/store/apps/details?id=com.gcaguilar.biciradar',
-    ],
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
-  },
-];
+const canonicalUrl = absolutePageUrl(`/${locale}/`, site, import.meta.env.BASE_URL);
+const structuredData = buildHomeStructuredData(content, site, import.meta.env.BASE_URL, canonicalUrl);
+const heroPreload = await getHeroImagePreload();
 ---
 
 <Layout
@@ -68,6 +36,7 @@ const structuredData = [
   canonicalPath={`/${locale}/`}
   alternates={alternates}
   skipLinkLabel={content.common.skipToContent}
+  preloadImage={heroPreload}
   structuredData={structuredData}
 >
   <HomePage
@@ -75,5 +44,6 @@ const structuredData = [
     languageLinks={getLanguageSwitchLinks(route)}
     homeHref={`/${locale}/`}
     cityLinks={cityLinks}
+    canonicalUrl={canonicalUrl}
   />
 </Layout>

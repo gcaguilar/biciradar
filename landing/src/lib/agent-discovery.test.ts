@@ -22,8 +22,12 @@ describe('isHomepagePath', () => {
 
 describe('getAgentDiscoveryLinkValues', () => {
   it('prefixes discovery targets with the configured base path', () => {
-    expect(getAgentDiscoveryLinkValues('/biciradar')).toContain(
+    const values = getAgentDiscoveryLinkValues('/biciradar');
+    expect(values).toContain(
       '</biciradar/.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"',
+    );
+    expect(values).toContain(
+      '</biciradar/.well-known/agent-card.json>; rel="service-meta"; type="application/json"',
     );
   });
 });

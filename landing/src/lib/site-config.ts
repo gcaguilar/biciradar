@@ -60,9 +60,11 @@ export { cityToSystem };
 
 export const siteConfig = {
   siteName: 'BiciRadar',
+  siteUrl: 'https://biciradar.es',
   supportEmail: 'soporte@biciradar.es',
   contactEmail: 'hola@biciradar.es',
   appStoreUrl: appStoreUrlByLocale.es,
   playStoreUrl: playStoreUrlForLocale('es'),
   githubUrl: 'https://github.com/gcaguilar/biciradar',
+  contentLastModified: '2026-12-15',
 } as const;

@@ -1,0 +1,114 @@
+---
+import InfoPage from '../components/marketing/InfoPage.astro';
+import { absolutePageUrl, resolveSiteUrl } from '../utils/site';
+import { siteConfig } from '../lib/site-config';
+import { buildOrganizationSchema, getStructuredDataIds } from '../lib/structured-data';
+
+const title = 'Contacto y soporte | BiciRadar';
+const description =
+  'Contacta con el equipo de BiciRadar para dudas generales, soporte técnico, prensa o propuestas de mejora.';
+const canonicalPath = '/contacto/';
+const site = resolveSiteUrl(Astro.site);
+const pageUrl = absolutePageUrl(canonicalPath, site, import.meta.env.BASE_URL);
+const ids = getStructuredDataIds(site, import.meta.env.BASE_URL);
+
+const structuredData = [
+  buildOrganizationSchema(site, import.meta.env.BASE_URL),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ContactPage',
+    '@id': `${pageUrl}#webpage`,
+    url: pageUrl,
+    name: title,
+    description,
+    inLanguage: 'es',
+    dateModified: siteConfig.contentLastModified,
+    isPartOf: { '@id': ids.website },
+    publisher: { '@id': ids.organization },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    '@id': `${pageUrl}#breadcrumb`,
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'BiciRadar', item: absolutePageUrl('/', site, import.meta.env.BASE_URL) },
+      { '@type': 'ListItem', position: 2, name: 'Contacto', item: pageUrl },
+    ],
+  },
+];
+---
+
+<InfoPage
+  title={title}
+  description={description}
+  canonicalPath={canonicalPath}
+  heading="Contacto y soporte"
+  kicker="Hablemos"
+  structuredData={structuredData}
+>
+  <section aria-labelledby="contacto-general">
+    <h2 id="contacto-general" class="text-2xl font-bold tracking-tight text-slate-950">Contacto general</h2>
+    <p class="mt-3">
+      Para dudas sobre BiciRadar, prensa, colaboraciones o propuestas de mejora, puedes escribir a
+      nuestra dirección principal. Respondemos lo antes posible en días laborables.
+    </p>
+    <p class="mt-4">
+      <button
+        type="button"
+        class="marketing-primary-button cursor-pointer"
+        data-email-user="hola"
+        data-email-domain="biciradar.es"
+        data-email-subject="BiciRadar app"
+      >
+        hola [arroba] biciradar.es
+      </button>
+    </p>
+  </section>
+
+  <section id="soporte" aria-labelledby="soporte-title" class="scroll-mt-24">
+    <h2 id="soporte-title" class="text-2xl font-bold tracking-tight text-slate-950">Soporte técnico</h2>
+    <p class="mt-3">
+      Si tienes un problema con la instalación, una estación que no aparece o un aviso que no llega,
+      escribe a soporte indicando tu ciudad, la versión de la app y tu sistema operativo. También
+      puedes abrir una incidencia en
+      <a
+        class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700"
+        href={`${siteConfig.githubUrl}/issues`}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        GitHub
+      </a>.
+    </p>
+    <p class="mt-4">
+      <button
+        type="button"
+        class="marketing-secondary-button cursor-pointer"
+        data-email-user="soporte"
+        data-email-domain="biciradar.es"
+        data-email-subject="Soporte BiciRadar"
+      >
+        soporte [arroba] biciradar.es
+      </button>
+    </p>
+  </section>
+
+  <section aria-labelledby="privacidad-contacto">
+    <h2 id="privacidad-contacto" class="text-2xl font-bold tracking-tight text-slate-950">Privacidad</h2>
+    <p class="mt-3">
+      Para consultar cómo se tratan los datos personales, revisa la
+      <a
+        class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700"
+        href="https://gcaguilar.github.io/biciradar-privacy-policy/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        política de privacidad
+      </a>.
+    </p>
+  </section>
+</InfoPage>
+
+<script>
+  import '../scripts/email-links';
+</script>

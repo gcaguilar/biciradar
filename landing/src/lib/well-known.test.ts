@@ -21,6 +21,7 @@ describe('getApiCatalog', () => {
     expect(entry.describedby[0]?.href).toBe('https://biciradar.es/llms.txt');
     expect(entry['service-meta'].map((item) => item.href)).toEqual([
       'https://biciradar.es/.well-known/agent-skills/index.json',
+      'https://biciradar.es/.well-known/agent-card.json',
     ]);
   });
 

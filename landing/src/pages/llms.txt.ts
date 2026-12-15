@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { absolutePageUrl, resolveSiteUrl } from '../utils/site';
+import { absolutePageUrl, absoluteUrl, resolveSiteUrl } from '../utils/site';
 
 export const prerender = true;
 
@@ -13,6 +13,12 @@ export const GET: APIRoute = ({ site }) => {
   );
   const madridUrl = absolutePageUrl('/madrid-bicimad', siteUrl, import.meta.env.BASE_URL);
   const barcelonaUrl = absolutePageUrl('/barcelona-bicing', siteUrl, import.meta.env.BASE_URL);
+  const aboutUrl = absolutePageUrl('/sobre-biciradar', siteUrl, import.meta.env.BASE_URL);
+  const editorialUrl = absolutePageUrl('/politica-editorial', siteUrl, import.meta.env.BASE_URL);
+  const contactUrl = absolutePageUrl('/contacto', siteUrl, import.meta.env.BASE_URL);
+  const agentsUrl = absoluteUrl('/AGENTS.md', siteUrl, import.meta.env.BASE_URL);
+  const agentCardUrl = absoluteUrl('/.well-known/agent-card.json', siteUrl, import.meta.env.BASE_URL);
+  const sitemapUrl = absoluteUrl('/sitemap.xml', siteUrl, import.meta.env.BASE_URL);
 
   const body = `# BiciRadar
 
@@ -26,12 +32,21 @@ export const GET: APIRoute = ({ site }) => {
 - Madrid: ${madridUrl}
 - Barcelona: ${barcelonaUrl}
 - Product reference: ${complementUrl}
+- About: ${aboutUrl}
+- Editorial policy: ${editorialUrl}
+- Contact: ${contactUrl}
+
+## Agent resources
+- AGENTS.md: ${agentsUrl}
+- Agent card: ${agentCardUrl}
+- Sitemap: ${sitemapUrl}
 
 ## Product scope
 - Real-time availability for bikes and free docks in public bike-share stations.
 - Favorites, alerts, widgets, watch surfaces, and quick access for daily commuting.
 - Public-facing product overview and FAQ content for end users.
-- Email link flow with localized landing pages and city-specific SEO pages.
+- Localized landing pages and city-specific pages for Spanish and other languages.
+- Direct contact and support links on the contact page.
 
 ## Platforms
 - iPhone and iOS

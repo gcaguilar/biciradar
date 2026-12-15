@@ -147,6 +147,10 @@ export function getApiCatalog(site?: URL | string, basePath = '/') {
       href: absoluteUrl('/.well-known/agent-skills/index.json', siteUrl, basePath),
       type: 'application/json',
     },
+    {
+      href: absoluteUrl('/.well-known/agent-card.json', siteUrl, basePath),
+      type: 'application/json',
+    },
   ];
 
   if (hasOAuthDiscoveryConfig()) {

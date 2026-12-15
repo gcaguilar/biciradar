@@ -23,9 +23,10 @@ interface Props {
   languageLinks: LanguageLink[];
   homeHref: string;
   betaHref: string;
+  canonicalUrl: string;
 }
 
-const { content, cityKey, languageLinks, homeHref, betaHref } = Astro.props;
+const { content, cityKey, languageLinks, homeHref, betaHref, canonicalUrl } = Astro.props;
 const city = content.cityPages[cityKey];
 const cityMessaging = getCityPageMessaging(content.locale, cityKey, city);
 const appStoreHref = appStoreUrlForLocale(content.locale);
@@ -208,6 +209,9 @@ const playStoreHref = playStoreUrlForLocale(content.locale);
     languageLabel={content.home.header.languageLabel}
     languageLinks={languageLinks}
     githubLine={content.home.footer.githubLine}
+    locale={content.locale}
+    shareUrl={canonicalUrl}
+    shareTitle={cityMessaging.title}
   />
 </main>
 

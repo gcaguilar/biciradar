@@ -211,6 +211,44 @@ export const en = {
       moreLabel: 'And more cities inside the app: pick yours when you open it.',
       otherCitiesLabel: 'Pages for other cities',
     },
+    sources: {
+      kicker: 'Open data',
+      title: 'Where the data comes from and how BiciRadar is maintained',
+      intro:
+        'BiciRadar does not invent availability: it relies on the open data published by public bike-share networks and on the GBFS (General Bikeshare Feed Specification) standard maintained by MobilityData. Every station shows when it was last updated so you know when to double-check with the official app.',
+      details: [
+        'What the availability you see means: each station shows available bikes and free docks. That snapshot can change between the last update and your arrival, so check the timestamp and look again right before leaving. If your usual station is empty or full, BiciRadar shows nearby alternatives.',
+        'How the useful station is chosen: with your location, the app sorts stations by distance and separates the nearest one with bikes (to pick up) from the nearest one with free docks (to return). You can filter by bikes or docks only, sort by usual availability and save Home, Work and favorites for one-tap access.',
+        'Open data, no invented estimates: when an operator publishes a feed less often or stops exposing a field, BiciRadar shows the latest available information with its timestamp and does not fill gaps with made-up numbers. For passes, payments or account issues, the official app remains the right channel.',
+        'How to use BiciRadar day to day: before heading out, open the app or widget to confirm your station; when in a hurry, check your watch or ask by voice. If you visit another city with public bikes, pick the network in the app and save a reference station.',
+        'Common questions before leaving: are there bikes nearby? Is there a free dock to return? What is the alternative if my station is full? The FAQ explains how the optional account, alerts, widgets and location work. You can also read the editorial policy and the about page to learn who maintains the project, which sources are used and how errors are corrected.',
+        'What you will see for each station: its name and address, distance from your position, available bikes and free docks, the last update time and shortcuts to save it as a favorite, Home or Work. From the station detail you can open directions in your usual map app; if you prefer not to share your location, you can search for your station manually. Visual indicators help you decide at a glance whether it is worth walking there or choosing another nearby station.',
+      ],
+      standards: [
+        {
+          label: 'GBFS specification',
+          href: 'https://github.com/MobilityData/gbfs',
+          description:
+            'Open feed standard for shared bikes used by many systems and aggregators.',
+        },
+        {
+          label: 'datos.gob.es',
+          href: 'https://datos.gob.es/',
+          description: 'Official open-data catalogue of the Spanish public sector.',
+        },
+      ],
+      systemsLabel: 'Official systems cited on this site',
+      systems: [
+        { label: 'BiciMAD', href: 'https://www.bicimad.com/' },
+        { label: 'Bicing', href: 'https://www.bicing.cat/' },
+        { label: 'Sevici', href: 'https://www.sevici.es/' },
+        { label: 'Valenbisi', href: 'https://www.valenbisi.es/' },
+      ],
+      editorialNote:
+        'BiciRadar is an independent open-source project maintained by Guillermo Castella, a software developer, and is not affiliated with city councils or operators. The source code is on GitHub and the editorial policy explains how information is checked and updated.',
+      aboutLabel: 'About BiciRadar',
+      editorialLabel: 'Editorial policy',
+    },
     midCta: {
       title: 'Check your station before you go.',
       description:

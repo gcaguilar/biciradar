@@ -50,13 +50,24 @@ files under `/tmp`; no other path needs to be writable.
 - Base images are pinned by digest. The Docker Dependabot ecosystem in
   `.github/dependabot.yml` updates them.
 - Runtime: UID/GID `101`, no new runtime packages (only `apk upgrade zlib`),
-  nginx version disclosure disabled, CSP and hardening headers enabled, only
-  `GET`/`HEAD` allowed, dotfiles denied, request bodies limited, autoindex
+  nginx version disclosure disabled, strict CSP and hardening headers enabled,
+  only `GET`/`HEAD` allowed, dotfiles denied, request bodies limited, autoindex
   disabled.
 - Build: unprivileged `node` user and `npm ci --ignore-scripts`.
-- The CSP allows inline scripts because Astro emits an inline analytics loader,
-  WebMCP bootstrap, and JSON-LD blocks. Tightening it further requires a
-  nonce/hash pipeline.
+- Client JavaScript is emitted as external `/_astro/*.js` chunks (Vite
+  `assetsInlineLimit: 0`) so `script-src` does not need `'unsafe-inline'`.
+  JSON-LD stays as an inline data block. Fonts are self-hosted from
+  `src/assets/fonts`, so no Google Fonts or un-hashed third-party stylesheet is
+  loaded. Trusted Types is enabled and the only policy (`biciradar-analytics`)
+  is used by the Umami loader to create its script URL.
+- Behind Cloudflare or another TLS proxy, plain-HTTP requests (detected through
+  `X-Forwarded-Proto` or Cloudflare's `CF-Visitor` header) are redirected to
+  HTTPS. HSTS includes `includeSubDomains` and `preload`.
+- `/index.md` is generated at build time and served when the homepage is
+  requested with `Accept: text/markdown`; `public/AGENTS.md` and
+  `/.well-known/agent-card.json` provide agent discovery metadata.
+- Contact and support emails are upgraded client-side by an external script so
+  Cloudflare's email obfuscation does not rewrite them into `/cdn-cgi/` links.
 - `.dockerignore` keeps VCS data, environment files, build output, tests,
   `node_modules`, design sources, and email previews out of the build context.
 

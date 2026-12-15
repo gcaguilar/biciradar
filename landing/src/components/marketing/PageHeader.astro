@@ -83,6 +83,7 @@ const primaryCtaIsExternal = Boolean(primaryCtaHref?.startsWith('http'));
         data-track-placement="header"
       >
         <Icon name="github" class="size-6" />
+        <span class="sr-only">{githubAriaLabel}</span>
       </a>
       {primaryCtaLabel && (
         <a

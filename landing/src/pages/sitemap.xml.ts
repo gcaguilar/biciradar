@@ -3,6 +3,7 @@ import { orderedCityKeys } from '../content/marketing';
 import { absolutePageUrl, resolveSiteUrl } from '../utils/site';
 import { locales } from '../lib/i18n';
 import { getCityPath, getHomePath } from '../lib/routes';
+import { siteConfig } from '../lib/site-config';
 
 export const prerender = true;
 
@@ -26,6 +27,21 @@ const routes = [
     changefreq: 'monthly',
     priority: '0.5',
   },
+  {
+    path: '/sobre-biciradar',
+    changefreq: 'monthly',
+    priority: '0.4',
+  },
+  {
+    path: '/politica-editorial',
+    changefreq: 'yearly',
+    priority: '0.3',
+  },
+  {
+    path: '/contacto',
+    changefreq: 'yearly',
+    priority: '0.3',
+  },
 ];
 
 export const GET: APIRoute = ({ site }) => {
@@ -34,6 +50,7 @@ export const GET: APIRoute = ({ site }) => {
     .map(
       (route) => `  <url>
     <loc>${absolutePageUrl(route.path, siteUrl, import.meta.env.BASE_URL)}</loc>
+    <lastmod>${siteConfig.contentLastModified}</lastmod>
     <changefreq>${route.changefreq}</changefreq>
     <priority>${route.priority}</priority>
   </url>`,

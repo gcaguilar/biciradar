@@ -47,7 +47,7 @@ export const es = {
     seo: {
       title: 'BiciRadar | Bicis y huecos de tu estación antes de salir',
       description:
-        'Mira si hay bicis o huecos libres en tu estación de bici pública antes de salir. Favoritas, widgets, reloj y avisos. Gratis en iPhone y Android.',
+        'Mira bicis y huecos en tu estación de bici pública antes de salir. Favoritas, widgets, reloj y avisos. Gratis en iPhone y Android.',
     },
     header: {
       sections: [
@@ -210,6 +210,45 @@ export const es = {
       ],
       moreLabel: 'Y más ciudades dentro de la app: elige la tuya al abrirla.',
       otherCitiesLabel: 'Páginas de otras ciudades',
+    },
+    sources: {
+      kicker: 'Datos abiertos',
+      title: 'De dónde salen los datos y cómo se mantiene BiciRadar',
+      intro:
+        'BiciRadar no inventa la disponibilidad: se apoya en los datos abiertos que publican las redes de bici pública y en el estándar GBFS (General Bikeshare Feed Specification), mantenido por MobilityData. Cada estación muestra la hora de su última actualización para que sepas cuándo conviene contrastar con la app oficial.',
+      details: [
+        'Qué significa la disponibilidad que ves: cada estación muestra bicis disponibles y anclajes libres. Esa foto puede cambiar entre la última actualización y tu llegada, así que conviene mirar la hora del dato y volver a comprobarlo justo antes de salir. Si tu estación habitual está vacía o llena, BiciRadar te enseña alternativas cercanas.',
+        'Cómo se elige la estación útil: con tu ubicación, la app ordena las estaciones por distancia y separa la más cercana con bicis (para coger) de la más cercana con huecos (para devolver). Puedes filtrar por solo bicis o solo huecos, ordenar por disponibilidad habitual y guardar Casa, Trabajo y favoritas para abrirlas con un toque.',
+        'Datos abiertos, sin estimaciones inventadas: cuando un operador publica un feed con menos frecuencia o deja de exponer un campo, BiciRadar muestra la última información disponible con su marca temporal y no rellena huecos con cifras inventadas. Para abonos, pagos o incidencias de tu cuenta, la app oficial del sistema sigue siendo el canal adecuado.',
+        'Cómo usar BiciRadar en el día a día: antes de bajar a la calle, abre la app o el widget para confirmar tu estación; si vas con prisa, consulta el reloj o pregunta por voz. Si viajas a otra ciudad con bici pública, elige la red en la app y guarda una estación de referencia.',
+        'Preguntas habituales antes de salir: ¿hay bicis cerca? ¿queda hueco para devolver? ¿cuál es la alternativa si mi estación está llena? En las preguntas frecuentes explicamos cómo funcionan la cuenta opcional, los avisos, los widgets y la ubicación. También puedes consultar la política editorial y la página sobre BiciRadar para saber quién mantiene el proyecto, qué fuentes se usan y cómo se corrigen los errores.',
+        'Qué verás en cada estación: el nombre y la dirección de la base, la distancia desde tu posición, las bicicletas disponibles y los anclajes libres, la hora de la última actualización y accesos para guardarla como favorita, Casa o Trabajo. Desde el detalle puedes abrir la ruta en tu mapa habitual; si prefieres no compartir ubicación, puedes buscar tu estación manualmente. Los indicadores visuales te ayudan a distinguir de un vistazo si merece la pena acercarte o si conviene elegir otra base cercana.',
+      ],
+      standards: [
+        {
+          label: 'Especificación GBFS',
+          href: 'https://github.com/MobilityData/gbfs',
+          description:
+            'Estándar abierto de feeds de bici compartida que usan muchos sistemas y agregadores.',
+        },
+        {
+          label: 'datos.gob.es',
+          href: 'https://datos.gob.es/',
+          description:
+            'Catálogo oficial de datos abiertos del sector público español.',
+        },
+      ],
+      systemsLabel: 'Sistemas oficiales citados en esta web',
+      systems: [
+        { label: 'BiciMAD', href: 'https://www.bicimad.com/' },
+        { label: 'Bicing', href: 'https://www.bicing.cat/' },
+        { label: 'Sevici', href: 'https://www.sevici.es/' },
+        { label: 'Valenbisi', href: 'https://www.valenbisi.es/' },
+      ],
+      editorialNote:
+        'BiciRadar es un proyecto independiente de código abierto mantenido por Guillermo Castella, desarrollador de software, y no está afiliado a ayuntamientos ni operadores. El código está disponible en GitHub y la política editorial explica cómo se comprueba y actualiza la información.',
+      aboutLabel: 'Sobre BiciRadar',
+      editorialLabel: 'Política editorial',
     },
     midCta: {
       title: 'Antes de salir, mira tu estación.',

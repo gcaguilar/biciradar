@@ -1,5 +1,7 @@
 ---
 import '../styles/global.css';
+import ibmPlexSansUrl from '../assets/fonts/ibm-plex-sans-latin.woff2';
+import spaceGroteskUrl from '../assets/fonts/space-grotesk-latin.woff2';
 import { absolutePageUrl, absoluteUrl, resolveSiteUrl, DEFAULT_SITE_URL } from '../utils/site';
 import type { AlternateLink } from '../lib/seo';
 import { localeToOgLocale } from '../lib/i18n';
@@ -8,25 +10,40 @@ interface Props {
   title: string;
   description?: string;
   image?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  imageAlt?: string;
   lang?: keyof typeof localeToOgLocale;
   canonicalPath?: string;
   alternates?: AlternateLink[];
+  markdownPath?: string;
   skipLinkLabel?: string;
   robots?: string;
   redirectTo?: string;
+  preloadImage?: {
+    href: string;
+    srcset?: string;
+    sizes?: string;
+    type?: string;
+  };
   structuredData?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
 const {
   title,
-  description = 'Consulta en tiempo real la disponibilidad de bicis y huecos con BiciRadar.',
-  image = '/og-image.svg',
+  description = 'Mira bicis y huecos libres en tu estación de bici pública antes de salir. Gratis en iPhone y Android.',
+  image = '/og-image.png',
+  imageWidth = 1200,
+  imageHeight = 630,
+  imageAlt = 'BiciRadar: tu ciudad en tu radar',
   lang = 'es',
   canonicalPath,
   alternates = [],
+  markdownPath,
   skipLinkLabel = 'Skip to content',
   robots = 'index,follow',
   redirectTo,
+  preloadImage,
   structuredData = [],
 } = Astro.props;
 
@@ -34,6 +51,10 @@ const site = resolveSiteUrl(Astro.site);
 const canonical = absolutePageUrl(canonicalPath || Astro.url.pathname, site, import.meta.env.BASE_URL);
 const ogImage = absoluteUrl(image, site, import.meta.env.BASE_URL);
 const faviconPath = absoluteUrl('/favicon.svg', site, import.meta.env.BASE_URL);
+const llmsUrl = absoluteUrl('/llms.txt', site, import.meta.env.BASE_URL);
+const markdownUrl = markdownPath
+  ? absoluteUrl(markdownPath, site, import.meta.env.BASE_URL)
+  : undefined;
 const structuredDataEntries = (Array.isArray(structuredData) ? structuredData : [structuredData]).filter(Boolean);
 const ogLocale = localeToOgLocale[lang] || localeToOgLocale.es;
 const alternateOgLocales = alternates
@@ -41,91 +62,57 @@ const alternateOgLocales = alternates
   .filter((hreflang) => hreflang !== lang && hreflang !== 'x-default')
   .map((hreflang) => localeToOgLocale[hreflang as keyof typeof localeToOgLocale])
   .filter(Boolean);
-const fontStylesheetHref =
-  'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap';
 ---
 
 <!doctype html>
-<html lang={lang}>
+<html lang={lang} data-redirect={redirectTo}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f8fafc" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="author" content="BiciRadar" />
+    <meta name="author" content="Guillermo Castella · BiciRadar" />
     <meta name="robots" content={robots} />
     <link rel="canonical" href={canonical} />
-    {redirectTo ? (
-      <>
-        <meta http-equiv="refresh" content={`0;url=${redirectTo}`} />
-        <script is:inline define:vars={{ redirectTo }}>window.location.replace(redirectTo);</script>
-      </>
-    ) : null}
+    {redirectTo ? <meta http-equiv="refresh" content={`0;url=${redirectTo}`} /> : null}
     {alternates.map((alternate) => (
       <link rel="alternate" hreflang={alternate.hreflang} href={alternate.href} />
     ))}
+    <link rel="alternate" type="text/plain" href={llmsUrl} title="llms.txt" />
+    {markdownUrl ? <link rel="alternate" type="text/markdown" href={markdownUrl} title="Markdown" /> : null}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="BiciRadar" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content={String(imageWidth)} />
+    <meta property="og:image:height" content={String(imageHeight)} />
+    <meta property="og:image:alt" content={imageAlt} />
     <meta property="og:locale" content={ogLocale} />
     {alternateOgLocales.map((locale) => <meta property="og:locale:alternate" content={locale} />)}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={imageAlt} />
     <meta name="twitter:url" content={canonical} />
     <link rel="icon" type="image/svg+xml" href={faviconPath} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preload" href={fontStylesheetHref} as="style" />
-    <link rel="stylesheet" href={fontStylesheetHref} media="print" onload={"this.media='all'"} />
-    <noscript><link rel="stylesheet" href={fontStylesheetHref} /></noscript>
-    <script is:inline>
-      (() => {
-        const ua = navigator.userAgent || '';
-        const isIpadOs = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
-        const os = /android/i.test(ua) ? 'android' : /iPhone|iPad|iPod/.test(ua) || isIpadOs ? 'ios' : 'other';
-        document.documentElement.dataset.os = os;
-
-        // Point "smart" CTAs straight at the visitor's store once the DOM is ready.
-        document.addEventListener('DOMContentLoaded', () => {
-          if (os === 'other') return;
-          document.querySelectorAll('[data-smart-store-cta]').forEach((link) => {
-            const href = os === 'ios' ? link.dataset.iosHref : link.dataset.androidHref;
-            if (!href) return;
-            link.setAttribute('href', href);
-            link.setAttribute('target', '_blank');
-            link.setAttribute('rel', 'noopener noreferrer');
-            link.dataset.trackStore = os === 'ios' ? 'app_store' : 'play_store';
-          });
-        });
-      })();
-    </script>
-    <script is:inline>
-      (() => {
-        const loadAnalytics = () => {
-          if (document.querySelector('script[data-website-id="f6f1d487-ffc6-43d8-a627-fb6c43c601e4"]')) {
-            return;
-          }
-
-          const script = document.createElement('script');
-          script.src = 'https://cloud.umami.is/script.js';
-          script.defer = true;
-          script.setAttribute('data-website-id', 'f6f1d487-ffc6-43d8-a627-fb6c43c601e4');
-          document.head.append(script);
-        };
-
-        if ('requestIdleCallback' in window) {
-          window.requestIdleCallback(loadAnalytics, { timeout: 2500 });
-        } else {
-          window.addEventListener('load', () => window.setTimeout(loadAnalytics, 1), { once: true });
-        }
-      })();
-    </script>
+    <link rel="preload" href={ibmPlexSansUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={spaceGroteskUrl} as="font" type="font/woff2" crossorigin />
+    {preloadImage ? (
+      <link
+        rel="preload"
+        as="image"
+        href={preloadImage.href}
+        imagesrcset={preloadImage.srcset}
+        imagesizes={preloadImage.sizes}
+        type={preloadImage.type}
+        fetchpriority="high"
+      />
+    ) : null}
     {structuredDataEntries.map((entry) => (
       <script is:inline type="application/ld+json" set:html={JSON.stringify(entry)} />
     ))}
@@ -135,5 +122,10 @@ const fontStylesheetHref =
       {skipLinkLabel}
     </a>
     <slot />
+    <script>
+      import '../scripts/smart-store-cta';
+      import '../scripts/analytics-loader';
+      import '../scripts/legacy-redirect';
+    </script>
   </body>
 </html>

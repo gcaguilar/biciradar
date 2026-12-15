@@ -185,6 +185,44 @@ export const eu = {
       moreLabel: 'Eta hiri gehiago aplikazioaren barruan: aukeratu zurea irekitzean.',
       otherCitiesLabel: 'Beste hirien orriak',
     },
+    sources: {
+      kicker: 'Datu irekiak',
+      title: 'Nondik datoz datuak eta nola mantentzen da BiciRadar',
+      intro:
+        'BiciRadar-ek ez du erabilgarritasuna asmatzen: bizikleta publikoen sareek argitaratzen dituzten datu irekietan eta MobilityData-k mantentzen duen GBFS (General Bikeshare Feed Specification) estandarrean oinarritzen da. Geltoki bakoitzak azken eguneraketa ordua erakusten du, app ofizialarekin noiz alderatu jakiteko.',
+      details: [
+        'Ikusten duzun erabilgarritasunak zer esan nahi duen: geltoki bakoitzak bizikleta erabilgarriak eta ainguraleku libreak erakusten ditu. Argazki hori azken eguneraketatik zure iristera aldatu daiteke, beraz, begiratu dataren ordua eta berrikusi berriro irten aurretik. Zure ohiko geltokia hutsik edo beteta badago, BiciRadar-ek inguruko alternatibak erakusten dizkizu.',
+        'Geltoki erabilgarria nola aukeratzen den: zure kokapenarekin, aplikazioak distantziaren arabera ordenatzen ditu geltokiak eta banatzen ditu bizikletak dituen hurbilena (hartzeko) eta leku libreak dituen hurbilena (uzteko). Bizikletak edo lekuak bakarrik iragazi ditzakezu, ohiko erabilgarritasunaren arabera ordenatu eta Etxea, Lana eta gogokoak gorde ukitu batean irekitzeko.',
+        'Datu irekiak, estimazio asmaturik gabe: operadore batek feeda maiztasun txikiagoz argitaratzen duenean edo eremua erakusteari uzten dionean, BiciRadar-ek azken informazio erabilgarria erakusten du bere denbora-markarekin, eta ez ditu hutsuneak asmatutako zifrekin betetzen. Abonuetarako, ordainketetarako edo kontuko gorabeheretarako, sistema ofizialaren aplikazioa da bide egokia.',
+        'BiciRadar egunerokoan nola erabili: kalera jaitsi aurretik, ireki aplikazioa edo widgeta zure geltokia baieztatzeko; presaka bazoaz, begiratu erlojua edo galdetu ahots bidez. Bizikleta publikoak dituen beste hiri batera bazoaz, aukeratu sarea aplikazioan eta gorde erreferentziazko geltoki bat.',
+        'Irten aurretik ohiko galderak: bizikletarik badago inguruan? Lekurik libre geratzen da uzteko? Zein da nire geltokia beteta badagoen alternatiba? Ohiko galderetan azaltzen dugu nola funtzionatzen duten kontu aukerakoak, abisuek, widgetek eta kokapenak. Politika editoriala eta BiciRadarri buruzko orria ere kontsulta ditzakezu, proiektua nor mantentzen duen, zein iturri erabiltzen diren eta nola zuzentzen diren akatsak jakiteko.',
+        'Geltoki bakoitzean zer ikusiko duzun: basearen izena eta helbidea, zure posizioarekiko distantzia, bizikleta erabilgarriak eta ainguraleku libreak, azken eguneraketaren ordua eta gogoko, Etxea edo Lana gisa gordetzeko sarbideak. Xehetasunetik bidea ireki dezakezu zure ohiko mapan; kokapena partekatu nahi ez baduzu, zure geltokia eskuz bila dezakezu. Adierazle bisualek begirada batean bereizten laguntzen dute merezi duen hurbiltzea edo beste geltoki hurbil bat aukeratzea komeni den.',
+      ],
+      standards: [
+        {
+          label: 'GBFS zehaztapena',
+          href: 'https://github.com/MobilityData/gbfs',
+          description:
+            'Bizikleta partekatuen feeden estandar irekia, sistema eta agregatzaile askok erabiltzen dutena.',
+        },
+        {
+          label: 'datos.gob.es',
+          href: 'https://datos.gob.es/',
+          description: 'Espainiako sektore publikoaren datu irekien katalogo ofiziala.',
+        },
+      ],
+      systemsLabel: 'Webgune honetan aipatutako sistema ofizialak',
+      systems: [
+        { label: 'BiciMAD', href: 'https://www.bicimad.com/' },
+        { label: 'Bicing', href: 'https://www.bicing.cat/' },
+        { label: 'Sevici', href: 'https://www.sevici.es/' },
+        { label: 'Valenbisi', href: 'https://www.valenbisi.es/' },
+      ],
+      editorialNote:
+        'BiciRadar kode irekiko proiektu independentea da, Guillermo Castella software garatzaileak mantentzen duena, eta ez dago udalekin edo operadoreekin lotuta. Kodea GitHub-en dago eta politika editorialak azaltzen du informazioa nola egiaztatzen eta eguneratzen den.',
+      aboutLabel: 'BiciRadarri buruz',
+      editorialLabel: 'Politika editoriala',
+    },
     midCta: {
       title: 'Irten aurretik, begiratu zure geltokia.',
       description:

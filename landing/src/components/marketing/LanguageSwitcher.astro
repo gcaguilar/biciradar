@@ -37,7 +37,7 @@ const current = links.find((link) => link.current) ?? links[0];
     </ul>
   </details>
 ) : (
-  <div class="flex items-center gap-2" aria-label={label}>
+  <div class="flex items-center gap-2" role="group" aria-label={label}>
     {links.map((link) => (
       <a
         class:list={[

@@ -185,6 +185,44 @@ export const gl = {
       moreLabel: 'E máis cidades dentro da app: escolle a túa ao abrila.',
       otherCitiesLabel: 'Páxinas doutras cidades',
     },
+    sources: {
+      kicker: 'Datos abertos',
+      title: 'De onde veñen os datos e como se mantén BiciRadar',
+      intro:
+        'BiciRadar non inventa a dispoñibilidade: apoiause nos datos abertos que publican as redes de bici pública e no estándar GBFS (General Bikeshare Feed Specification), mantido por MobilityData. Cada estación mostra a hora da última actualización para que saibas cando convén contrastar coa app oficial.',
+      details: [
+        'Que significa a dispoñibilidade que ves: cada estación mostra bicis dispoñibles e ancoraxes libres. Esa foto pode cambiar entre a última actualización e a túa chegada, así que convén mirar a hora do dato e volver comprobalo xusto antes de saír. Se a túa estación habitual está baleira ou chea, BiciRadar ensínache alternativas próximas.',
+        'Como se escolle a estación útil: coa túa localización, a app ordena as estacións por distancia e separa a máis próxima con bicis (para coller) da máis próxima con ocos libres (para deixar). Podes filtrar por só bicis ou só ocos, ordenar pola dispoñibilidade habitual e gardar Casa, Traballo e favoritas para abrilas cun toque.',
+        'Datos abertos, sen estimacións inventadas: cando un operador publica un feed con menos frecuencia ou deixa de expor un campo, BiciRadar mostra a última información dispoñible coa súa marca temporal e non enche ocos con cifras inventadas. Para abonos, pagamentos ou incidencias da túa conta, a app oficial segue sendo o canal axeitado.',
+        'Como usar BiciRadar no día a día: antes de baixar á rúa, abre a app ou o widget para confirmar a túa estación; se vas con présa, consulta o reloxo ou pregunta por voz. Se viaxas a outra cidade con bici pública, escolle a rede na app e garda unha estación de referencia.',
+        'Preguntas habituais antes de saír: hai bicis preto? Queda oco para devolvela? Cal é a alternativa se a miña estación está chea? Nas preguntas frecuentes explicamos como funcionan a conta opcional, os avisos, os widgets e a localización. Tamén podes consultar a política editorial e a páxina sobre BiciRadar para saber quen mantén o proxecto, que fontes se usan e como se corrixen os erros.',
+        'Que verás en cada estación: o nome e o enderezo da base, a distancia desde a túa posición, as bicicletas dispoñibles e os ocos libres, a hora da última actualización e accesos para gardala como favorita, Casa ou Traballo. Desde o detalle podes abrir a ruta no teu mapa habitual; se preferes non compartir a localización, podes buscar a túa estación manualmente. Os indicadores visuais axúdanche a distinguir dun vistazo se paga a pena achegarte ou se convén escoller outra base próxima.',
+      ],
+      standards: [
+        {
+          label: 'Especificación GBFS',
+          href: 'https://github.com/MobilityData/gbfs',
+          description:
+            'Estándar aberto de feeds de bici compartida que usan moitos sistemas e agregadores.',
+        },
+        {
+          label: 'datos.gob.es',
+          href: 'https://datos.gob.es/',
+          description: 'Catálogo oficial de datos abertos do sector público español.',
+        },
+      ],
+      systemsLabel: 'Sistemas oficiais citados nesta web',
+      systems: [
+        { label: 'BiciMAD', href: 'https://www.bicimad.com/' },
+        { label: 'Bicing', href: 'https://www.bicing.cat/' },
+        { label: 'Sevici', href: 'https://www.sevici.es/' },
+        { label: 'Valenbisi', href: 'https://www.valenbisi.es/' },
+      ],
+      editorialNote:
+        'BiciRadar é un proxecto independente de código aberto mantido por Guillermo Castella, desenvolvedor de software, e non está afiliado a concellos nin operadores. O código está en GitHub e a política editorial explica como se comproba e actualiza a información.',
+      aboutLabel: 'Sobre BiciRadar',
+      editorialLabel: 'Política editorial',
+    },
     midCta: {
       title: 'Antes de saír, mira a túa estación.',
       description:

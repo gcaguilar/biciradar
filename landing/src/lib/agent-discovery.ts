@@ -26,10 +26,9 @@ export function isHomepagePath(pathname: string, basePath = '/') {
 export function getAgentDiscoveryLinkValues(basePath = '/') {
   const discoveryTargets = [
     ['api-catalog', '/.well-known/api-catalog', 'application/linkset+json'],
-    ['service-desc', '/api/openapi.json', 'application/openapi+json'],
-    ['service-doc', '/api/docs', 'text/html'],
     ['describedby', '/llms.txt', 'text/plain'],
     ['service-meta', '/.well-known/agent-skills/index.json', 'application/json'],
+    ['service-meta', '/.well-known/agent-card.json', 'application/json'],
   ] as const;
 
   const optionalTargets: Array<readonly [string, string, string]> = [];

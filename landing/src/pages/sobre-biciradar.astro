@@ -1,0 +1,155 @@
+---
+import InfoPage from '../components/marketing/InfoPage.astro';
+import { absolutePageUrl, resolveSiteUrl } from '../utils/site';
+import { siteConfig } from '../lib/site-config';
+import {
+  buildAuthorSchema,
+  buildOrganizationSchema,
+  getStructuredDataIds,
+} from '../lib/structured-data';
+
+const title = 'Sobre BiciRadar | Quién lo hace y de dónde salen los datos';
+const description =
+  'Conoce quién desarrolla BiciRadar, cómo se mantiene la app y qué datos abiertos usa para mostrar bicis y huecos.';
+const canonicalPath = '/sobre-biciradar/';
+const site = resolveSiteUrl(Astro.site);
+const pageUrl = absolutePageUrl(canonicalPath, site, import.meta.env.BASE_URL);
+const ids = getStructuredDataIds(site, import.meta.env.BASE_URL);
+
+const structuredData = [
+  buildOrganizationSchema(site, import.meta.env.BASE_URL),
+  buildAuthorSchema(site, import.meta.env.BASE_URL),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'AboutPage',
+    '@id': `${pageUrl}#webpage`,
+    url: pageUrl,
+    name: title,
+    description,
+    inLanguage: 'es',
+    dateModified: siteConfig.contentLastModified,
+    isPartOf: { '@id': ids.website },
+    mainEntity: { '@id': ids.author },
+    author: { '@id': ids.author },
+    publisher: { '@id': ids.organization },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    '@id': `${pageUrl}#breadcrumb`,
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'BiciRadar', item: absolutePageUrl('/', site, import.meta.env.BASE_URL) },
+      { '@type': 'ListItem', position: 2, name: 'Sobre BiciRadar', item: pageUrl },
+    ],
+  },
+];
+---
+
+<InfoPage
+  title={title}
+  description={description}
+  canonicalPath={canonicalPath}
+  heading="Sobre BiciRadar"
+  kicker="Proyecto independiente"
+  structuredData={structuredData}
+>
+  <p>
+    BiciRadar es una aplicación para consultar la disponibilidad de bicicletas y huecos libres en
+    sistemas de bici pública de ciudades españolas. Muestra la estación más cercana con bicis y la
+    más cercana con huecos, permite guardar favoritas, configurar avisos y consultar el estado
+    desde widgets, Apple Watch, Wear OS o el asistente de voz.
+  </p>
+
+  <h2 class="text-2xl font-bold tracking-tight text-slate-950">Quién está detrás</h2>
+  <p>
+    BiciRadar es un proyecto independiente desarrollado desde España y mantenido por
+    <strong>Guillermo Castella</strong>, desarrollador de software. Se encarga del desarrollo de la
+    app multiplataforma (Kotlin Multiplatform, Compose, SwiftUI y Wear OS), de la integración con
+    los datos abiertos de cada sistema y del mantenimiento de esta web.
+  </p>
+  <p>
+    El código fuente es abierto y puede revisarse en
+    <a
+      class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700"
+      href={siteConfig.githubUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      github.com/gcaguilar/biciradar
+    </a>. Las incidencias y sugerencias también se pueden enviar desde el
+    <a
+      class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700"
+      href="/contacto/"
+    >
+      apartado de contacto
+    </a>.
+  </p>
+
+  <h2 class="text-2xl font-bold tracking-tight text-slate-950">De dónde salen los datos</h2>
+  <p>
+    La disponibilidad procede de los datos abiertos que publican los operadores y ayuntamientos de
+    cada red de bici pública. BiciRadar consume esos feeds, muchos de ellos bajo el estándar
+    <a
+      class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700"
+      href="https://github.com/MobilityData/gbfs"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      GBFS (General Bikeshare Feed Specification)
+    </a>, mantenido por MobilityData. En España, el
+    <a
+      class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700"
+      href="https://datos.gob.es/"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      catálogo de datos abiertos de datos.gob.es
+    </a>
+    reúne conjuntos de datos públicos de muchas administraciones.
+  </p>
+  <p>
+    Los sistemas citados habitualmente en la web son
+    <a class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700" href="https://www.bicimad.com/" target="_blank" rel="noopener noreferrer">BiciMAD</a> (Madrid),
+    <a class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700" href="https://www.bicing.cat/" target="_blank" rel="noopener noreferrer">Bicing</a> (Barcelona),
+    <a class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700" href="https://www.sevici.es/" target="_blank" rel="noopener noreferrer">Sevici</a> (Sevilla) y
+    <a class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700" href="https://www.valenbisi.es/" target="_blank" rel="noopener noreferrer">Valenbisi</a> (Valencia).
+    Cada sistema publica sus datos con su propio ritmo de actualización; por eso BiciRadar muestra
+    la hora de la última actualización en la ficha de cada estación.
+  </p>
+
+  <h2 class="text-2xl font-bold tracking-tight text-slate-950">Independencia y transparencia</h2>
+  <p>
+    BiciRadar no está afiliado a ayuntamientos, operadores de bici pública ni fabricantes de
+    dispositivos. Es una capa independiente para consultar disponibilidad antes de salir; no
+    gestiona alquileres, pagos ni abonos. La forma de seleccionar, revisar y corregir contenidos
+    está recogida en la
+    <a
+      class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700"
+      href="/politica-editorial/"
+    >
+      política editorial
+    </a>.
+  </p>
+
+  <h2 class="text-2xl font-bold tracking-tight text-slate-950">Dónde descargar BiciRadar</h2>
+  <p>
+    La aplicación está disponible gratis en
+    <a
+      class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700"
+      href={siteConfig.appStoreUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      App Store
+    </a>
+    y
+    <a
+      class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700"
+      href={siteConfig.playStoreUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Google Play
+    </a>.
+  </p>
+</InfoPage>

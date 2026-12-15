@@ -21,5 +21,10 @@ export default defineConfig({
   base,
   vite: {
     plugins: [tailwindcss()],
+    build: {
+      // Keep client scripts as external /_astro/ files so the strict CSP does
+      // not need 'unsafe-inline' or per-build hashes.
+      assetsInlineLimit: 0,
+    },
   },
 });

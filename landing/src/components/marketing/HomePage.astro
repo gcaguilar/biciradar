@@ -28,9 +28,10 @@ interface Props {
   languageLinks: LanguageLink[];
   homeHref: string;
   cityLinks: CityLink[];
+  canonicalUrl: string;
 }
 
-const { content, languageLinks, homeHref, cityLinks } = Astro.props;
+const { content, languageLinks, homeHref, cityLinks, canonicalUrl } = Astro.props;
 const { home } = content;
 const appStoreHref = appStoreUrlForLocale(content.locale);
 const playStoreHref = playStoreUrlForLocale(content.locale);
@@ -100,7 +101,7 @@ const webMcpConfig = {
       </div>
 
       <div class="hero-phone">
-        <PhoneShot shot="map" alt={home.hero.screenshotAlt} priority sizes="(min-width: 1024px) 320px, 70vw" />
+        <PhoneShot shot="map" alt={home.hero.screenshotAlt} priority sizes="(min-width: 1024px) 320px, 300px" />
       </div>
     </div>
   </section>
@@ -137,10 +138,10 @@ const webMcpConfig = {
       <p class="text-base leading-7 text-slate-600">{home.showcase.intro}</p>
     </div>
 
-    <ul class="showcase-track no-scrollbar mt-8">
-      {home.showcase.items.map((item) => (
+    <ul class="showcase-track mt-8">
+      {home.showcase.items.map((item, index) => (
         <li class="showcase-item">
-          <PhoneShot shot={item.key} alt={item.alt} sizes="(min-width: 1024px) 260px, 70vw" />
+          <PhoneShot shot={item.key} alt={item.alt} eager={index < 2} sizes="260px" />
           <h3 class="marketing-card-title mt-4">{item.title}</h3>
           <p class="marketing-card-copy">{item.description}</p>
         </li>
@@ -211,6 +212,67 @@ const webMcpConfig = {
     <p class="mt-4 text-sm text-slate-600">{home.cities.moreLabel}</p>
   </section>
 
+  <section class="marketing-shell" id="fuentes" aria-labelledby="sources-title">
+    <div class="max-w-3xl space-y-3">
+      <p class="marketing-section-kicker">{home.sources.kicker}</p>
+      <h2 id="sources-title" class="marketing-section-title">{home.sources.title}</h2>
+      <p class="text-base leading-7 text-slate-600">{home.sources.intro}</p>
+    </div>
+
+    <div class="mt-6 max-w-3xl space-y-4 text-base leading-7 text-slate-600">
+      {home.sources.details.map((paragraph) => (
+        <p>{paragraph}</p>
+      ))}
+    </div>
+
+    <div class="mt-8 grid gap-4 md:grid-cols-2">
+      {home.sources.standards.map((item) => (
+        <article class="marketing-card">
+          <h3 class="marketing-card-title">
+            <a
+              class="underline decoration-sky-300 underline-offset-4 transition hover:text-sky-700"
+              href={item.href}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {item.label}
+            </a>
+          </h3>
+          <p class="marketing-card-copy">{item.description}</p>
+        </article>
+      ))}
+    </div>
+
+    <div class="mt-6">
+      <p class="text-sm font-semibold text-slate-700">{home.sources.systemsLabel}</p>
+      <ul class="mt-3 flex flex-wrap gap-2">
+        {home.sources.systems.map((system) => (
+          <li>
+            <a
+              class="inline-flex min-h-10 items-center rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 transition hover:border-slate-900 hover:text-slate-950"
+              href={system.href}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {system.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <p class="mt-6 max-w-3xl text-sm leading-6 text-slate-600">
+      {home.sources.editorialNote}
+      <a class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700" href="/sobre-biciradar/">
+        {home.sources.aboutLabel}
+      </a>
+      ·
+      <a class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700" href="/politica-editorial/">
+        {home.sources.editorialLabel}
+      </a>
+    </p>
+  </section>
+
   <section class="marketing-shell" id={faqId} aria-labelledby="faq-title">
     <div class="space-y-3">
       <h2 id="faq-title" class="marketing-section-title">{home.faq.title}</h2>
@@ -251,6 +313,9 @@ const webMcpConfig = {
     languageLabel={home.header.languageLabel}
     languageLinks={languageLinks}
     githubLine={home.footer.githubLine}
+    locale={content.locale}
+    shareUrl={canonicalUrl}
+    shareTitle={home.seo.title}
   />
 </main>
 
@@ -265,199 +330,13 @@ const webMcpConfig = {
   />
 </div>
 
-<script is:inline>
-  (() => {
-    const bar = document.querySelector('[data-sticky-bar]');
-    const watched = [document.querySelector('[data-hero-cta]'), document.querySelector('[data-final-cta]')].filter(Boolean);
-    if (!bar || watched.length === 0 || !('IntersectionObserver' in window)) {
-      bar?.setAttribute('data-hidden', 'false');
-      return;
-    }
-
-    const visible = new Set();
-    const sync = () => bar.setAttribute('data-hidden', visible.size > 0 ? 'true' : 'false');
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) visible.add(entry.target);
-        else visible.delete(entry.target);
-      }
-      sync();
-    });
-    watched.forEach((el) => observer.observe(el));
-    sync();
-  })();
+<script>
+  import '../../scripts/sticky-bar';
 </script>
 
 <AnalyticsScripts locale={content.locale} pageKind="home" />
 
-<script is:inline define:vars={{ webMcpConfig }}>
-  (() => {
-    const config = webMcpConfig;
-    const modelContext = typeof navigator !== 'undefined' ? navigator.modelContext : undefined;
-
-    if (!modelContext) {
-      return;
-    }
-
-    const cityHrefByKey = Object.fromEntries(
-      config.cityLinks.map((city) => [city.key, new URL(city.href, window.location.origin).toString()]),
-    );
-
-    const tools = [
-      {
-        name: 'biciradar.get_page_context',
-        description: 'Return the current BiciRadar landing-page context, including locale and store links.',
-        inputSchema: {
-          type: 'object',
-          additionalProperties: false,
-          properties: {},
-        },
-        execute: async () => ({
-          locale: config.locale,
-          homeUrl: new URL(config.homeHref, window.location.origin).toString(),
-          storeLinks: {
-            ios: config.appStoreHref,
-            android: config.playStoreHref,
-          },
-        }),
-      },
-      {
-        name: 'biciradar.list_supported_cities',
-        description: 'List the city landing pages currently linked from the homepage.',
-        inputSchema: {
-          type: 'object',
-          additionalProperties: false,
-          properties: {},
-        },
-        execute: async () => ({
-          cities: config.cityLinks.map((city) => ({
-            key: city.key,
-            url: cityHrefByKey[city.key],
-          })),
-        }),
-      },
-      {
-        name: 'biciradar.open_city_page',
-        description: 'Navigate to a BiciRadar city landing page.',
-        inputSchema: {
-          type: 'object',
-          additionalProperties: false,
-          required: ['cityKey'],
-          properties: {
-            cityKey: {
-              type: 'string',
-              enum: config.cityLinks.map((city) => city.key),
-            },
-          },
-        },
-        execute: async ({ cityKey }) => {
-          const targetUrl = cityHrefByKey[cityKey];
-          if (!targetUrl) {
-            throw new Error(`Unsupported city key: ${cityKey}`);
-          }
-
-          window.location.assign(targetUrl);
-          return { ok: true, navigatedTo: targetUrl };
-        },
-      },
-      {
-        name: 'biciradar.focus_beta_signup',
-        description: 'Scroll to the download section and optionally focus a platform link.',
-        inputSchema: {
-          type: 'object',
-          additionalProperties: false,
-          properties: {
-            operatingSystem: {
-              type: 'string',
-              enum: ['ios', 'android', 'both'],
-            },
-          },
-        },
-        execute: async ({ operatingSystem } = {}) => {
-          const section = document.querySelector(config.downloadSectionSelector);
-          if (!(section instanceof HTMLElement)) {
-            throw new Error('Download section not found.');
-          }
-
-          section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-          const targetLink =
-            operatingSystem === 'android'
-              ? section.querySelector('[data-track-store="play_store"]')
-              : section.querySelector('[data-track-store="app_store"]');
-
-          if (targetLink instanceof HTMLAnchorElement) {
-            targetLink.focus({ preventScroll: true });
-          }
-
-          return { ok: true, focused: true };
-        },
-      },
-      {
-        name: 'biciradar.open_store_listing',
-        description: 'Open the BiciRadar App Store or Google Play listing.',
-        inputSchema: {
-          type: 'object',
-          additionalProperties: false,
-          required: ['platform'],
-          properties: {
-            platform: {
-              type: 'string',
-              enum: ['ios', 'android'],
-            },
-          },
-        },
-        execute: async ({ platform }) => {
-          const targetUrl = platform === 'ios' ? config.appStoreHref : config.playStoreHref;
-          window.location.assign(targetUrl);
-          return { ok: true, navigatedTo: targetUrl };
-        },
-      },
-    ];
-
-    const registerTools = async () => {
-      try {
-        if (typeof modelContext.provideContext === 'function') {
-          try {
-            await modelContext.provideContext({ tools });
-            return;
-          } catch {
-            // Fall through to the per-tool compatibility path.
-          }
-        }
-
-        if (typeof modelContext.registerTool === 'function') {
-          for (const tool of tools) {
-            try {
-              await modelContext.registerTool(tool);
-            } catch {
-              await modelContext.registerTool(
-                tool.name,
-                {
-                  description: tool.description,
-                  inputSchema: tool.inputSchema,
-                },
-                tool.execute,
-              );
-            }
-          }
-        }
-      } catch (error) {
-        console.error('WebMCP registration failed', error);
-      }
-    };
-
-    if (document.readyState === 'loading') {
-      document.addEventListener(
-        'DOMContentLoaded',
-        () => {
-          void registerTools();
-        },
-        { once: true },
-      );
-      return;
-    }
-
-    void registerTools();
-  })();
+<div hidden data-webmcp-config={JSON.stringify(webMcpConfig)}></div>
+<script>
+  import '../../scripts/webmcp';
 </script>

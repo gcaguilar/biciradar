@@ -1,0 +1,93 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHeader from './PageHeader.astro';
+import SiteFooter from './SiteFooter.astro';
+import { getLocaleContent } from '../../content/marketing';
+import { getLanguageSwitchLinks } from '../../lib/marketing-pages';
+import { appStoreUrlForLocale, playStoreUrlForLocale, siteConfig } from '../../lib/site-config';
+import { absolutePageUrl, resolveSiteUrl } from '../../utils/site';
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath: string;
+  heading: string;
+  kicker?: string;
+  structuredData?: Record<string, unknown> | Array<Record<string, unknown>>;
+}
+
+const {
+  title,
+  description,
+  canonicalPath,
+  heading,
+  kicker = 'BiciRadar',
+  structuredData = [],
+} = Astro.props;
+
+const content = getLocaleContent('es');
+const home = content.home;
+const route = { kind: 'home', locale: 'es' } as const;
+const site = resolveSiteUrl(Astro.site);
+const canonicalUrl = absolutePageUrl(canonicalPath, site, import.meta.env.BASE_URL);
+const appStoreHref = appStoreUrlForLocale('es');
+const playStoreHref = playStoreUrlForLocale('es');
+---
+
+<Layout
+  title={title}
+  description={description}
+  lang="es"
+  canonicalPath={canonicalPath}
+  skipLinkLabel={content.common.skipToContent}
+  structuredData={structuredData}
+>
+  <PageHeader
+    siteName={content.metadata.siteName}
+    homeHref="/"
+    languageLabel={home.header.languageLabel}
+    languageLinks={getLanguageSwitchLinks(route)}
+    navLinks={[
+      { href: '/#ventajas', label: 'Ventajas' },
+      { href: '/#ciudades', label: 'Ciudades' },
+      { href: '/#faq', label: 'FAQ' },
+    ]}
+    primaryCtaLabel={home.header.primaryCta}
+    primaryCtaHref="/#descargar"
+    appStoreHref={appStoreHref}
+    playStoreHref={playStoreHref}
+    primaryEvent="hero_cta_click"
+    githubAriaLabel={content.common.githubAriaLabel}
+  />
+
+  <main id="main-content" class="marketing-shell max-w-4xl">
+    <article class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm md:p-8">
+      <header class="space-y-3 border-b border-slate-200 pb-6">
+        <p class="marketing-section-kicker">{kicker}</p>
+        <h1 class="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">{heading}</h1>
+        <p class="text-base leading-7 text-slate-600">{description}</p>
+        <p class="text-xs text-slate-500">
+          Última actualización: <time datetime={siteConfig.contentLastModified}>{siteConfig.contentLastModified}</time>
+        </p>
+      </header>
+      <div class="info-prose mt-6 space-y-5 text-base leading-7 text-slate-700">
+        <slot />
+      </div>
+    </article>
+  </main>
+
+  <SiteFooter
+    siteName={content.metadata.siteName}
+    tagline={home.footer.tagline}
+    links={home.footer.links}
+    note={home.footer.note}
+    betaLabel={home.footer.primaryCta}
+    betaHref="/#descargar"
+    languageLabel={home.header.languageLabel}
+    languageLinks={getLanguageSwitchLinks(route)}
+    githubLine={home.footer.githubLine}
+    locale="es"
+    shareUrl={canonicalUrl}
+    shareTitle={title}
+  />
+</Layout>

@@ -1,14 +1,14 @@
-# Link Headers
+# Discovery Links
 
-The homepage advertises machine-readable resources with RFC 8288 `Link` response headers.
+The homepage exposes machine-readable discovery resources through HTML links and the API catalog.
 
 ## Relations
 - `api-catalog` -> `/.well-known/api-catalog`
-- `service-doc` -> `/api/docs`
 - `describedby` -> `/llms.txt`
-- `oauth-protected-resource` -> `/.well-known/oauth-protected-resource`
-- `agent-skills` -> `/.well-known/agent-skills/index.json`
+- `service-meta` -> `/.well-known/agent-skills/index.json`
+- `service-meta` -> `/.well-known/agent-card.json`
+- `alternate` Markdown -> `/index.md`
 
 ## Notes
 - HTML remains the default browser response.
-- Discovery headers are attached to the root homepage and localized homepage routes.
+- The API catalog at `/.well-known/api-catalog` lists the discovery targets for agents.
