@@ -61,9 +61,12 @@ files under `/tmp`; no other path needs to be writable.
   `src/assets/fonts`, so no Google Fonts or un-hashed third-party stylesheet is
   loaded. Trusted Types is enabled and the only policy (`biciradar-analytics`)
   is used by the Umami loader to create its script URL.
-- Behind Cloudflare or another TLS proxy, plain-HTTP requests (detected through
-  `X-Forwarded-Proto` or Cloudflare's `CF-Visitor` header) are redirected to
-  HTTPS. HSTS includes `includeSubDomains` and `preload`.
+- Behind Cloudflare or another TLS proxy, plain-HTTP requests are redirected to
+  HTTPS. Cloudflare's `CF-Visitor` scheme takes precedence over
+  `X-Forwarded-Proto` because a proxy behind Cloudflare (for example Cloudflare
+  Tunnel to Coolify/Traefik) can rewrite the latter to `http` for its internal
+  hop; fall back to `X-Forwarded-Proto` when `CF-Visitor` is absent. HSTS
+  includes `includeSubDomains` and `preload`.
 - `/index.md` is generated at build time and served when the homepage is
   requested with `Accept: text/markdown`; `public/AGENTS.md` and
   `/.well-known/agent-card.json` provide agent discovery metadata.
