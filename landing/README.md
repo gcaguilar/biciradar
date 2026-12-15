@@ -10,8 +10,8 @@ The `Dockerfile` is a two-stage build:
 
 - **build**: Node 26 builds `dist/` as the unprivileged `node` user. npm install
   scripts are disabled because the current dependency tree does not need them.
-- **runtime**: the official `nginx:1.30.7-alpine3.24-slim` image serves the
-  static output as UID/GID `101` and listens on port `8080`. `nginx.conf`
+- **runtime**: the official `nginx:alpine` image serves the static output as
+  UID/GID `101` and listens on port `8080`. `nginx.conf`
   replaces the root-based defaults so PID, logs and temp files live under
   `/tmp`. No packages are added; both stages upgrade the base image's zlib to
   the patched Alpine package.
@@ -47,8 +47,9 @@ files under `/tmp`; no other path needs to be writable.
 
 ## Security notes
 
-- Base images are pinned by digest. The Docker Dependabot ecosystem in
-  `.github/dependabot.yml` updates them.
+- Base images use floating major tags (`node:26-alpine`, `nginx:alpine`). The
+  Docker Dependabot ecosystem remains configured in
+  `.github/dependabot.yml`.
 - Runtime: UID/GID `101`, no new runtime packages (only `apk upgrade zlib`),
   nginx version disclosure disabled, strict CSP and hardening headers enabled,
   only `GET`/`HEAD` allowed, dotfiles denied, request bodies limited, autoindex

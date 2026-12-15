@@ -1,9 +1,9 @@
 # Build the Astro static output as an unprivileged user.
-FROM node:26.13.1-alpine3.24@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS build
+FROM node:26-alpine AS build
 
 WORKDIR /app
-# The pinned base image ships zlib 1.3.2-r1; apply the patched 1.4-r0 from the
-# Alpine 3.24 repositories before dropping privileges.
+# Ensure the patched zlib from the Alpine 3.24 repositories is installed before
+# dropping privileges.
 RUN apk upgrade --no-cache zlib
 RUN chown 1000:1000 /app
 
@@ -19,8 +19,8 @@ COPY --chown=1000:1000 public ./public
 COPY --chown=1000:1000 src ./src
 RUN npm run build
 
-# Runtime: nginx 1.30.7 listens on 8080 as UID/GID 101 with a rootless config.
-FROM nginx:1.30.7-alpine3.24-slim@sha256:e2fc266695cef82e3a686c7ed628d1f09c2a7bb5ffb2a718ae7f7c821f5583c1
+# Runtime: nginx listens on 8080 as UID/GID 101 with a rootless config.
+FROM nginx:alpine
 
 LABEL org.opencontainers.image.title="BiciRadar landing" \
       org.opencontainers.image.description="Static BiciRadar landing site served by rootless nginx" \
