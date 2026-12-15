@@ -172,7 +172,7 @@ Versiones en `gradle/libs.versions.toml`:
 ```toml
 [versions]
 androidx-appfunctions = "1.0.0"
-ksp = "2.3.14"
+ksp = "2.3.15"
 
 [libraries]
 androidx-appfunctions = { module = "androidx.appfunctions:appfunctions", version.ref = "androidx-appfunctions" }

@@ -32,7 +32,7 @@ settings:
 packages:
   Firebase:
     url: https://github.com/firebase/firebase-ios-sdk.git
-    exactVersion: 13.2.0
+    exactVersion: 13.3.0
   GoogleMaps:
     url: https://github.com/googlemaps/ios-maps-sdk
     exactVersion: 11.4.0
