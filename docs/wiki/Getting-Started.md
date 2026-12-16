@@ -8,19 +8,19 @@ This page helps you start using BiciRadar quickly.
 - Android: install from Play Store or internal beta link (if shared with you).
 - Apple Watch: install from the paired iPhone Watch app.
 
-## 2) Grant permissions
+## 2) First launch: city and location
 
-For the best experience, allow:
+First launch is short:
 
-- Location permission (preferably "While using the app").
-- Notifications (optional, but recommended).
+1. Pick your city bike network.
+2. Allow location (precise location, only while the app is open) so stations are sorted by distance. You can choose "Later" and enable it from Nearby or the map.
+3. Optionally allow notifications, or choose "Later". Notifications are only needed for alerts and trip watching, which require an account; you can enable them later from Profile.
 
 If location is denied, the app shows a compact banner in Nearby with a button to open system settings so you can re-enable it later. Some features may use a fallback city-center location and be less precise until then.
 
-## 3) Pick your city and favorites
+## 3) Finish your setup whenever you want
 
-- Open the app and select your city bike network.
-- Mark your most-used stations as favorites (for example Home and Work).
+Favorites, Home and Work, widgets and shortcuts are not part of first launch. Mark your most-used stations as favorites (for example Home and Work) when it suits you, and use the "Complete your setup" card in Profile to see what is still pending.
 
 ## 4) Try voice commands
 

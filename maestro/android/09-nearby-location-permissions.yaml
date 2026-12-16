@@ -18,7 +18,7 @@ tags:
       text: "${CITY_NAME}"
     direction: DOWN
 - tapOn: "${CITY_NAME}"
-- assertVisible: "${L_onboardingHighlightsTitle}"
+- assertVisible: "${L_onboardingLocationTitle}"
 - tapOn:
     id: "onboarding_skip"
 - assertVisible: "${L_nearbyStations}"

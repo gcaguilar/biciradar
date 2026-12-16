@@ -311,9 +311,6 @@ fun BiziMobileApp(
                 navController,
               ) {
                 GuidedOnboardingCallbacks(
-                  onContinueFeatureHighlights = {
-                    appRootViewModel.onOnboardingFeatureHighlightsContinued()
-                  },
                   onRequestLocationPermission = {
                     scope.launch {
                       val granted = platformBindings.permissionPrompter.requestLocationPermission()
@@ -326,14 +323,11 @@ fun BiziMobileApp(
                   onRequestNotificationsPermission = {
                     scope.launch {
                       platformBindings.localNotifier.requestPermission()
-                      appRootViewModel.onOnboardingNotificationsDecisionMade()
+                      appRootViewModel.onOnboardingNotificationsStepFinished()
                     }
                   },
                   onDismissNotificationsStep = {
-                    appRootViewModel.onOnboardingNotificationsDecisionMade()
-                  },
-                  onCompleteSurfacesStep = {
-                    appRootViewModel.onOnboardingSurfacesCompleted()
+                    appRootViewModel.onOnboardingNotificationsStepFinished()
                   },
                   onSkipAll = {
                     appRootViewModel.onSkipOnboarding()

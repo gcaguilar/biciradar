@@ -22,64 +22,94 @@ class ResolveOnboardingPresentationUseCaseTest {
     assertEquals(false, result.shouldShowGuidedOnboarding)
   }
 
+  private fun resolve(
+    checklist: OnboardingChecklistSnapshot,
+    source: OnboardingLaunchSource = OnboardingLaunchSource.Automatic,
+  ) = useCase.execute(
+    OnboardingPresentationInput(checklist = checklist, cityConfigured = true, launchSource = source),
+  )
+
   @Test
-  fun `shows guided onboarding while city is configured and checklist is pending`() {
-    val result =
-      useCase.execute(
-        OnboardingPresentationInput(
-          checklist =
-            OnboardingChecklistSnapshot(
-              cityConfirmed = true,
-              featureHighlightsSeen = true,
-              locationDecisionMade = true,
-              notificationsDecisionMade = true,
-            ),
-          cityConfigured = true,
-          launchSource = OnboardingLaunchSource.Automatic,
-        ),
-      )
+  fun `shows guided onboarding right after city selection`() {
+    val result = resolve(OnboardingChecklistSnapshot(cityConfirmed = true))
 
     assertEquals(false, result.isCitySelectionRequired)
     assertEquals(true, result.shouldShowGuidedOnboarding)
   }
 
   @Test
-  fun `settings launch keeps guided onboarding visible`() {
+  fun `keeps guided onboarding while notifications decision is pending`() {
     val result =
-      useCase.execute(
-        OnboardingPresentationInput(
-          checklist =
-            OnboardingChecklistSnapshot(
-              cityConfirmed = true,
-              featureHighlightsSeen = true,
-              locationDecisionMade = true,
-              notificationsDecisionMade = true,
-            ),
-          cityConfigured = true,
-          launchSource = OnboardingLaunchSource.Settings,
+      resolve(OnboardingChecklistSnapshot(cityConfirmed = true, locationDecisionMade = true))
+
+    assertEquals(true, result.shouldShowGuidedOnboarding)
+  }
+
+  @Test
+  fun `favorites saved places and surfaces never block onboarding`() {
+    val result =
+      resolve(
+        OnboardingChecklistSnapshot(
+          cityConfirmed = true,
+          locationDecisionMade = true,
+          notificationsDecisionMade = true,
+          firstStationSaved = false,
+          savedPlacesConfigured = false,
+          surfacesDiscovered = false,
         ),
+      )
+
+    assertEquals(false, result.shouldShowGuidedOnboarding)
+  }
+
+  @Test
+  fun `hides guided onboarding when checklist is completed`() {
+    val result =
+      resolve(
+        OnboardingChecklistSnapshot(
+          cityConfirmed = true,
+          locationDecisionMade = true,
+          notificationsDecisionMade = true,
+          completedAtEpoch = 123L,
+        ),
+      )
+
+    assertEquals(false, result.shouldShowGuidedOnboarding)
+  }
+
+  @Test
+  fun `completed onboarding is hidden on automatic launch even with undecided permissions`() {
+    val result = resolve(OnboardingChecklistSnapshot(cityConfirmed = true, completedAtEpoch = 1L))
+
+    assertEquals(false, result.shouldShowGuidedOnboarding)
+  }
+
+  @Test
+  fun `settings launch reopens undecided permission steps after completion`() {
+    val result =
+      resolve(
+        OnboardingChecklistSnapshot(
+          cityConfirmed = true,
+          locationDecisionMade = true,
+          completedAtEpoch = 1L,
+        ),
+        OnboardingLaunchSource.Settings,
       )
 
     assertEquals(true, result.shouldShowGuidedOnboarding)
   }
 
   @Test
-  fun `hides guided onboarding when checklist is completed`() {
+  fun `settings launch does nothing when every decision was already made`() {
     val result =
-      useCase.execute(
-        OnboardingPresentationInput(
-          checklist =
-            OnboardingChecklistSnapshot(
-              cityConfirmed = true,
-              featureHighlightsSeen = true,
-              locationDecisionMade = true,
-              notificationsDecisionMade = true,
-              surfacesDiscovered = true,
-              completedAtEpoch = 123L,
-            ),
-          cityConfigured = true,
-          launchSource = OnboardingLaunchSource.Automatic,
+      resolve(
+        OnboardingChecklistSnapshot(
+          cityConfirmed = true,
+          locationDecisionMade = true,
+          notificationsDecisionMade = true,
+          completedAtEpoch = 1L,
         ),
+        OnboardingLaunchSource.Settings,
       )
 
     assertEquals(false, result.shouldShowGuidedOnboarding)

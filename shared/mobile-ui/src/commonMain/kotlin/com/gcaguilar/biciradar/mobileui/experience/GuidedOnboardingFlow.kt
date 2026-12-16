@@ -12,16 +12,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -32,36 +28,30 @@ import com.gcaguilar.biciradar.core.OnboardingChecklistSnapshot
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.*
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
-import com.gcaguilar.biciradar.mobileui.biziCardBorder
-import com.gcaguilar.biciradar.mobileui.biziCardColors
-import com.gcaguilar.biciradar.mobileui.biziCardElevation
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * First-run steps after the city choice. Notifications are only needed for alerts and trip
+ * watching (both require an account), so that step is optional and ends the flow.
+ */
 enum class GuidedOnboardingStep {
-  FeatureHighlights,
   LocationPermission,
   NotificationsPermission,
-  Surfaces,
   Completed,
 }
 
 data class GuidedOnboardingCallbacks(
-  val onContinueFeatureHighlights: () -> Unit,
   val onRequestLocationPermission: () -> Unit,
   val onDismissLocationStep: () -> Unit,
   val onRequestNotificationsPermission: () -> Unit,
   val onDismissNotificationsStep: () -> Unit,
-  val onCompleteSurfacesStep: () -> Unit,
   val onSkipAll: () -> Unit,
 )
 
 internal fun OnboardingChecklistSnapshot.guidedOnboardingStep(): GuidedOnboardingStep =
   when {
-    isCompleted() -> GuidedOnboardingStep.Completed
-    !featureHighlightsSeen -> GuidedOnboardingStep.FeatureHighlights
     !locationDecisionMade -> GuidedOnboardingStep.LocationPermission
     !notificationsDecisionMade -> GuidedOnboardingStep.NotificationsPermission
-    !surfacesDiscovered -> GuidedOnboardingStep.Surfaces
     else -> GuidedOnboardingStep.Completed
   }
 
@@ -71,14 +61,6 @@ fun GuidedOnboardingFlow(
   callbacks: GuidedOnboardingCallbacks,
 ) {
   val step = checklist.guidedOnboardingStep()
-  if (step == GuidedOnboardingStep.FeatureHighlights) {
-    GuidedOnboardingHighlightsScreen(
-      onContinue = callbacks.onContinueFeatureHighlights,
-      onSkipAll = callbacks.onSkipAll,
-    )
-    return
-  }
-
   Box(
     modifier =
       Modifier
@@ -97,10 +79,6 @@ fun GuidedOnboardingFlow(
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       when (step) {
-        GuidedOnboardingStep.FeatureHighlights -> {
-          Unit
-        }
-
         GuidedOnboardingStep.LocationPermission -> {
           Text(
             stringResource(Res.string.onboardingLocationTitle),
@@ -149,25 +127,6 @@ fun GuidedOnboardingFlow(
           ) { Text(stringResource(Res.string.onboardingLater)) }
         }
 
-        GuidedOnboardingStep.Surfaces -> {
-          Text(
-            stringResource(Res.string.onboardingSurfacesTitle),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-          )
-          Spacer(Modifier.height(12.dp))
-          Text(
-            stringResource(Res.string.onboardingSurfacesBody),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-          Spacer(Modifier.height(24.dp))
-          Button(
-            onClick = callbacks.onCompleteSurfacesStep,
-            modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.OnboardingFinish),
-          ) { Text(stringResource(Res.string.onboardingFinish)) }
-        }
-
         GuidedOnboardingStep.Completed -> {
           Unit
         }
@@ -185,111 +144,6 @@ fun GuidedOnboardingFlow(
           .testTag(BiziTestTags.OnboardingSkip),
     ) {
       Text(stringResource(Res.string.onboardingSkip))
-    }
-  }
-}
-
-@Composable
-private fun GuidedOnboardingHighlightsScreen(
-  onContinue: () -> Unit,
-  onSkipAll: () -> Unit,
-) {
-  val featureCards =
-    remember {
-      listOf(
-        Res.string.onboardingFeatureNearbyTitle to Res.string.onboardingFeatureNearbyBody,
-        Res.string.onboardingFeatureSavedTitle to Res.string.onboardingFeatureSavedBody,
-        Res.string.onboardingFeatureAlertsTitle to Res.string.onboardingFeatureAlertsBody,
-        Res.string.onboardingFeatureRoutesTitle to Res.string.onboardingFeatureRoutesBody,
-      )
-    }
-
-  Box(
-    modifier =
-      Modifier
-        .fillMaxSize()
-        .background(MaterialTheme.colorScheme.background)
-        .windowInsetsPadding(WindowInsets.safeDrawing),
-  ) {
-    Column(
-      modifier =
-        Modifier
-          .fillMaxSize()
-          .verticalScroll(rememberScrollState())
-          .padding(horizontal = 24.dp)
-          // Leave room for the pinned skip action and footer so content is never hidden.
-          .padding(top = 64.dp, bottom = 104.dp),
-      verticalArrangement = Arrangement.spacedBy(16.dp),
-      horizontalAlignment = Alignment.Start,
-    ) {
-      Text(
-        stringResource(Res.string.onboardingHighlightsTitle),
-        style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.Bold,
-      )
-      Text(
-        stringResource(Res.string.onboardingHighlightsBody),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-      featureCards.forEach { (title, body) ->
-        Card(
-          modifier = Modifier.fillMaxWidth(),
-          colors = biziCardColors(),
-          border = biziCardBorder(),
-          elevation = biziCardElevation(),
-        ) {
-          Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-          ) {
-            Text(
-              stringResource(title),
-              style = MaterialTheme.typography.titleMedium,
-              fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-              stringResource(body),
-              style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
-        }
-      }
-    }
-    // Pinned skip action. Drawn *after* the scrollable column so it stays on top and
-    // receives taps instead of being swallowed by the scroll container.
-    Box(
-      modifier =
-        Modifier
-          .align(Alignment.TopEnd)
-          .zIndex(1f)
-          .background(MaterialTheme.colorScheme.background)
-          .padding(horizontal = 16.dp, vertical = 4.dp),
-    ) {
-      TextButton(
-        onClick = onSkipAll,
-        modifier = Modifier.testTag(BiziTestTags.OnboardingSkip),
-      ) {
-        Text(stringResource(Res.string.onboardingSkip))
-      }
-    }
-    // Pinned footer: only the feature cards scroll, the continue action stays put.
-    Box(
-      modifier =
-        Modifier
-          .align(Alignment.BottomCenter)
-          .zIndex(1f)
-          .fillMaxWidth()
-          .background(MaterialTheme.colorScheme.background)
-          .padding(horizontal = 24.dp, vertical = 16.dp),
-    ) {
-      Button(
-        onClick = onContinue,
-        modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.OnboardingContinue),
-      ) {
-        Text(stringResource(Res.string.onboardingHighlightsContinue))
-      }
     }
   }
 }

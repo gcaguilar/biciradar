@@ -12,7 +12,7 @@ appId: com.gcaguilar.biciradar
       text: "${CITY_NAME}"
     direction: DOWN
 - tapOn: "${CITY_NAME}"
-- assertVisible: "${L_onboardingHighlightsTitle}"
+- assertVisible: "${L_onboardingLocationTitle}"
 - assertVisible:
     id: "onboarding_skip"
 - tapOn:

@@ -526,7 +526,7 @@ class AppRootViewModelTest {
               cityConfirmed = true,
               featureHighlightsSeen = true,
               locationDecisionMade = true,
-              notificationsDecisionMade = true,
+              completedAtEpoch = null,
             ),
         )
       val favoritesRepository = FakeAppRootFavoritesRepository()

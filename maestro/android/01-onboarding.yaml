@@ -12,12 +12,9 @@ tags:
       text: "${CITY_NAME}"
     direction: DOWN
 - tapOn: "${CITY_NAME}"
-- assertVisible: "${L_onboardingHighlightsTitle}"
+- assertVisible: "${L_onboardingLocationTitle}"
 - assertVisible:
     id: "onboarding_skip"
-- tapOn:
-    id: "onboarding_continue"
-- assertVisible: "${L_onboardingLocationTitle}"
 - tapOn:
     id: "onboarding_allow"
 - runFlow:
@@ -28,7 +25,4 @@ tags:
 - assertVisible: "${L_onboardingNotificationsTitle}"
 - tapOn:
     id: "onboarding_later"
-- assertVisible: "${L_onboardingSurfacesTitle}"
-- tapOn:
-    id: "onboarding_finish"
 - assertVisible: "${L_nearbyStations}"

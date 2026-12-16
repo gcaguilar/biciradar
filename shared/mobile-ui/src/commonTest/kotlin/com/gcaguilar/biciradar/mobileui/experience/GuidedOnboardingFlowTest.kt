@@ -6,62 +6,33 @@ import kotlin.test.assertEquals
 
 class GuidedOnboardingFlowTest {
   @Test
-  fun `guided onboarding starts with feature highlights after city selection`() {
+  fun `guided onboarding starts with location right after city selection`() {
     val checklist = OnboardingChecklistSnapshot(cityConfirmed = true)
 
-    assertEquals(GuidedOnboardingStep.FeatureHighlights, checklist.guidedOnboardingStep())
+    assertEquals(GuidedOnboardingStep.LocationPermission, checklist.guidedOnboardingStep())
   }
 
   @Test
-  fun `guided onboarding advances through pending steps in order`() {
-    assertEquals(
-      GuidedOnboardingStep.LocationPermission,
-      OnboardingChecklistSnapshot(
-        cityConfirmed = true,
-        featureHighlightsSeen = true,
-      ).guidedOnboardingStep(),
-    )
-    assertEquals(
-      GuidedOnboardingStep.NotificationsPermission,
-      OnboardingChecklistSnapshot(
-        cityConfirmed = true,
-        featureHighlightsSeen = true,
-        locationDecisionMade = true,
-      ).guidedOnboardingStep(),
-    )
-    assertEquals(
-      GuidedOnboardingStep.Surfaces,
-      OnboardingChecklistSnapshot(
-        cityConfirmed = true,
-        featureHighlightsSeen = true,
-        locationDecisionMade = true,
-        notificationsDecisionMade = true,
-      ).guidedOnboardingStep(),
-    )
-    assertEquals(
-      GuidedOnboardingStep.Surfaces,
-      OnboardingChecklistSnapshot(
-        cityConfirmed = true,
-        featureHighlightsSeen = true,
-        locationDecisionMade = true,
-        notificationsDecisionMade = true,
-        firstStationSaved = true,
-      ).guidedOnboardingStep(),
-    )
+  fun `guided onboarding ignores the removed highlights flag`() {
+    val checklist = OnboardingChecklistSnapshot(cityConfirmed = true, featureHighlightsSeen = true)
+
+    assertEquals(GuidedOnboardingStep.LocationPermission, checklist.guidedOnboardingStep())
   }
 
   @Test
-  fun `guided onboarding reports completed when every step is done`() {
+  fun `guided onboarding moves to the optional notifications step after location`() {
+    val checklist = OnboardingChecklistSnapshot(cityConfirmed = true, locationDecisionMade = true)
+
+    assertEquals(GuidedOnboardingStep.NotificationsPermission, checklist.guidedOnboardingStep())
+  }
+
+  @Test
+  fun `guided onboarding is done once both permission decisions are made`() {
     val checklist =
       OnboardingChecklistSnapshot(
         cityConfirmed = true,
-        featureHighlightsSeen = true,
         locationDecisionMade = true,
         notificationsDecisionMade = true,
-        firstStationSaved = true,
-        savedPlacesConfigured = true,
-        surfacesDiscovered = true,
-        completedAtEpoch = 123L,
       )
 
     assertEquals(GuidedOnboardingStep.Completed, checklist.guidedOnboardingStep())

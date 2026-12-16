@@ -28,6 +28,12 @@ internal class ResolveOnboardingPresentationUseCase
         onboardingChecklist = input.checklist,
         isCitySelectionRequired = !input.cityConfigured,
         shouldShowGuidedOnboarding =
-          input.cityConfigured && !input.checklist.isCompleted(),
+          input.cityConfigured &&
+            input.checklist.hasPendingPermissionDecision() &&
+            // Once completed, only the Profile "continue setup" action reopens the steps still undecided.
+            (!input.checklist.isCompleted() || input.launchSource == OnboardingLaunchSource.Settings),
       )
   }
+
+private fun OnboardingChecklistSnapshot.hasPendingPermissionDecision(): Boolean =
+  !locationDecisionMade || !notificationsDecisionMade

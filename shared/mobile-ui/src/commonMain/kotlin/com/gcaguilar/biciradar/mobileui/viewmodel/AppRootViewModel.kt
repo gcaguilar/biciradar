@@ -132,12 +132,6 @@ internal class AppRootViewModel(
     recomputeOnboardingPresentation()
   }
 
-  fun onOnboardingFeatureHighlightsContinued() {
-    viewModelScope.launch {
-      onboardingCoordinator.updateChecklist { it.copy(featureHighlightsSeen = true) }
-    }
-  }
-
   fun onOnboardingLocationDecisionMade() {
     viewModelScope.launch {
       onboardingCoordinator.updateChecklist { it.copy(locationDecisionMade = true) }
@@ -149,21 +143,16 @@ internal class AppRootViewModel(
     onOnboardingLocationDecisionMade()
   }
 
-  fun onOnboardingNotificationsDecisionMade() {
+  /** Last onboarding step (allowed or "later"): records the decision and completes onboarding. */
+  fun onOnboardingNotificationsStepFinished() {
     viewModelScope.launch {
-      onboardingCoordinator.updateChecklist { it.copy(notificationsDecisionMade = true) }
+      onboardingCoordinator.completeNotificationsStep()
     }
   }
 
   fun onSkipOnboarding() {
     viewModelScope.launch {
       onboardingCoordinator.skipOnboarding()
-    }
-  }
-
-  fun onOnboardingSurfacesCompleted() {
-    viewModelScope.launch {
-      onboardingCoordinator.completeSurfaces()
     }
   }
 
