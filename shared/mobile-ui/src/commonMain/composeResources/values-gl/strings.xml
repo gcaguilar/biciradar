@@ -534,6 +534,7 @@
     <string name="savedPlaceAlertsAccountBody">As alertas chégante coa app pechada, polo que necesitan unha conta. As alertas que xa tes quedan en pausa ata que inicies sesión.</string>
     <string name="savedPlaceAlertsLocalTitle">Alertas non dispoñibles</string>
     <string name="savedPlaceAlertsLocalBody">As alertas non están dispoñibles en modo local: esta versión non está conectada ao servizo de alertas.</string>
+    <string name="routinesLocalUnavailable">As rutinas non están dispoñibles en modo local: esta versión non está conectada ao servizo de rutinas.</string>
     <string name="savedPlaceAlertsNotNow">Agora non</string>
     <string name="alertsRoutinesTitle">Alertas e rutinas</string>
     <string name="clearUsageTitle">Borrar datos de uso</string>

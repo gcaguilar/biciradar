@@ -10,6 +10,7 @@ import com.gcaguilar.biciradar.core.TripRepository
 import com.gcaguilar.biciradar.core.TripState
 import com.gcaguilar.biciradar.core.auth.AuthProvider
 import com.gcaguilar.biciradar.core.auth.AuthState
+import com.gcaguilar.biciradar.core.backend.BackendConfig
 import com.gcaguilar.biciradar.core.geo.GeoError
 import com.gcaguilar.biciradar.core.geo.GeoResult
 import com.gcaguilar.biciradar.core.geo.GeoSearchUseCase
@@ -27,9 +28,13 @@ class TripManagementUseCase(
   private val tripRepository: TripRepository,
   private val settingsRepository: SettingsRepository,
   private val authProvider: AuthProvider,
+  private val backendConfig: BackendConfig,
 ) {
   val tripState: StateFlow<TripState> = tripRepository.state
   val searchRadiusMeters: StateFlow<Int> = settingsRepository.searchRadiusMeters
+
+  /** Sin backend (modo local) ni la vigilancia ni las rutinas pueden funcionar. */
+  val isBackendConfigured: Boolean get() = backendConfig.isConfigured
 
   /** Sesión actual; vigilar una estación requiere cuenta. */
   val authState: StateFlow<AuthState> = authProvider.credentialsState

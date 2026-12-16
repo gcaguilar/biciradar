@@ -28,6 +28,7 @@ import com.gcaguilar.biciradar.core.TripRepository
 import com.gcaguilar.biciradar.core.TripState
 import com.gcaguilar.biciradar.core.auth.AuthProvider
 import com.gcaguilar.biciradar.core.auth.AuthState
+import com.gcaguilar.biciradar.core.backend.BackendConfig
 import com.gcaguilar.biciradar.core.geo.GeoApi
 import com.gcaguilar.biciradar.core.geo.GeoResult
 import com.gcaguilar.biciradar.core.geo.GeoSearchUseCase
@@ -758,6 +759,7 @@ private fun buildTripViewModel(
       tripRepository = tripRepository,
       settingsRepository = settingsRepository,
       authProvider = authProvider,
+      backendConfig = BackendConfig("https://backend.test"),
     )
   val surfaceMonitoringUseCase =
     SurfaceMonitoringUseCase(

@@ -195,7 +195,7 @@ internal fun TripScreen(
         }
       }
 
-      if (showPlanning) {
+      if (showPlanning && state.backendConfigured) {
         item("routines") {
           BiziSectionCard(title = stringResource(Res.string.routinesTitle)) {
             Text(
@@ -399,27 +399,29 @@ internal fun TripScreen(
               Spacer(Modifier.width(8.dp))
               Text(stringResource(Res.string.tripBikeRouteAction))
             }
-            OutlinedButton(
-              onClick = {
-                val now = currentLocalTimeSnapshot()
-                val travelMinutes = ((state.distanceToStation ?: 0) / 250) + 5
-                val totalMinutes = now.hour * 60 + travelMinutes
-                onCreateRoutineFromTrip(
-                  suggestedStation.id,
-                  suggestedStation.name,
-                  (totalMinutes / 60).mod(24),
-                  totalMinutes % 60,
+            if (state.backendConfigured) {
+              OutlinedButton(
+                onClick = {
+                  val now = currentLocalTimeSnapshot()
+                  val travelMinutes = ((state.distanceToStation ?: 0) / 250) + 5
+                  val totalMinutes = now.hour * 60 + travelMinutes
+                  onCreateRoutineFromTrip(
+                    suggestedStation.id,
+                    suggestedStation.name,
+                    (totalMinutes / 60).mod(24),
+                    totalMinutes % 60,
+                  )
+                },
+                modifier = Modifier.fillMaxWidth(),
+              ) {
+                Icon(
+                  imageVector = Icons.Filled.Schedule,
+                  contentDescription = null,
+                  modifier = Modifier.size(18.dp),
                 )
-              },
-              modifier = Modifier.fillMaxWidth(),
-            ) {
-              Icon(
-                imageVector = Icons.Filled.Schedule,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-              )
-              Spacer(Modifier.width(8.dp))
-              Text(stringResource(Res.string.tripCreateRoutineFromTrip))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(Res.string.tripCreateRoutineFromTrip))
+              }
             }
             if (state.destination != null) {
               OutlinedButton(
@@ -445,7 +447,7 @@ internal fun TripScreen(
               onStop = onStopMonitoring,
             )
           }
-        } else {
+        } else if (state.backendConfigured) {
           item("monitoring-setup") {
             TripMonitoringSetupCard(
               selectedDurationSeconds = state.selectedDurationSeconds,

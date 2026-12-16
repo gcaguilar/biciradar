@@ -30,6 +30,7 @@ import com.gcaguilar.biciradar.core.TripDestination
 import com.gcaguilar.biciradar.core.TripRepository
 import com.gcaguilar.biciradar.core.TripState
 import com.gcaguilar.biciradar.core.auth.NoOpAuthProvider
+import com.gcaguilar.biciradar.core.backend.BackendConfig
 import com.gcaguilar.biciradar.core.geo.GeoApi
 import com.gcaguilar.biciradar.core.geo.GeoResult
 import com.gcaguilar.biciradar.core.geo.GeoSearchUseCase
@@ -105,6 +106,7 @@ class SearchRadiusViewModelTest {
           tripRepository = tripRepository,
           settingsRepository = settingsRepository,
           authProvider = NoOpAuthProvider,
+          backendConfig = BackendConfig(),
         )
       val surfaceMonitoringUseCase =
         SurfaceMonitoringUseCase(

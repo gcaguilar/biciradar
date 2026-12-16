@@ -75,6 +75,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineEmptyDescrip
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineEmptyTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineMonitoringNote
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineStepsCount
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinesLocalUnavailable
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinesTitle
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
@@ -132,8 +133,10 @@ internal fun RoutineListScreen(
       )
     },
     floatingActionButton = {
-      FloatingActionButton(onClick = onCreateRoutine) {
-        Icon(imageVector = Icons.Filled.Add, contentDescription = stringResource(Res.string.routineCreateTitle))
+      if (state.isBackendConfigured) {
+        FloatingActionButton(onClick = onCreateRoutine) {
+          Icon(imageVector = Icons.Filled.Add, contentDescription = stringResource(Res.string.routineCreateTitle))
+        }
       }
     },
     containerColor = pageBackgroundColor(mobilePlatform),
@@ -163,19 +166,35 @@ internal fun RoutineListScreen(
             )
           }
         }
-        if (state.routines.isEmpty()) {
+        if (!state.isBackendConfigured) {
           item {
-            EmptyStatePlaceholder(
-              title = stringResource(Res.string.routineEmptyTitle),
-              description = stringResource(Res.string.routineEmptyDescription),
-            )
+            Card(modifier = Modifier.fillMaxWidth()) {
+              Text(
+                text = stringResource(Res.string.routinesLocalUnavailable),
+                style = MaterialTheme.typography.bodyMedium,
+                color = LocalBiziColors.current.muted,
+                modifier = Modifier.padding(16.dp),
+              )
+            }
           }
-          item {
-            Button(
-              onClick = onCreateRoutine,
-              modifier = Modifier.fillMaxWidth(),
-            ) {
-              Text(stringResource(Res.string.routineCreateTitle))
+        }
+        if (state.routines.isEmpty()) {
+          if (state.isBackendConfigured) {
+            item {
+              EmptyStatePlaceholder(
+                title = stringResource(Res.string.routineEmptyTitle),
+                description = stringResource(Res.string.routineEmptyDescription),
+              )
+            }
+          }
+          if (state.isBackendConfigured) {
+            item {
+              Button(
+                onClick = onCreateRoutine,
+                modifier = Modifier.fillMaxWidth(),
+              ) {
+                Text(stringResource(Res.string.routineCreateTitle))
+              }
             }
           }
         } else {

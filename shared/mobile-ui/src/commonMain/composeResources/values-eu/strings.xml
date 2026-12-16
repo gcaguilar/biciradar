@@ -532,6 +532,7 @@
     <string name="savedPlaceAlertsAccountBody">Alertak aplikazioa itxita dagoela ere iristen zaizkizu, eta horregatik kontu bat behar dute. Dituzun alertak pausatuta geratuko dira saioa hasi arte.</string>
     <string name="savedPlaceAlertsLocalTitle">Alertak ez daude erabilgarri</string>
     <string name="savedPlaceAlertsLocalBody">Alertak ez daude erabilgarri tokiko moduan: bertsio hau ez dago alerten zerbitzura konektatuta.</string>
+    <string name="routinesLocalUnavailable">Errutinak ez daude erabilgarri tokiko moduan: bertsio hau ez dago errutinen zerbitzura konektatuta.</string>
     <string name="savedPlaceAlertsNotNow">Orain ez</string>
     <string name="alertsRoutinesTitle">Alertak eta rutinak</string>
     <string name="clearUsageTitle">Ezabatu erabilera-datuak</string>

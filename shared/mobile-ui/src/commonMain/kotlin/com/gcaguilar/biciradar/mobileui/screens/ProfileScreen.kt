@@ -380,12 +380,14 @@ internal fun ProfileScreen(
             onClick = onOpenAlerts,
             testTag = BiziTestTags.ProfileAlertsAction,
           )
-          SettingsActionRow(
-            title = stringResource(Res.string.routinesManage),
-            description = stringResource(Res.string.tripRoutinesDescription),
-            onClick = onOpenRoutines,
-            testTag = BiziTestTags.ProfileRoutinesAction,
-          )
+          if (state.backendConfigured) {
+            SettingsActionRow(
+              title = stringResource(Res.string.routinesManage),
+              description = stringResource(Res.string.tripRoutinesDescription),
+              onClick = onOpenRoutines,
+              testTag = BiziTestTags.ProfileRoutinesAction,
+            )
+          }
           SettingsActionRow(
             title = stringResource(Res.string.shortcuts),
             description = stringResource(Res.string.shortcutsReviewCommands, mobilePlatform.profileAssistantName()),

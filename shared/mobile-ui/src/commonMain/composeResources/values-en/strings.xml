@@ -532,6 +532,7 @@
     <string name="savedPlaceAlertsAccountBody">Alerts reach you with the app closed, so they need an account. Your existing alerts stay paused until you sign in.</string>
     <string name="savedPlaceAlertsLocalTitle">Alerts unavailable</string>
     <string name="savedPlaceAlertsLocalBody">Alerts aren\'t available in local mode: this version isn\'t connected to the alerts service.</string>
+    <string name="routinesLocalUnavailable">Routines aren\'t available in local mode: this version isn\'t connected to the routines service.</string>
     <string name="savedPlaceAlertsNotNow">Not now</string>
     <string name="alertsRoutinesTitle">Alerts and routines</string>
     <string name="clearUsageTitle">Clear usage data</string>

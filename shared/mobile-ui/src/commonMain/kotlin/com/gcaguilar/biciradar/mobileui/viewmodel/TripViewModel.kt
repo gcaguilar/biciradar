@@ -73,6 +73,8 @@ data class TripUiState(
   val lastUpdatedEpoch: Long? = null,
   val stationsLoading: Boolean = false,
   val authState: AuthState = AuthState.Anonymous,
+  /** `false` en modo local: rutinas y vigilancia de estación dependen del backend. */
+  val backendConfigured: Boolean = false,
   val authLoginInProgress: Boolean = false,
   val authLoginError: Boolean = false,
 ) {
@@ -174,6 +176,7 @@ class TripViewModel(
         lastUpdatedEpoch = stationsState.lastUpdatedEpoch,
         stationsLoading = stationsState.isLoading,
         authState = authState,
+        backendConfigured = tripManagementUseCase.isBackendConfigured,
         authLoginInProgress = transient.authLoginInProgress,
         authLoginError = transient.authLoginError,
       )
@@ -199,6 +202,7 @@ class TripViewModel(
         lastUpdatedEpoch = effectiveStationsState.value.lastUpdatedEpoch,
         stationsLoading = effectiveStationsState.value.isLoading,
         authState = tripManagementUseCase.authState.value,
+        backendConfigured = tripManagementUseCase.isBackendConfigured,
       ),
     )
 
