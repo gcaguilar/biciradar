@@ -43,7 +43,7 @@
     <string name="nearbyNoSlotsNearby">Sense ancoratges a prop</string>
     <string name="nearbyUpdatingStations">Actualitzant estacions...</string>
     <string name="nearbyStations">Estacions properes</string>
-    <string name="nearbyRadiusFallbackHint">Si no hi ha estacions dins del radi, igualment et mostrarem la més propera.</string>
+    <string name="nearbyRadiusFallbackHint">Si no hi ha estacions dins del radi de cerca ràpida, igualment et mostrarem la més propera.</string>
     <string name="nearbyCardActionsHint">Toca qualsevol targeta per obrir el detall, desar-la o iniciar la ruta.</string>
     <string name="nearbyFiltersButton">Filtres</string>
     <string name="nearbyFiltersTitle">Filtres i ordre</string>
@@ -51,7 +51,8 @@
     <string name="nearbyBikeTypeBoth">Totes</string>
     <string name="nearbyBikeTypeElectric">Elèctriques</string>
     <string name="nearbyBikeTypeMechanical">Mecàniques</string>
-    <string name="nearbyFiltersMaxDistanceTitle">Distància màxima</string>
+    <string name="nearbyFiltersMaxDistanceTitle">Mostra fins a</string>
+    <string name="nearbyFiltersMaxDistanceHint">Només afecta aquesta llista. El radi de les accions ràpides es canvia a Ajustos.</string>
     <string name="nearbyDistanceOption500m">500 m</string>
     <string name="nearbyDistanceOption1km">1 km</string>
     <string name="nearbyDistanceOption2km">2 km</string>
@@ -83,8 +84,8 @@
     <string name="favoritesEmptyTitle">Encara no tens favorites</string>
     <string name="favoritesEmptyDescription">Desa estacions des del mapa per consultar-les més ràpid i compartir-les amb el rellotge.</string>
     <string name="profileSubtitle">Personalitza l\'experiència de l\'app i comparteix comentaris quan vulguis.</string>
-    <string name="nearbyStationRadius">Radi per a l\'estació propera</string>
-    <string name="nearbyStationRadiusDescription">Si no hi ha estacions dins del radi, l\'app igualment mostrarà la més propera i n\'indicarà la distància.</string>
+    <string name="nearbyStationRadius">Radi de cerca ràpida</string>
+    <string name="nearbyStationRadiusDescription">S\'usa per a les accions ràpides, ginys, rellotge i dreceres de veu: l\'estació amb bicis o forats més propera dins d\'aquest radi. Si no n\'hi ha cap, es mostra igualment la més propera i la seva distància.</string>
     <string name="shortcuts">Dreceres</string>
     <string name="shortcutsReviewCommands">Consulta totes les ordres de veu disponibles i com invocar-les amb %1$s.</string>
     <string name="openShortcutsGuide">Obre la guia de dreceres</string>

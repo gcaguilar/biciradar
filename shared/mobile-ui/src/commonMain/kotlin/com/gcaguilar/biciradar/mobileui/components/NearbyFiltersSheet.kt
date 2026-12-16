@@ -39,6 +39,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyFilterFavorit
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyFiltersBikeTypeTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyFiltersButton
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyFiltersFavoritesTitle
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyFiltersMaxDistanceHint
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyFiltersMaxDistanceTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyFiltersReset
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyFiltersSortTitle
@@ -135,6 +136,11 @@ internal fun NearbyFiltersSheet(
           )
         }
       }
+      Text(
+        text = stringResource(Res.string.nearbyFiltersMaxDistanceHint),
+        style = MaterialTheme.typography.bodySmall,
+        color = LocalBiziColors.current.muted,
+      )
 
       FilterChipSection(title = stringResource(Res.string.nearbyFiltersFavoritesTitle)) {
         SingleChoiceFilterChip(

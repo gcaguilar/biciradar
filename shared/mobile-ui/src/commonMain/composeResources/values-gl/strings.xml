@@ -43,7 +43,7 @@
     <string name="nearbyNoSlotsNearby">Sen ocos preto</string>
     <string name="nearbyUpdatingStations">Actualizando estacións...</string>
     <string name="nearbyStations">Estacións próximas</string>
-    <string name="nearbyRadiusFallbackHint">Se non hai estacións dentro do radio, seguirémosche a mostrar igualmente a máis próxima.</string>
+    <string name="nearbyRadiusFallbackHint">Se non hai estacións dentro do radio de busca rápida, seguirémosche a mostrar igualmente a máis próxima.</string>
     <string name="nearbyCardActionsHint">Toca calquera tarxeta para abrir o detalle, gardala ou lanzar a ruta.</string>
     <string name="nearbyFiltersButton">Filtros</string>
     <string name="nearbyFiltersTitle">Filtros e orde</string>
@@ -51,7 +51,8 @@
     <string name="nearbyBikeTypeBoth">Ambas</string>
     <string name="nearbyBikeTypeElectric">Eléctricas</string>
     <string name="nearbyBikeTypeMechanical">Mecánicas</string>
-    <string name="nearbyFiltersMaxDistanceTitle">Distancia máxima</string>
+    <string name="nearbyFiltersMaxDistanceTitle">Mostrar ata</string>
+    <string name="nearbyFiltersMaxDistanceHint">Só afecta a esta lista. O radio das accións rápidas cámbiase en Axustes.</string>
     <string name="nearbyDistanceOption500m">500 m</string>
     <string name="nearbyDistanceOption1km">1 km</string>
     <string name="nearbyDistanceOption2km">2 km</string>
@@ -122,8 +123,8 @@
     <string name="favoritesEmptyTitle">Aínda non tes favoritas</string>
     <string name="favoritesEmptyDescription">Garda estacións desde o mapa para consultalas máis rápido e compartilas co reloxo.</string>
     <string name="profileSubtitle">Personaliza a experiencia da app e comparte feedback cando queiras.</string>
-    <string name="nearbyStationRadius">Radio para estación próxima</string>
-    <string name="nearbyStationRadiusDescription">Se non hai estacións dentro do radio, a app mostrará igualmente a máis próxima e indicarache a distancia.</string>
+    <string name="nearbyStationRadius">Radio de busca rápida</string>
+    <string name="nearbyStationRadiusDescription">Úsase para as accións rápidas, widgets, reloxo e atallos de voz: a estación con bicis ou ocos máis próxima dentro deste radio. Se non hai ningunha, móstrase igualmente a máis próxima e a súa distancia.</string>
     <string name="shortcuts">Atallos</string>
     <string name="shortcutsReviewCommands">Consulta todos os comandos de voz dispoñibles e como invocalos con %1$s.</string>
     <string name="openShortcutsGuide">Abrir guía de atallos</string>

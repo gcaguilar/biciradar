@@ -43,7 +43,7 @@
     <string name="nearbyNoSlotsNearby">Ez dago gertuko lekurik</string>
     <string name="nearbyUpdatingStations">Geltokiak eguneratzen...</string>
     <string name="nearbyStations">Gertuko geltokiak</string>
-    <string name="nearbyRadiusFallbackHint">Erradioaren barruan geltokirik ez badago, hala ere hurbilena erakutsiko dizugu.</string>
+    <string name="nearbyRadiusFallbackHint">Bilaketa azkarraren erradioan geltokirik ez badago, hala ere hurbilena erakutsiko dizugu.</string>
     <string name="nearbyCardActionsHint">Ukitu edozein txartel xehetasunak irekitzeko, gordetzeko edo ibilbidea abiatzeko.</string>
     <string name="nearbyFiltersButton">Iragazkiak</string>
     <string name="nearbyFiltersTitle">Iragazkiak eta ordena</string>
@@ -51,7 +51,8 @@
     <string name="nearbyBikeTypeBoth">Biak</string>
     <string name="nearbyBikeTypeElectric">Elektrikoak</string>
     <string name="nearbyBikeTypeMechanical">Mekanikoak</string>
-    <string name="nearbyFiltersMaxDistanceTitle">Gehieneko distantzia</string>
+    <string name="nearbyFiltersMaxDistanceTitle">Erakutsi gehienez</string>
+    <string name="nearbyFiltersMaxDistanceHint">Zerrenda honi soilik eragiten dio. Ekintza azkarren erradioa Ezarpenetan aldatzen da.</string>
     <string name="nearbyDistanceOption500m">500 m</string>
     <string name="nearbyDistanceOption1km">1 km</string>
     <string name="nearbyDistanceOption2km">2 km</string>
@@ -83,8 +84,8 @@
     <string name="favoritesEmptyTitle">Oraindik ez duzu gogokorik</string>
     <string name="favoritesEmptyDescription">Gorde geltokiak mapatik azkarrago kontsultatzeko eta erlojuarekin partekatzeko.</string>
     <string name="profileSubtitle">Pertsonalizatu aplikazioaren esperientzia eta partekatu iritzia nahi duzunean.</string>
-    <string name="nearbyStationRadius">Gertuko geltokiaren erradioa</string>
-    <string name="nearbyStationRadiusDescription">Erradio barruan geltokirik ez badago, aplikazioak hurbilena erakutsiko du eta distantzia adieraziko dizu.</string>
+    <string name="nearbyStationRadius">Bilaketa azkarraren erradioa</string>
+    <string name="nearbyStationRadiusDescription">Ekintza azkarretan, widgetetan, erlojuan eta ahots-lasterbideetan erabiltzen da: erradio honetako bizikletak edo hutsuneak dituen geltokirik hurbilena. Bat ere ez badago, hurbilena eta bere distantzia erakusten dira.</string>
     <string name="shortcuts">Lasterbideak</string>
     <string name="shortcutsReviewCommands">%1$s erabilita erabilgarri dauden ahots komando guztiak eta nola deitu ikusi.</string>
     <string name="openShortcutsGuide">Ireki lasterbideen gida</string>

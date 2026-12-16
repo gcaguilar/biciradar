@@ -34,7 +34,11 @@ stations. It also has a **Filters** button that opens a panel where you can:
 
 - **Bike type**: both, e-bikes, or mechanical bikes. This option only appears in
   cities whose data distinguishes both types.
-- **Max distance**: 500 m, 1 km, or 2 km.
+- **Show up to** (maximum distance in the list): 500 m, 1 km, or 2 km. The
+  default is 2 km, so the list is capped at 2 km unless you pick a smaller
+  value. This only affects the list; the radius used by quick actions, widgets,
+  the watch and voice shortcuts is a separate **Quick search radius** setting
+  in Settings.
 - **Favorites only**: show only your saved stations.
 - **Sort by**: nearest, most bikes, most free slots, name, or best predicted
   availability.

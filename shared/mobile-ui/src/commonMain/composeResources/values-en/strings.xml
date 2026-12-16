@@ -43,7 +43,7 @@
     <string name="nearbyNoSlotsNearby">No nearby slots</string>
     <string name="nearbyUpdatingStations">Updating stations...</string>
     <string name="nearbyStations">Nearby stations</string>
-    <string name="nearbyRadiusFallbackHint">If there are no stations inside the radius, we'll still show you the nearest one.</string>
+    <string name="nearbyRadiusFallbackHint">If there are no stations inside the quick search radius, we'll still show you the nearest one.</string>
     <string name="nearbyCardActionsHint">Tap any card to open details, save it, or start the route.</string>
     <string name="nearbyFiltersButton">Filters</string>
     <string name="nearbyFiltersTitle">Filters and sort</string>
@@ -51,7 +51,8 @@
     <string name="nearbyBikeTypeBoth">Both</string>
     <string name="nearbyBikeTypeElectric">E-bikes</string>
     <string name="nearbyBikeTypeMechanical">Mechanical</string>
-    <string name="nearbyFiltersMaxDistanceTitle">Max distance</string>
+    <string name="nearbyFiltersMaxDistanceTitle">Show up to</string>
+    <string name="nearbyFiltersMaxDistanceHint">Only affects this list. The quick actions radius is set in Settings.</string>
     <string name="nearbyDistanceOption500m">500 m</string>
     <string name="nearbyDistanceOption1km">1 km</string>
     <string name="nearbyDistanceOption2km">2 km</string>
@@ -121,8 +122,8 @@
     <string name="favoritesEmptyTitle">You don't have favorites yet</string>
     <string name="favoritesEmptyDescription">Save stations from the map to check them faster and share them with the watch.</string>
     <string name="profileSubtitle">Customize the app experience and share feedback whenever you want.</string>
-    <string name="nearbyStationRadius">Nearby station radius</string>
-    <string name="nearbyStationRadiusDescription">If there are no stations inside the radius, the app will still show the nearest one and its distance.</string>
+    <string name="nearbyStationRadius">Quick search radius</string>
+    <string name="nearbyStationRadiusDescription">Used by quick actions, widgets, the watch and voice shortcuts to find the nearest station with bikes or free slots within this radius. If there is none, the app still shows the nearest one and its distance.</string>
     <string name="shortcuts">Shortcuts</string>
     <string name="shortcutsReviewCommands">Review all available voice commands and how to invoke them with %1$s.</string>
     <string name="openShortcutsGuide">Open shortcuts guide</string>
