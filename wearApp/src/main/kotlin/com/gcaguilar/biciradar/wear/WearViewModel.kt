@@ -270,6 +270,7 @@ internal class WearViewModel(
         stationId = stationId,
         stationName = station.name,
         remainingSeconds = DEFAULT_SURFACE_MONITORING_DURATION_SECONDS,
+        kind = SurfaceMonitoringKind.Docks,
       )
     }
     watchMonitoringBridge.requestStart(

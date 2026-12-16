@@ -125,7 +125,7 @@ class WearStationPresentationTest {
     assertEquals("Plaza Espana", state.title)
     assertEquals("Sin huecos", state.label)
     assertEquals("Hace 1 min", state.updatedText)
-    assertEquals("🚲 4  🅿 0 · Alt: Paraninfo (120 m)", state.body)
+    assertEquals("🚲 4  🅿 0 · Alternativa: Paraninfo (120 m)", state.body)
     assertEquals("home", state.stationId)
   }
 
@@ -208,7 +208,7 @@ class WearStationPresentationTest {
     assertEquals("1m 5s", state.countdownText)
     assertEquals(3, state.bikesAvailable)
     assertEquals(0, state.docksAvailable)
-    assertEquals("Alt: Paraninfo (120 m)", state.alternativeText)
+    assertEquals("Alternativa: Paraninfo (120 m)", state.alternativeText)
   }
 
   @Test

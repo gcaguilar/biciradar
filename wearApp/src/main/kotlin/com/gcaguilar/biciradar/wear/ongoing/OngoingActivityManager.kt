@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import com.gcaguilar.biciradar.core.SurfaceMonitoringKind
 import com.gcaguilar.biciradar.wear.R
 import com.gcaguilar.biciradar.wear.WearActivity
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +31,7 @@ class OngoingActivityManager(
   private var updateJob: Job? = null
   private var currentStationId: String? = null
   private var currentStationName: String? = null
+  private var currentKind: SurfaceMonitoringKind = SurfaceMonitoringKind.Docks
 
   init {
     createNotificationChannel()
@@ -42,9 +44,11 @@ class OngoingActivityManager(
     stationId: String,
     stationName: String,
     remainingSeconds: Int,
+    kind: SurfaceMonitoringKind = SurfaceMonitoringKind.Docks,
   ) {
     stopCurrentActivity()
 
+    currentKind = kind
     currentStationId = stationId
     currentStationName = stationName
 
@@ -131,9 +135,18 @@ class OngoingActivityManager(
     val notification =
       NotificationCompat
         .Builder(context, CHANNEL_ID)
-        .setContentTitle(context.getString(R.string.wear_ongoing_title))
-        .setContentText("$stationName • $timeText")
-        .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+        .setContentTitle(
+          context.getString(
+            if (currentKind ==
+              SurfaceMonitoringKind.Bikes
+            ) {
+              R.string.wear_monitoring_bikes
+            } else {
+              R.string.wear_monitoring_docks
+            },
+          ),
+        ).setContentText("$stationName • $timeText")
+        .setSmallIcon(R.drawable.ic_bike)
         .setOngoing(true)
         .setContentIntent(pendingIntent)
         .setCategory(NotificationCompat.CATEGORY_SERVICE)

@@ -1,6 +1,7 @@
 package com.gcaguilar.biciradar.wear.ongoing
 
 import android.content.Context
+import com.gcaguilar.biciradar.core.SurfaceMonitoringKind
 
 /**
  * Helper para gestionar ongoing activities de monitorización.
@@ -20,11 +21,13 @@ class MonitoringOngoingActivity(
     stationId: String,
     stationName: String,
     remainingSeconds: Int = 300, // 5 minutos por defecto
+    kind: SurfaceMonitoringKind = SurfaceMonitoringKind.Docks,
   ) {
     manager.startMonitoringActivity(
       stationId = stationId,
       stationName = stationName,
       remainingSeconds = remainingSeconds,
+      kind = kind,
     )
   }
 
