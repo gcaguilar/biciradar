@@ -72,7 +72,6 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.close
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.dark
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.dataSourceDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.dataSourceDetailsAction
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.dataSourceEnvironmentalDetail
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.dataSourceGbfsDetail
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.dataSourceTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.feedbackAndSuggestions
@@ -482,10 +481,6 @@ internal fun ProfileScreen(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
           Text(
             text = stringResource(Res.string.dataSourceGbfsDetail),
-            style = MaterialTheme.typography.bodySmall,
-          )
-          Text(
-            text = stringResource(Res.string.dataSourceEnvironmentalDetail),
             style = MaterialTheme.typography.bodySmall,
           )
         }

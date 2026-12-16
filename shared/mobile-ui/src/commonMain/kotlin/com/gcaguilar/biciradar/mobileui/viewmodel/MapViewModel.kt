@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gcaguilar.biciradar.core.DEFAULT_SEARCH_RADIUS_METERS
 import com.gcaguilar.biciradar.core.DataFreshness
-import com.gcaguilar.biciradar.core.EnvironmentalRepository
 import com.gcaguilar.biciradar.core.FavoritesRepository
 import com.gcaguilar.biciradar.core.GeoPoint
 import com.gcaguilar.biciradar.core.NearbyStationSelection
@@ -17,16 +16,10 @@ import com.gcaguilar.biciradar.core.TripMode
 import com.gcaguilar.biciradar.core.filterStationsByQuery
 import com.gcaguilar.biciradar.core.launchForTripMode
 import com.gcaguilar.biciradar.core.selectNearbyStationForTripMode
-import com.gcaguilar.biciradar.mobileui.MapEnvironmentalLayer
-import com.gcaguilar.biciradar.mobileui.MapEnvironmentalZoneSnapshot
 import com.gcaguilar.biciradar.mobileui.MapFilter
-import com.gcaguilar.biciradar.mobileui.activeEnvironmentalLayerForFilters
 import com.gcaguilar.biciradar.mobileui.applyMapFilters
 import com.gcaguilar.biciradar.mobileui.availableMapFilters
-import com.gcaguilar.biciradar.mobileui.buildMapEnvironmentalZoneSnapshots
-import com.gcaguilar.biciradar.mobileui.clearEnvironmentalMapFilters
 import com.gcaguilar.biciradar.mobileui.defaultAvailabilityMapFilterForTripMode
-import com.gcaguilar.biciradar.mobileui.isEnvironmentalMapFilter
 import com.gcaguilar.biciradar.mobileui.sanitizeActiveMapFilters
 import com.gcaguilar.biciradar.mobileui.stationAvailabilityFilters
 import com.gcaguilar.biciradar.mobileui.toggleMapFilterSelection
@@ -47,7 +40,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-internal data class MapEnvironmentalUiState(
+internal data class MapUiState(
   val stations: List<Station> = emptyList(),
   val favoriteIds: Set<String> = emptySet(),
   val loading: Boolean = false,
@@ -64,23 +57,20 @@ internal data class MapEnvironmentalUiState(
   val searchRadiusMeters: Int = DEFAULT_SEARCH_RADIUS_METERS,
   val userLocation: GeoPoint? = null,
   val availableFilters: Set<MapFilter> = emptySet(),
-  val zones: List<MapEnvironmentalZoneSnapshot> = emptyList(),
   val persistedActiveFilters: Set<MapFilter> = emptySet(),
   /** Explicit filters plus the trip mode's recommended availability filter, if none is explicit. */
   val activeFilters: Set<MapFilter> = emptySet(),
   val tripMode: TripMode = TripMode.Pedestrian,
-  val activeEnvironmentalLayer: MapEnvironmentalLayer? = null,
   val selectedMapStation: Station? = null,
   val selectedMapStationId: String? = null,
   val hasExplicitMapSelection: Boolean = false,
   val isShowingNearestSelection: Boolean = false,
   val isShowingNearestFallback: Boolean = false,
   val isCardDismissed: Boolean = false,
-  val showEnvironmentalSheet: Boolean = false,
   val recenterRequestToken: Int = 0,
 )
 
-private data class MapEnvironmentalMutableState(
+private data class MapMutableState(
   val searchQuery: String = "",
   val persistedActiveFilters: Set<MapFilter> = emptySet(),
   /** True once the user explicitly toggled an availability filter in this session. */
@@ -88,7 +78,6 @@ private data class MapEnvironmentalMutableState(
   val selectedMapStationId: String? = null,
   val hasExplicitMapSelection: Boolean = false,
   val isCardDismissed: Boolean = false,
-  val showEnvironmentalSheet: Boolean = false,
   val recenterRequestToken: Int = 0,
 )
 
@@ -96,7 +85,7 @@ private data class DerivedMapInputs(
   val stationsState: StationsState,
   val favoriteIds: Set<String>,
   val searchRadiusMeters: Int,
-  val state: MapEnvironmentalMutableState,
+  val state: MapMutableState,
 )
 
 private data class ResolvedMapSelection(
@@ -109,38 +98,17 @@ private data class ResolvedMapSelection(
 @ViewModelKey
 @ContributesIntoMap(AppScope::class)
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class MapEnvironmentalViewModel(
-  private val environmentalRepository: EnvironmentalRepository,
+internal class MapViewModel(
   private val settingsRepository: SettingsRepository,
   private val stationsRepository: StationsRepository,
   private val favoritesRepository: FavoritesRepository,
   private val routeLauncher: RouteLauncher,
 ) : ViewModel() {
-  private val mutableState = MutableStateFlow(MapEnvironmentalMutableState())
-  private val latestFilteredStations = MutableStateFlow(emptyList<Station>())
-  private val latestLayer = MutableStateFlow<MapEnvironmentalLayer?>(null)
+  private val mutableState = MutableStateFlow(MapMutableState())
 
   // Internal flows — populated either from repos (production) or via push methods (tests/external)
   private val stationsStateInternal = MutableStateFlow(StationsState())
   private val favoriteIdsInternal = MutableStateFlow(emptySet<String>())
-
-  private val zonesState: StateFlow<List<MapEnvironmentalZoneSnapshot>> =
-    combine(
-      latestFilteredStations,
-      latestLayer,
-    ) { stations, layer ->
-      stations to layer
-    }.mapLatest { (stations, layer) ->
-      if (layer == null || stations.isEmpty()) {
-        emptyList()
-      } else {
-        buildEnvironmentalZones(stations)
-      }
-    }.stateIn(
-      viewModelScope,
-      SharingStarted.Eagerly,
-      emptyList(),
-    )
 
   private val searchPreferences: Flow<Pair<Int, TripMode>> =
     combine(
@@ -148,26 +116,24 @@ internal class MapEnvironmentalViewModel(
       settingsRepository.tripMode,
     ) { radius, mode -> radius to mode }
 
-  val uiState: StateFlow<MapEnvironmentalUiState> =
+  val uiState: StateFlow<MapUiState> =
     combine(
       stationsStateInternal,
       favoriteIdsInternal,
       searchPreferences,
       mutableState,
-      zonesState,
-    ) { stationsState, favoriteIds, (searchRadiusMeters, tripMode), state, zones ->
+    ) { stationsState, favoriteIds, (searchRadiusMeters, tripMode), state ->
       buildUiState(
         stationsState = stationsState,
         favoriteIds = favoriteIds,
         searchRadiusMeters = searchRadiusMeters,
         tripMode = tripMode,
         state = state,
-        zones = zones,
       )
     }.stateIn(
       viewModelScope,
       SharingStarted.Eagerly,
-      MapEnvironmentalUiState(),
+      MapUiState(),
     )
 
   init {
@@ -187,13 +153,6 @@ internal class MapEnvironmentalViewModel(
           .mapNotNull { name -> MapFilter.entries.firstOrNull { it.name == name } }
           .toSet()
       mutableState.update { it.copy(persistedActiveFilters = persistedFilters) }
-      // Only restore the environmental layer if filters actually specify one.
-      // Passing null here would overwrite any layer set via onEnvironmentalLayerChanged()
-      // before this coroutine ran (e.g. in tests or on rapid navigation).
-      val bootstrappedLayer = activeEnvironmentalLayerForFilters(persistedFilters)
-      if (bootstrappedLayer != null) {
-        latestLayer.value = bootstrappedLayer
-      }
     }
 
     combine(
@@ -222,10 +181,6 @@ internal class MapEnvironmentalViewModel(
     favoriteIdsInternal.value = ids
   }
 
-  fun onEnvironmentalLayerChanged(layer: MapEnvironmentalLayer?) {
-    latestLayer.value = layer
-  }
-
   fun onAvailableFiltersChanged(availableFilters: Set<MapFilter>) {
     val current = mutableState.value.persistedActiveFilters
     val sanitized = sanitizeActiveMapFilters(current, availableFilters)
@@ -237,7 +192,6 @@ internal class MapEnvironmentalViewModel(
           hasExplicitAvailabilityFilter = it.hasExplicitAvailabilityFilter || hasExplicitAvailability,
         )
       }
-      latestLayer.value = activeEnvironmentalLayerForFilters(sanitized)
       persistFilters(sanitized)
     }
   }
@@ -277,7 +231,6 @@ internal class MapEnvironmentalViewModel(
         hasExplicitAvailabilityFilter = stationAvailabilityFilters(filters).isNotEmpty(),
       )
     }
-    latestLayer.value = activeEnvironmentalLayerForFilters(filters)
     persistFilters(filters)
   }
 
@@ -297,11 +250,9 @@ internal class MapEnvironmentalViewModel(
     mutableState.update {
       it.copy(
         persistedActiveFilters = next,
-        hasExplicitAvailabilityFilter = it.hasExplicitAvailabilityFilter || !isEnvironmentalMapFilter(filter),
-        showEnvironmentalSheet = if (isEnvironmentalMapFilter(filter)) filter in next else it.showEnvironmentalSheet,
+        hasExplicitAvailabilityFilter = true,
       )
     }
-    latestLayer.value = activeEnvironmentalLayerForFilters(next)
     persistFilters(next)
   }
 
@@ -334,26 +285,6 @@ internal class MapEnvironmentalViewModel(
     }
   }
 
-  fun onEnvironmentalSheetShown() {
-    mutableState.update { it.copy(showEnvironmentalSheet = true) }
-  }
-
-  fun onEnvironmentalSheetDismissed() {
-    mutableState.update { it.copy(showEnvironmentalSheet = false) }
-  }
-
-  fun onClearEnvironmentalFilters() {
-    val next = clearEnvironmentalMapFilters(uiState.value.persistedActiveFilters)
-    mutableState.update {
-      it.copy(
-        persistedActiveFilters = next,
-        showEnvironmentalSheet = false,
-      )
-    }
-    latestLayer.value = activeEnvironmentalLayerForFilters(next)
-    persistFilters(next)
-  }
-
   fun onRefresh() {
     viewModelScope.launch { stationsRepository.forceRefresh() }
   }
@@ -375,9 +306,8 @@ internal class MapEnvironmentalViewModel(
     favoriteIds: Set<String>,
     searchRadiusMeters: Int,
     tripMode: TripMode,
-    state: MapEnvironmentalMutableState,
-    zones: List<MapEnvironmentalZoneSnapshot>,
-  ): MapEnvironmentalUiState {
+    state: MapMutableState,
+  ): MapUiState {
     val filteredStations = filterStationsByQuery(stationsState.stations, state.searchQuery)
     val availableFilters = availableMapFilters(filteredStations)
     val persistedActiveFilters = sanitizeActiveMapFilters(state.persistedActiveFilters, availableFilters)
@@ -392,9 +322,8 @@ internal class MapEnvironmentalViewModel(
     val nearestSelection = selectNearbyStationForTripMode(stationsState.stations, searchRadiusMeters, tripMode)
     // Trust mutableState directly — explicit reconciliation is done via reconcileSelection().
     val selectedStation = state.selectedMapStationId?.let { id -> mapStations.firstOrNull { it.id == id } }
-    val activeLayer = activeEnvironmentalLayerForFilters(activeFilters)
 
-    return MapEnvironmentalUiState(
+    return MapUiState(
       stations = mapStations,
       favoriteIds = favoriteIds,
       loading = stationsState.isLoading,
@@ -406,11 +335,9 @@ internal class MapEnvironmentalViewModel(
       searchRadiusMeters = searchRadiusMeters,
       userLocation = stationsState.userLocation,
       availableFilters = availableFilters,
-      zones = zones,
       persistedActiveFilters = persistedActiveFilters,
       activeFilters = activeFilters,
       tripMode = tripMode,
-      activeEnvironmentalLayer = activeLayer,
       selectedMapStation = selectedStation,
       selectedMapStationId = state.selectedMapStationId,
       hasExplicitMapSelection = state.hasExplicitMapSelection,
@@ -419,7 +346,6 @@ internal class MapEnvironmentalViewModel(
       isShowingNearestFallback =
         state.selectedMapStationId == nearestSelection.highlightedStation?.id && nearestSelection.usesFallback,
       isCardDismissed = state.isCardDismissed,
-      showEnvironmentalSheet = state.showEnvironmentalSheet,
       recenterRequestToken = state.recenterRequestToken,
     )
   }
@@ -430,14 +356,9 @@ internal class MapEnvironmentalViewModel(
     val sanitizedFilters = sanitizeActiveMapFilters(inputs.state.persistedActiveFilters, availableFilters)
     if (sanitizedFilters != inputs.state.persistedActiveFilters) {
       mutableState.update { it.copy(persistedActiveFilters = sanitizedFilters) }
-      latestLayer.value = activeEnvironmentalLayerForFilters(sanitizedFilters)
       persistFilters(sanitizedFilters)
       return
     }
-
-    latestFilteredStations.update { filteredStations }
-    // Note: latestLayer is NOT updated here — it is set exclusively by explicit layer/filter methods
-    // to avoid overwriting externally-pushed layers when stations or other state changes.
   }
 
   private fun persistFilters(filters: Set<MapFilter>) {
@@ -445,15 +366,6 @@ internal class MapEnvironmentalViewModel(
       settingsRepository.setPersistedMapFilterNames(filters.mapTo(linkedSetOf()) { it.name })
     }
   }
-
-  private suspend fun buildEnvironmentalZones(stations: List<Station>): List<MapEnvironmentalZoneSnapshot> =
-    buildMapEnvironmentalZoneSnapshots(stations).map { zone ->
-      val reading = environmentalRepository.readingAt(zone.centerLatitude, zone.centerLongitude)
-      zone.copy(
-        airQualityScore = reading?.airQualityIndex,
-        pollenScore = reading?.pollenIndex,
-      )
-    }
 }
 
 /**

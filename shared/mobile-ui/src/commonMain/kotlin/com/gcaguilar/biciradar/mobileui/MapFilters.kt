@@ -17,8 +17,6 @@ internal enum class MapFilter(
   ONLY_SLOTS(Res.string.mapFilterOnlySlots),
   ONLY_EBIKES(Res.string.mapFilterOnlyEbikes),
   ONLY_REGULAR_BIKES(Res.string.mapFilterOnlyRegularBikes),
-  AIR_QUALITY(Res.string.mapFilterAirQuality),
-  POLLEN(Res.string.mapFilterPollen),
 }
 
 internal val MapFilterSetSaver: Saver<Set<MapFilter>, Any> =
@@ -29,12 +27,6 @@ internal val MapFilterSetSaver: Saver<Set<MapFilter>, Any> =
         .mapNotNull { name -> MapFilter.entries.firstOrNull { it.name == name } }
         .toSet()
     },
-  )
-
-private val environmentalMapFilters =
-  setOf(
-    MapFilter.AIR_QUALITY,
-    MapFilter.POLLEN,
   )
 
 private val stationAvailabilityMapFilters =
@@ -48,8 +40,6 @@ private val stationAvailabilityMapFilters =
     MapFilter.ONLY_REGULAR_BIKES,
   )
 
-internal fun isEnvironmentalMapFilter(filter: MapFilter): Boolean = filter in environmentalMapFilters
-
 internal fun stationAvailabilityFilters(activeFilters: Set<MapFilter>): Set<MapFilter> =
   activeFilters.filterTo(linkedSetOf()) { it in stationAvailabilityMapFilters }
 
@@ -62,8 +52,7 @@ internal fun defaultAvailabilityMapFilterForTripMode(mode: TripMode): MapFilter 
 
 /**
  * Orders the visible chips so the mode's primary availability filter comes first
- * and its counterpart last, keeping the granular filters and environmental
- * layers in between and at the end.
+ * and its counterpart last, keeping the granular filters in between.
  */
 internal fun orderedMapFiltersForTripMode(
   mode: TripMode,
@@ -84,7 +73,7 @@ internal fun orderedMapFiltersForTripMode(
         else -> 1
       }
     }
-  return (orderedAvailability + environmentalMapFilters).filter { it in availableFilters }
+  return orderedAvailability.filter { it in availableFilters }
 }
 
 internal fun toggleMapFilterSelection(
@@ -95,20 +84,10 @@ internal fun toggleMapFilterSelection(
     return activeFilters - toggledFilter
   }
 
-  val filtersToReplace =
-    if (isEnvironmentalMapFilter(toggledFilter)) {
-      environmentalMapFilters
-    } else {
-      stationAvailabilityMapFilters
-    }
-
   return activeFilters
-    .filterNotTo(linkedSetOf()) { it in filtersToReplace }
+    .filterNotTo(linkedSetOf()) { it in stationAvailabilityMapFilters }
     .apply { add(toggledFilter) }
 }
-
-internal fun clearEnvironmentalMapFilters(activeFilters: Set<MapFilter>): Set<MapFilter> =
-  activeFilters - environmentalMapFilters
 
 internal fun availableMapFilters(stations: List<Station>): Set<MapFilter> {
   if (stations.isEmpty()) return MapFilter.entries.toSet()
@@ -118,30 +97,17 @@ internal fun availableMapFilters(stations: List<Station>): Set<MapFilter> {
       stations.any { station ->
         when (filter) {
           MapFilter.HAS_BIKES -> station.bikesAvailable > 0
-
           MapFilter.HAS_SLOTS -> station.slotsFree > 0
-
           MapFilter.BIKES_AND_SLOTS -> station.bikesAvailable > 0 && station.slotsFree > 0
-
           MapFilter.ONLY_BIKES -> station.bikesAvailable > 0 && station.slotsFree == 0
-
           MapFilter.ONLY_SLOTS -> station.bikesAvailable == 0 && station.slotsFree > 0
-
           MapFilter.ONLY_EBIKES -> station.ebikesAvailable > 0
-
           MapFilter.ONLY_REGULAR_BIKES -> station.regularBikesAvailable > 0
-
-          MapFilter.AIR_QUALITY,
-          MapFilter.POLLEN,
-          -> false
         }
       }
     }
 
-  return linkedSetOf<MapFilter>().apply {
-    addAll(availableAvailabilityFilters)
-    addAll(environmentalMapFilters)
-  }
+  return availableAvailabilityFilters
 }
 
 internal fun sanitizeActiveMapFilters(
@@ -160,22 +126,12 @@ internal fun applyMapFilters(
     availabilityFilters.any { filter ->
       when (filter) {
         MapFilter.HAS_BIKES -> station.bikesAvailable > 0
-
         MapFilter.HAS_SLOTS -> station.slotsFree > 0
-
         MapFilter.BIKES_AND_SLOTS -> station.bikesAvailable > 0 && station.slotsFree > 0
-
         MapFilter.ONLY_BIKES -> station.bikesAvailable > 0 && station.slotsFree == 0
-
         MapFilter.ONLY_SLOTS -> station.bikesAvailable == 0 && station.slotsFree > 0
-
         MapFilter.ONLY_EBIKES -> station.ebikesAvailable > 0
-
         MapFilter.ONLY_REGULAR_BIKES -> station.regularBikesAvailable > 0
-
-        MapFilter.AIR_QUALITY,
-        MapFilter.POLLEN,
-        -> true
       }
     }
   }

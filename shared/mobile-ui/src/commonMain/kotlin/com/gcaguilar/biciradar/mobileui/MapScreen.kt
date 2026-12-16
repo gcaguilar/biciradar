@@ -35,18 +35,17 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.mapUpdateFailed
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.retry
 import com.gcaguilar.biciradar.mobileui.components.BiziBottomSheet
 import com.gcaguilar.biciradar.mobileui.components.EmptyStatePlaceholder
-import com.gcaguilar.biciradar.mobileui.components.map.EnvironmentalLayerCard
 import com.gcaguilar.biciradar.mobileui.components.map.MapControls
 import com.gcaguilar.biciradar.mobileui.components.map.MapFiltersPanel
 import com.gcaguilar.biciradar.mobileui.components.map.MapSearchBar
 import com.gcaguilar.biciradar.mobileui.components.map.StationDetailBottomSheet
-import com.gcaguilar.biciradar.mobileui.viewmodel.MapEnvironmentalUiState
+import com.gcaguilar.biciradar.mobileui.viewmodel.MapUiState
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 internal fun MapScreen(
-  state: MapEnvironmentalUiState,
+  state: MapUiState,
   mobilePlatform: MobileUiPlatform,
   onRefreshStations: () -> Unit,
   isMapReady: Boolean,
@@ -58,46 +57,10 @@ internal fun MapScreen(
   onStationSelectedOnMap: (String) -> Unit,
   onStationCardDismissed: () -> Unit,
   onRecenterRequested: () -> Unit,
-  onEnvironmentalSheetShown: () -> Unit,
-  onEnvironmentalSheetDismissed: () -> Unit,
-  onClearEnvironmentalFilters: () -> Unit,
   onToggleFilter: (MapFilter, Set<MapFilter>) -> Unit,
   paddingValues: PaddingValues,
 ) {
   val nearestStation = state.nearestSelection.highlightedStation
-  val environmentalZoneSnapshots =
-    remember(state.activeEnvironmentalLayer, state.stations, state.zones) {
-      if (state.activeEnvironmentalLayer == null) {
-        emptyList()
-      } else {
-        state.zones.ifEmpty { buildMapEnvironmentalZoneSnapshots(state.stations) }
-      }
-    }
-  val platformEnvironmentalOverlay =
-    remember(state.activeEnvironmentalLayer, environmentalZoneSnapshots) {
-      state.activeEnvironmentalLayer?.let { layer ->
-        EnvironmentalOverlayData(
-          layer =
-            when (layer) {
-              MapEnvironmentalLayer.AirQuality -> EnvironmentalOverlayLayer.AirQuality
-              MapEnvironmentalLayer.Pollen -> EnvironmentalOverlayLayer.Pollen
-            },
-          zones =
-            environmentalZoneSnapshots.mapNotNull { zone ->
-              val value =
-                when (layer) {
-                  MapEnvironmentalLayer.AirQuality -> zone.airQualityScore
-                  MapEnvironmentalLayer.Pollen -> zone.pollenScore
-                } ?: return@mapNotNull null
-              EnvironmentalOverlayZone(
-                center = GeoPoint(zone.centerLatitude, zone.centerLongitude),
-                value = value,
-              )
-            },
-        )
-      }
-    }
-
   Box(
     modifier =
       Modifier
@@ -115,7 +78,6 @@ internal fun MapScreen(
         onStationSelectedOnMap(station.id)
       },
       recenterRequestToken = state.recenterRequestToken,
-      environmentalOverlay = platformEnvironmentalOverlay,
     )
 
     // Panel superior con búsqueda y filtros
@@ -228,27 +190,9 @@ internal fun MapScreen(
         if (mobilePlatform != MobileUiPlatform.Desktop) {
           MapControls(
             enabled = state.userLocation != null || state.stations.isNotEmpty(),
-            showEnvironmentalButton = state.activeEnvironmentalLayer != null,
             onRecenterClick = onRecenterRequested,
-            onEnvironmentalClick = onEnvironmentalSheetShown,
           )
         }
-      }
-    }
-
-    // Bottom sheet de capa ambiental
-    if (state.activeEnvironmentalLayer != null && state.showEnvironmentalSheet) {
-      val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-      BiziBottomSheet(
-        onDismissRequest = onEnvironmentalSheetDismissed,
-        sheetState = sheetState,
-        containerColor = LocalBiziColors.current.surface,
-      ) {
-        EnvironmentalLayerCard(
-          layer = state.activeEnvironmentalLayer,
-          zones = environmentalZoneSnapshots,
-          onClear = onClearEnvironmentalFilters,
-        )
       }
     }
   }

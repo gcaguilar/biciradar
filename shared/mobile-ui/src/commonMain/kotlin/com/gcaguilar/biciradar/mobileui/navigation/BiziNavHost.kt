@@ -25,7 +25,7 @@ import com.gcaguilar.biciradar.core.PlatformBindings
 import com.gcaguilar.biciradar.mobileui.BiziMobileAppContent
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import com.gcaguilar.biciradar.mobileui.viewmodel.FavoritesViewModel
-import com.gcaguilar.biciradar.mobileui.viewmodel.MapEnvironmentalViewModel
+import com.gcaguilar.biciradar.mobileui.viewmodel.MapViewModel
 import com.gcaguilar.biciradar.mobileui.viewmodel.NearbyViewModel
 import com.gcaguilar.biciradar.mobileui.viewmodel.ProfileViewModel
 import com.gcaguilar.biciradar.mobileui.viewmodel.RoutineEditorViewModel
@@ -154,14 +154,14 @@ internal fun BiziNavHost(
     composable<Screen.Map>(
       deepLinks = listOf(navDeepLink<Screen.Map>(basePath = DeepLinks.MAP_URI)),
     ) {
-      val mapEnvironmentalViewModel = metroViewModel<MapEnvironmentalViewModel>(key = "map-environment")
+      val mapViewModel = metroViewModel<MapViewModel>(key = "map")
       LaunchedEffect(initialMapSearchQuery) {
         val query = initialMapSearchQuery ?: return@LaunchedEffect
-        mapEnvironmentalViewModel.onSearchQueryChange(query)
+        mapViewModel.onSearchQueryChange(query)
         onInitialMapSearchQueryConsumed()
       }
       BiziMobileAppContent.MapScreenContent(
-        viewModel = mapEnvironmentalViewModel,
+        viewModel = mapViewModel,
         mobilePlatform = mobilePlatform,
         isMapReady = isMapReady,
         onStationSelected =

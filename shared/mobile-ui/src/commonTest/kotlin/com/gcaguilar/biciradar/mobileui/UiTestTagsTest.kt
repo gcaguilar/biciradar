@@ -18,7 +18,6 @@ class UiTestTagsTest {
     assertEquals("alert_threshold_value", BiziTestTags.AlertThresholdValue)
     assertEquals("alert_editor_save", BiziTestTags.AlertEditorSave)
     assertEquals("map_recenter", BiziTestTags.MapRecenter)
-    assertEquals("map_environmental_details", BiziTestTags.MapEnvironmentalDetails)
     assertEquals("nearby_location_banner", BiziTestTags.NearbyLocationBanner)
     assertEquals("nearby_location_banner_allow", BiziTestTags.NearbyLocationBannerAllow)
     assertEquals("nearby_location_banner_settings", BiziTestTags.NearbyLocationBannerSettings)
@@ -80,7 +79,7 @@ class UiTestTagsTest {
     val tags =
       listOf(
         BiziTestTags.stationRow("station-1"),
-        BiziTestTags.mapFilter(MapFilter.AIR_QUALITY.name),
+        BiziTestTags.mapFilter(MapFilter.ONLY_BIKES.name),
         BiziTestTags.routineDay("MONDAY"),
         BiziTestTags.savedPlaceAction("custom-category", "clear"),
       )

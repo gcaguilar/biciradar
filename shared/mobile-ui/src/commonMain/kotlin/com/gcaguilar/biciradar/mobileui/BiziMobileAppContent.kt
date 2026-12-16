@@ -563,7 +563,7 @@ internal object BiziMobileAppContent {
 
   @Composable
   fun MapScreenContent(
-    viewModel: com.gcaguilar.biciradar.mobileui.viewmodel.MapEnvironmentalViewModel,
+    viewModel: com.gcaguilar.biciradar.mobileui.viewmodel.MapViewModel,
     mobilePlatform: MobileUiPlatform,
     isMapReady: Boolean,
     onStationSelected: (Station) -> Unit,
@@ -583,9 +583,6 @@ internal object BiziMobileAppContent {
       onStationSelectedOnMap = viewModel::onStationSelected,
       onStationCardDismissed = viewModel::onStationCardDismissed,
       onRecenterRequested = viewModel::onRecenterRequested,
-      onEnvironmentalSheetShown = viewModel::onEnvironmentalSheetShown,
-      onEnvironmentalSheetDismissed = viewModel::onEnvironmentalSheetDismissed,
-      onClearEnvironmentalFilters = viewModel::onClearEnvironmentalFilters,
       onToggleFilter = viewModel::onToggleFilter,
       paddingValues = paddingValues,
     )

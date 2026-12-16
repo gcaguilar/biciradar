@@ -16,7 +16,6 @@ internal actual fun PlatformStationMap(
   onMapClick: ((GeoPoint) -> Unit)?,
   pinLocation: GeoPoint?,
   recenterRequestToken: Int,
-  environmentalOverlay: EnvironmentalOverlayData?,
   stationSnippet: (Station) -> String,
   pinTitle: String,
 ) {
@@ -33,7 +32,6 @@ internal actual fun PlatformStationMap(
       onMapClick = onMapClick,
       pinLocation = pinLocation,
       recenterRequestToken = recenterRequestToken,
-      environmentalOverlay = environmentalOverlay,
       stationSnippet = stationSnippet,
       pinTitle = pinTitle,
     )

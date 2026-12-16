@@ -355,16 +355,6 @@
     <string name="notificacionPersistenteViaje">Notificación persistente durante la monitorización de viaje</string>
     <string name="mapFilterOnlyEbikes">Solo eléctricas</string>
     <string name="mapFilterOnlyRegularBikes">Solo mecánicas</string>
-    <string name="mapFilterAirQuality">Calidad del aire</string>
-    <string name="mapFilterPollen">Polen</string>
-    <string name="mapEnvironmentalLayerHint">Vista ambiental estimada por zonas. Pulsa “Quitar capa” para volver al mapa normal.</string>
-    <string name="mapClearEnvironmentalLayer">Quitar capa</string>
-    <string name="environmentalLegendGood">Bueno</string>
-    <string name="environmentalLegendModerate">Moderado</string>
-    <string name="environmentalLegendPoor">Malo</string>
-    <string name="environmentalLegendLow">Bajo</string>
-    <string name="environmentalLegendMedium">Medio</string>
-    <string name="environmentalLegendHigh">Alto</string>
     <string name="loadingStationsFavoritesShortcuts">Cargando estaciones, favoritas y atajos…</string>
     <string name="preparingIphoneExperience">Preparando la experiencia en iPhone…</string>
     <string name="preparingAndroidExperience">Preparando la experiencia en Android…</string>
@@ -385,7 +375,6 @@
     <string name="dataSourceDescription">Los datos de estaciones proceden de servicios de datos abiertos (GBFS) proporcionados por los operadores de bicicletas compartidas. Esta app no está afiliada con ninguna empresa oficial de bicicletas compartidas.</string>
     <string name="dataSourceDetailsAction">Ver detalle de fuentes</string>
     <string name="dataSourceGbfsDetail">Estaciones: usamos feeds GBFS públicos de cada operador (station_information y station_status), con refresco periódico y normalización por ciudad.</string>
-    <string name="dataSourceEnvironmentalDetail">Calidad del aire y polen: usamos Open-Meteo Air Quality/Pollen API según coordenadas de la zona, con caché temporal para evitar peticiones excesivas.</string>
     <string name="onboardingAllow">Permitir</string>
     <string name="onboardingLater">Más tarde</string>
     <string name="onboardingHighlightsTitle">Todo lo que puedes hacer</string>

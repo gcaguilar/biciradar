@@ -48,7 +48,7 @@ Stable, localized-independent tags live in `BiziTestTags`
 `Modifier.testTag(...)`:
 
 - `onboarding_*`, `favorites_alerts_button`, `map_recenter`,
-  `map_environmental_details`, `map_filter_<FILTER_NAME>`, `tab_*`
+  `map_filter_<FILTER_NAME>`, `tab_*`
   (`tab_nearby`, `tab_map`, `tab_favorites`, `tab_trip`, `tab_settings`);
 - `station_row_<id>`, `station_save_toggle`, `station_alert_<role>`,
   `station_alert_bell_<id>`, plus station card actions;

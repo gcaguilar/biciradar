@@ -355,16 +355,6 @@
     <string name="notificacionPersistenteViaje">Notificación persistente durante a monitorización da viaxe</string>
     <string name="mapFilterOnlyEbikes">Só eléctricas</string>
     <string name="mapFilterOnlyRegularBikes">Só mecánicas</string>
-    <string name="mapFilterAirQuality">Calidade do aire</string>
-    <string name="mapFilterPollen">Pole</string>
-    <string name="mapEnvironmentalLayerHint">Vista ambiental estimada por zonas. Pulsa "Quitar capa" para volver ao mapa normal.</string>
-    <string name="mapClearEnvironmentalLayer">Quitar capa</string>
-    <string name="environmentalLegendGood">Bo</string>
-    <string name="environmentalLegendModerate">Moderado</string>
-    <string name="environmentalLegendPoor">Malo</string>
-    <string name="environmentalLegendLow">Baixo</string>
-    <string name="environmentalLegendMedium">Medio</string>
-    <string name="environmentalLegendHigh">Alto</string>
     <string name="loadingStationsFavoritesShortcuts">Cargando estacións, favoritas e atallos…</string>
     <string name="preparingIphoneExperience">Preparando a experiencia en iPhone…</string>
     <string name="preparingAndroidExperience">Preparando a experiencia en Android…</string>
@@ -385,7 +375,6 @@
     <string name="dataSourceDescription">Os datos de estacións proveñen de servizos de datos abertos (GBFS) proporcionados polos operadores de bicicletas compartidas. Esta app non está afiliada con ningunha empresa oficial de bicicletas compartidas.</string>
     <string name="dataSourceDetailsAction">Ver detalle das fontes</string>
     <string name="dataSourceGbfsDetail">Estacións: usamos feeds GBFS públicos de cada operador (station_information e station_status), con refresco periódico e normalización por cidade.</string>
-    <string name="dataSourceEnvironmentalDetail">Calidade do aire e pole: usamos a Open-Meteo Air Quality/Pollen API segundo as coordenadas da zona, con caché temporal para evitar peticións excesivas.</string>
     <string name="onboardingAllow">Permitir</string>
     <string name="onboardingLater">Máis tarde</string>
     <string name="onboardingHighlightsTitle">Todo o que podes facer</string>

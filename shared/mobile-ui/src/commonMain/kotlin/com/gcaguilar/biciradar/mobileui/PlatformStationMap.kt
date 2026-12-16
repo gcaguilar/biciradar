@@ -5,30 +5,6 @@ import androidx.compose.ui.Modifier
 import com.gcaguilar.biciradar.core.GeoPoint
 import com.gcaguilar.biciradar.core.Station
 
-enum class EnvironmentalOverlayLayer {
-  AirQuality,
-  Pollen,
-}
-
-data class EnvironmentalOverlayZone(
-  val center: GeoPoint,
-  val value: Int,
-)
-
-data class EnvironmentalOverlayData(
-  val layer: EnvironmentalOverlayLayer,
-  val zones: List<EnvironmentalOverlayZone>,
-)
-
-/**
- * Opacity of the environmental overlay (air quality / pollen) drawn over the map.
- *
- * Shared by every platform renderer so the active filter layer stays legible over
- * the map on Android (Google Maps) and Apple (MapKit) alike.
- */
-const val ENVIRONMENTAL_OVERLAY_FILL_ALPHA = 0.34f
-const val ENVIRONMENTAL_OVERLAY_STROKE_ALPHA = 0.55f
-
 /**
  * Color decision for station markers on the map.
  *
@@ -77,7 +53,6 @@ internal expect fun PlatformStationMap(
   onMapClick: ((GeoPoint) -> Unit)? = null,
   pinLocation: GeoPoint? = null,
   recenterRequestToken: Int = 0,
-  environmentalOverlay: EnvironmentalOverlayData? = null,
   stationSnippet: (Station) -> String = { "${it.bikesAvailable} bicis · ${it.slotsFree} libres" },
   pinTitle: String = "Destino",
 )

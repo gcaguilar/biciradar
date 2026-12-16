@@ -12,15 +12,9 @@ import androidx.compose.ui.Modifier
 import com.gcaguilar.biciradar.core.GeoPoint
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.mobileui.AndroidStationMapRenderer
-import com.gcaguilar.biciradar.mobileui.BiziDataColors
-import com.gcaguilar.biciradar.mobileui.ENVIRONMENTAL_OVERLAY_FILL_ALPHA
-import com.gcaguilar.biciradar.mobileui.ENVIRONMENTAL_OVERLAY_STROKE_ALPHA
-import com.gcaguilar.biciradar.mobileui.EnvironmentalOverlayData
-import com.gcaguilar.biciradar.mobileui.EnvironmentalOverlayLayer
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
-import com.google.maps.android.compose.Circle
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
@@ -39,7 +33,6 @@ class PlaystoreAndroidStationMapRendererProvider : AndroidStationMapRenderer {
     onMapClick: ((GeoPoint) -> Unit)?,
     pinLocation: GeoPoint?,
     recenterRequestToken: Int,
-    environmentalOverlay: EnvironmentalOverlayData?,
     stationSnippet: (Station) -> String,
     pinTitle: String,
   ) {
@@ -97,46 +90,6 @@ class PlaystoreAndroidStationMapRendererProvider : AndroidStationMapRenderer {
           null
         },
     ) {
-      environmentalOverlay?.zones?.forEach { zone ->
-        val tone =
-          when {
-            environmentalOverlay.layer == EnvironmentalOverlayLayer.AirQuality &&
-              zone.value <= 50 -> {
-              BiziDataColors.AqiGood
-            }
-
-            environmentalOverlay.layer == EnvironmentalOverlayLayer.AirQuality &&
-              zone.value <= 100 -> {
-              BiziDataColors.AqiModerate
-            }
-
-            environmentalOverlay.layer == EnvironmentalOverlayLayer.AirQuality -> {
-              BiziDataColors.AqiBad
-            }
-
-            environmentalOverlay.layer == EnvironmentalOverlayLayer.Pollen &&
-              zone.value <= 10 -> {
-              BiziDataColors.PollenLow
-            }
-
-            environmentalOverlay.layer == EnvironmentalOverlayLayer.Pollen &&
-              zone.value <= 30 -> {
-              BiziDataColors.PollenMedium
-            }
-
-            else -> {
-              BiziDataColors.PollenHigh
-            }
-          }
-        Circle(
-          center = LatLng(zone.center.latitude, zone.center.longitude),
-          radius = 450.0,
-          fillColor = tone.copy(alpha = ENVIRONMENTAL_OVERLAY_FILL_ALPHA),
-          strokeColor = tone.copy(alpha = ENVIRONMENTAL_OVERLAY_STROKE_ALPHA),
-          strokeWidth = 1f,
-        )
-      }
-
       stations.forEach { station ->
         key(station.id) {
           val markerState =

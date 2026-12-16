@@ -16,7 +16,6 @@ interface StationMapViewFactory {
     isDarkTheme: Boolean,
     onStationSelected: (Station) -> Unit,
     recenterRequestToken: Int,
-    environmentalOverlay: EnvironmentalOverlayData?,
   )
 }
 

@@ -32,7 +32,6 @@ internal object BiziTestTags {
   const val NearbyLocationBannerSettings = "nearby_location_banner_settings"
 
   const val MapRecenter = "map_recenter"
-  const val MapEnvironmentalDetails = "map_environmental_details"
 
   const val TabNearby = "tab_nearby"
   const val TabMap = "tab_map"

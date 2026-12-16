@@ -76,8 +76,6 @@ private fun MapFilterChip(
       MapFilter.ONLY_SLOTS -> c.red
       MapFilter.ONLY_EBIKES -> c.orange
       MapFilter.ONLY_REGULAR_BIKES -> c.purple
-      MapFilter.AIR_QUALITY -> c.green
-      MapFilter.POLLEN -> c.orange
     }
   // The chips float over the map, so the selected state must be opaque: a translucent tint
   // lets the map bleed through, and accent-colored text (green/orange) on that tint has poor

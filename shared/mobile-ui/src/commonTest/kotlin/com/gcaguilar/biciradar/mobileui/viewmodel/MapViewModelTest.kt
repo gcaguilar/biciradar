@@ -3,8 +3,6 @@ package com.gcaguilar.biciradar.mobileui.viewmodel
 import app.cash.turbine.test
 import com.gcaguilar.biciradar.core.City
 import com.gcaguilar.biciradar.core.EngagementSnapshot
-import com.gcaguilar.biciradar.core.EnvironmentalReading
-import com.gcaguilar.biciradar.core.EnvironmentalRepository
 import com.gcaguilar.biciradar.core.FavoritesRepository
 import com.gcaguilar.biciradar.core.GeoPoint
 import com.gcaguilar.biciradar.core.NearbyStationSelection
@@ -17,7 +15,6 @@ import com.gcaguilar.biciradar.core.StationsRepository
 import com.gcaguilar.biciradar.core.StationsState
 import com.gcaguilar.biciradar.core.ThemePreference
 import com.gcaguilar.biciradar.core.TripMode
-import com.gcaguilar.biciradar.mobileui.MapEnvironmentalLayer
 import com.gcaguilar.biciradar.mobileui.MapFilter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,7 +32,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class MapEnvironmentalViewModelTest {
+class MapViewModelTest {
   private val dispatcher = StandardTestDispatcher()
 
   @BeforeTest
@@ -49,110 +46,14 @@ class MapEnvironmentalViewModelTest {
   }
 
   @Test
-  fun `loads environmental snapshots from repository when a layer becomes active`() =
-    runTest(dispatcher) {
-      val settingsRepository = FakeMapEnvironmentalSettingsRepository()
-      val viewModel =
-        MapEnvironmentalViewModel(
-          environmentalRepository = FakeEnvironmentalRepository(),
-          settingsRepository = settingsRepository,
-          stationsRepository = FakeMapStationsRepository(),
-          favoritesRepository = FakeMapFavoritesRepository(),
-          routeLauncher = NoOpMapRouteLauncher(),
-        )
-
-      // Advance first so the internal stationsRepository.state.onEach pipeline subscribes
-      // before onStationsChanged pushes data; otherwise it would overwrite our stations.
-      advanceUntilIdle()
-      viewModel.onStationsChanged(
-        listOf(
-          station("ne", 41.7, -0.8),
-          station("nw", 41.7, -0.9),
-          station("se", 41.6, -0.8),
-          station("sw", 41.6, -0.9),
-        ),
-      )
-      viewModel.onEnvironmentalLayerChanged(MapEnvironmentalLayer.AirQuality)
-
-      viewModel.uiState.test {
-        skipItems(1)
-        advanceUntilIdle()
-        // uiState may emit an intermediate value (zones=[]) before the async
-        // buildEnvironmentalZones completes; expectMostRecentItem() drains the
-        // buffer and returns the final settled state.
-        val state = expectMostRecentItem()
-        assertEquals(4, state.zones.size)
-        assertEquals(listOf(10, 20, 30, 40), state.zones.map { it.airQualityScore })
-        assertEquals(1, settingsRepository.bootstrapCalls)
-        cancelAndIgnoreRemainingEvents()
-      }
-    }
-
-  @Test
-  fun `clears snapshots when environmental layer is removed`() =
-    runTest(dispatcher) {
-      val settingsRepository = FakeMapEnvironmentalSettingsRepository()
-      val viewModel =
-        MapEnvironmentalViewModel(
-          environmentalRepository = FakeEnvironmentalRepository(),
-          settingsRepository = settingsRepository,
-          stationsRepository = FakeMapStationsRepository(),
-          favoritesRepository = FakeMapFavoritesRepository(),
-          routeLauncher = NoOpMapRouteLauncher(),
-        )
-
-      // Advance first so the internal stationsRepository.state.onEach pipeline subscribes
-      // before onStationsChanged pushes data; otherwise it would overwrite our stations.
-      advanceUntilIdle()
-      viewModel.onStationsChanged(listOf(station("only", 41.65, -0.88)))
-      viewModel.onEnvironmentalLayerChanged(MapEnvironmentalLayer.Pollen)
-      advanceUntilIdle()
-      assertEquals(1, viewModel.uiState.value.zones.size)
-
-      viewModel.onEnvironmentalLayerChanged(null)
-      advanceUntilIdle()
-
-      assertEquals(emptyList(), viewModel.uiState.value.zones)
-    }
-
-  @Test
-  fun `reacts when stations arrive after the environmental layer is already active`() =
-    runTest(dispatcher) {
-      val settingsRepository = FakeMapEnvironmentalSettingsRepository()
-      val viewModel =
-        MapEnvironmentalViewModel(
-          environmentalRepository = FakeEnvironmentalRepository(),
-          settingsRepository = settingsRepository,
-          stationsRepository = FakeMapStationsRepository(),
-          favoritesRepository = FakeMapFavoritesRepository(),
-          routeLauncher = NoOpMapRouteLauncher(),
-        )
-
-      viewModel.onEnvironmentalLayerChanged(MapEnvironmentalLayer.Pollen)
-      advanceUntilIdle()
-      assertEquals(emptyList(), viewModel.uiState.value.zones)
-
-      viewModel.onStationsChanged(listOf(station("only", 41.65, -0.88)))
-      advanceUntilIdle()
-
-      assertEquals(1, viewModel.uiState.value.zones.size)
-      assertEquals(
-        listOf(5),
-        viewModel.uiState.value.zones
-          .map { it.pollenScore },
-      )
-    }
-
-  @Test
   fun `loads persisted filters on bootstrap and persists when updated`() =
     runTest(dispatcher) {
       val settingsRepository =
-        FakeMapEnvironmentalSettingsRepository(
+        FakeMapSettingsRepository(
           persistedFilterNames = linkedSetOf(MapFilter.ONLY_BIKES.name),
         )
       val viewModel =
-        MapEnvironmentalViewModel(
-          environmentalRepository = FakeEnvironmentalRepository(),
+        MapViewModel(
           settingsRepository = settingsRepository,
           stationsRepository = FakeMapStationsRepository(),
           favoritesRepository = FakeMapFavoritesRepository(),
@@ -162,23 +63,22 @@ class MapEnvironmentalViewModelTest {
       advanceUntilIdle()
       assertEquals(setOf(MapFilter.ONLY_BIKES), viewModel.uiState.value.persistedActiveFilters)
 
-      viewModel.onPersistedMapFiltersChanged(setOf(MapFilter.POLLEN))
+      viewModel.onPersistedMapFiltersChanged(setOf(MapFilter.ONLY_SLOTS))
       advanceUntilIdle()
 
-      assertEquals(setOf(MapFilter.POLLEN), viewModel.uiState.value.persistedActiveFilters)
+      assertEquals(setOf(MapFilter.ONLY_SLOTS), viewModel.uiState.value.persistedActiveFilters)
       assertEquals(
-        listOf(setOf(MapFilter.POLLEN.name)),
+        listOf(setOf(MapFilter.ONLY_SLOTS.name)),
         settingsRepository.persistedFilterWrites,
       )
     }
 
   @Test
-  fun `onToggleFilter sanitizes and controls environmental sheet visibility`() =
+  fun `onToggleFilter sanitizes and toggles availability filters`() =
     runTest(dispatcher) {
-      val settingsRepository = FakeMapEnvironmentalSettingsRepository()
+      val settingsRepository = FakeMapSettingsRepository()
       val viewModel =
-        MapEnvironmentalViewModel(
-          environmentalRepository = FakeEnvironmentalRepository(),
+        MapViewModel(
           settingsRepository = settingsRepository,
           stationsRepository = FakeMapStationsRepository(),
           favoritesRepository = FakeMapFavoritesRepository(),
@@ -186,20 +86,18 @@ class MapEnvironmentalViewModelTest {
         )
       advanceUntilIdle()
 
-      val availableFilters = setOf(MapFilter.ONLY_BIKES, MapFilter.POLLEN)
-      viewModel.onToggleFilter(MapFilter.POLLEN, availableFilters)
+      val availableFilters = setOf(MapFilter.ONLY_BIKES, MapFilter.ONLY_SLOTS)
+      viewModel.onToggleFilter(MapFilter.ONLY_SLOTS, availableFilters)
       advanceUntilIdle()
-      assertEquals(setOf(MapFilter.POLLEN), viewModel.uiState.value.persistedActiveFilters)
-      assertTrue(viewModel.uiState.value.showEnvironmentalSheet)
+      assertEquals(setOf(MapFilter.ONLY_SLOTS), viewModel.uiState.value.persistedActiveFilters)
 
-      viewModel.onToggleFilter(MapFilter.POLLEN, availableFilters)
+      viewModel.onToggleFilter(MapFilter.ONLY_SLOTS, availableFilters)
       advanceUntilIdle()
       assertEquals(emptySet(), viewModel.uiState.value.persistedActiveFilters)
-      assertFalse(viewModel.uiState.value.showEnvironmentalSheet)
 
       assertEquals(
         listOf(
-          setOf(MapFilter.POLLEN.name),
+          setOf(MapFilter.ONLY_SLOTS.name),
           emptySet<String>(),
         ),
         settingsRepository.persistedFilterWrites,
@@ -210,12 +108,11 @@ class MapEnvironmentalViewModelTest {
   fun `onAvailableFiltersChanged sanitizes active filters and persists when changed`() =
     runTest(dispatcher) {
       val settingsRepository =
-        FakeMapEnvironmentalSettingsRepository(
-          persistedFilterNames = linkedSetOf(MapFilter.ONLY_BIKES.name, MapFilter.POLLEN.name),
+        FakeMapSettingsRepository(
+          persistedFilterNames = linkedSetOf(MapFilter.ONLY_BIKES.name, MapFilter.ONLY_SLOTS.name),
         )
       val viewModel =
-        MapEnvironmentalViewModel(
-          environmentalRepository = FakeEnvironmentalRepository(),
+        MapViewModel(
           settingsRepository = settingsRepository,
           stationsRepository = FakeMapStationsRepository(),
           favoritesRepository = FakeMapFavoritesRepository(),
@@ -239,12 +136,11 @@ class MapEnvironmentalViewModelTest {
     }
 
   @Test
-  fun `selection and sheet events update new ui fields`() =
+  fun `selection events update new ui fields`() =
     runTest(dispatcher) {
       val viewModel =
-        MapEnvironmentalViewModel(
-          environmentalRepository = FakeEnvironmentalRepository(),
-          settingsRepository = FakeMapEnvironmentalSettingsRepository(),
+        MapViewModel(
+          settingsRepository = FakeMapSettingsRepository(),
           stationsRepository = FakeMapStationsRepository(),
           favoritesRepository = FakeMapFavoritesRepository(),
           routeLauncher = NoOpMapRouteLauncher(),
@@ -254,7 +150,6 @@ class MapEnvironmentalViewModelTest {
       assertEquals(null, viewModel.uiState.value.selectedMapStationId)
       assertFalse(viewModel.uiState.value.hasExplicitMapSelection)
       assertFalse(viewModel.uiState.value.isCardDismissed)
-      assertFalse(viewModel.uiState.value.showEnvironmentalSheet)
       assertEquals(0, viewModel.uiState.value.recenterRequestToken)
 
       viewModel.onStationSelected("s1")
@@ -271,23 +166,15 @@ class MapEnvironmentalViewModelTest {
       advanceUntilIdle()
       assertEquals(1, viewModel.uiState.value.recenterRequestToken)
       assertFalse(viewModel.uiState.value.isCardDismissed)
-
-      viewModel.onEnvironmentalSheetShown()
-      advanceUntilIdle()
-      assertTrue(viewModel.uiState.value.showEnvironmentalSheet)
-      viewModel.onEnvironmentalSheetDismissed()
-      advanceUntilIdle()
-      assertFalse(viewModel.uiState.value.showEnvironmentalSheet)
     }
 
   @Test
   fun `quick route follows the trip mode`() =
     runTest(dispatcher) {
-      val settingsRepository = FakeMapEnvironmentalSettingsRepository()
+      val settingsRepository = FakeMapSettingsRepository()
       val routeLauncher = RecordingMapRouteLauncher()
       val viewModel =
-        MapEnvironmentalViewModel(
-          environmentalRepository = FakeEnvironmentalRepository(),
+        MapViewModel(
           settingsRepository = settingsRepository,
           stationsRepository = FakeMapStationsRepository(),
           favoritesRepository = FakeMapFavoritesRepository(),
@@ -308,42 +195,11 @@ class MapEnvironmentalViewModelTest {
     }
 
   @Test
-  fun `clearing environmental filters removes environmental items hides sheet and persists`() =
-    runTest(dispatcher) {
-      val settingsRepository =
-        FakeMapEnvironmentalSettingsRepository(
-          persistedFilterNames = linkedSetOf(MapFilter.ONLY_BIKES.name, MapFilter.POLLEN.name),
-        )
-      val viewModel =
-        MapEnvironmentalViewModel(
-          environmentalRepository = FakeEnvironmentalRepository(),
-          settingsRepository = settingsRepository,
-          stationsRepository = FakeMapStationsRepository(),
-          favoritesRepository = FakeMapFavoritesRepository(),
-          routeLauncher = NoOpMapRouteLauncher(),
-        )
-      advanceUntilIdle()
-      viewModel.onEnvironmentalSheetShown()
-      settingsRepository.persistedFilterWrites.clear()
-
-      viewModel.onClearEnvironmentalFilters()
-      advanceUntilIdle()
-
-      assertEquals(setOf(MapFilter.ONLY_BIKES), viewModel.uiState.value.persistedActiveFilters)
-      assertFalse(viewModel.uiState.value.showEnvironmentalSheet)
-      assertEquals(
-        listOf(setOf(MapFilter.ONLY_BIKES.name)),
-        settingsRepository.persistedFilterWrites,
-      )
-    }
-
-  @Test
   fun `reconcileSelection falls back to nearest and handles search overrides`() =
     runTest(dispatcher) {
       val viewModel =
-        MapEnvironmentalViewModel(
-          environmentalRepository = FakeEnvironmentalRepository(),
-          settingsRepository = FakeMapEnvironmentalSettingsRepository(),
+        MapViewModel(
+          settingsRepository = FakeMapSettingsRepository(),
           stationsRepository = FakeMapStationsRepository(),
           favoritesRepository = FakeMapFavoritesRepository(),
           routeLauncher = NoOpMapRouteLauncher(),
@@ -392,9 +248,8 @@ class MapEnvironmentalViewModelTest {
   fun `trip mode recommends an availability filter when none is explicit`() =
     runTest(dispatcher) {
       val viewModel =
-        MapEnvironmentalViewModel(
-          environmentalRepository = FakeEnvironmentalRepository(),
-          settingsRepository = FakeMapEnvironmentalSettingsRepository(),
+        MapViewModel(
+          settingsRepository = FakeMapSettingsRepository(),
           stationsRepository = FakeMapStationsRepository(),
           favoritesRepository = FakeMapFavoritesRepository(),
           routeLauncher = NoOpMapRouteLauncher(),
@@ -416,9 +271,8 @@ class MapEnvironmentalViewModelTest {
   fun `explicit availability filter is respected across trip mode changes`() =
     runTest(dispatcher) {
       val viewModel =
-        MapEnvironmentalViewModel(
-          environmentalRepository = FakeEnvironmentalRepository(),
-          settingsRepository = FakeMapEnvironmentalSettingsRepository(),
+        MapViewModel(
+          settingsRepository = FakeMapSettingsRepository(),
           stationsRepository = FakeMapStationsRepository(),
           favoritesRepository = FakeMapFavoritesRepository(),
           routeLauncher = NoOpMapRouteLauncher(),
@@ -443,9 +297,8 @@ class MapEnvironmentalViewModelTest {
   fun `clearing the recommended filter is not overridden by the mode default`() =
     runTest(dispatcher) {
       val viewModel =
-        MapEnvironmentalViewModel(
-          environmentalRepository = FakeEnvironmentalRepository(),
-          settingsRepository = FakeMapEnvironmentalSettingsRepository(),
+        MapViewModel(
+          settingsRepository = FakeMapSettingsRepository(),
           stationsRepository = FakeMapStationsRepository(),
           favoritesRepository = FakeMapFavoritesRepository(),
           routeLauncher = NoOpMapRouteLauncher(),
@@ -462,23 +315,6 @@ class MapEnvironmentalViewModelTest {
     }
 }
 
-private class FakeEnvironmentalRepository : EnvironmentalRepository {
-  override suspend fun readingAt(
-    latitude: Double,
-    longitude: Double,
-  ): EnvironmentalReading? {
-    val key = "$latitude,$longitude"
-    return when (key) {
-      "41.7,-0.8" -> EnvironmentalReading(airQualityIndex = 10, pollenIndex = 1)
-      "41.7,-0.9" -> EnvironmentalReading(airQualityIndex = 20, pollenIndex = 2)
-      "41.6,-0.8" -> EnvironmentalReading(airQualityIndex = 30, pollenIndex = 3)
-      "41.6,-0.9" -> EnvironmentalReading(airQualityIndex = 40, pollenIndex = 4)
-      "41.65,-0.88" -> EnvironmentalReading(airQualityIndex = 50, pollenIndex = 5)
-      else -> null
-    }
-  }
-}
-
 private fun station(
   id: String,
   latitude: Double,
@@ -493,7 +329,7 @@ private fun station(
   distanceMeters = 100,
 )
 
-private class FakeMapEnvironmentalSettingsRepository(
+private class FakeMapSettingsRepository(
   persistedFilterNames: Set<String> = emptySet(),
 ) : SettingsRepository {
   override val searchRadiusMeters = MutableStateFlow(500)

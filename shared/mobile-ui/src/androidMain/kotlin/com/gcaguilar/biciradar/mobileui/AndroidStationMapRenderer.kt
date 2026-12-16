@@ -17,7 +17,6 @@ interface AndroidStationMapRenderer {
     onMapClick: ((GeoPoint) -> Unit)?,
     pinLocation: GeoPoint?,
     recenterRequestToken: Int,
-    environmentalOverlay: EnvironmentalOverlayData?,
     stationSnippet: (Station) -> String,
     pinTitle: String,
   )

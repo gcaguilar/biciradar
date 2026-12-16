@@ -1,5 +1,5 @@
 appId: com.gcaguilar.biciradar
-name: Android - Map overlays, search, filters and environmental layer
+name: Android - Map overlays, search and filters
 tags:
   - android
   - regression
@@ -18,13 +18,4 @@ tags:
     id: "map_filter_HAS_BIKES"
 - tapOn:
     id: "map_filter_HAS_BIKES"
-- assertVisible:
-    id: "map_filter_AIR_QUALITY"
-- assertVisible:
-    id: "map_filter_POLLEN"
-- tapOn:
-    id: "map_filter_AIR_QUALITY"
-- assertVisible: "${L_mapClearEnvironmentalLayer}"
-- tapOn: "${L_mapClearEnvironmentalLayer}"
-- assertNotVisible: "${L_mapClearEnvironmentalLayer}"
 - assertVisible: "${L_mapSearchStationOrAddress}"

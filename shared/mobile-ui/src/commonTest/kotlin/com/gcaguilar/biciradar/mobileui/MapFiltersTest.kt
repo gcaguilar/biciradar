@@ -10,56 +10,6 @@ import kotlin.test.assertTrue
 
 class MapFiltersTest {
   @Test
-  fun `environmental filters can coexist with bike availability filters`() {
-    val filters =
-      toggleMapFilterSelection(
-        activeFilters = setOf(MapFilter.ONLY_BIKES),
-        toggledFilter = MapFilter.AIR_QUALITY,
-      )
-
-    assertEquals(setOf(MapFilter.ONLY_BIKES, MapFilter.AIR_QUALITY), filters)
-  }
-
-  @Test
-  fun `switching environmental layer preserves the active bike filter`() {
-    val filters =
-      toggleMapFilterSelection(
-        activeFilters = setOf(MapFilter.ONLY_SLOTS, MapFilter.AIR_QUALITY),
-        toggledFilter = MapFilter.POLLEN,
-      )
-
-    assertEquals(setOf(MapFilter.ONLY_SLOTS, MapFilter.POLLEN), filters)
-  }
-
-  @Test
-  fun `clearing environmental filters keeps the bike filter selected`() {
-    val filters =
-      clearEnvironmentalMapFilters(
-        setOf(MapFilter.ONLY_EBIKES, MapFilter.POLLEN),
-      )
-
-    assertEquals(setOf(MapFilter.ONLY_EBIKES), filters)
-  }
-
-  @Test
-  fun `applying environmental plus bike filters still filters stations by availability`() {
-    val stations =
-      listOf(
-        station(id = "mixed", bikes = 2, slots = 3),
-        station(id = "only-slots", bikes = 0, slots = 5),
-        station(id = "empty", bikes = 0, slots = 0),
-      )
-
-    val filtered =
-      applyMapFilters(
-        stations = stations,
-        activeFilters = setOf(MapFilter.BIKES_AND_SLOTS, MapFilter.AIR_QUALITY),
-      )
-
-    assertEquals(listOf("mixed"), filtered.map { it.id })
-  }
-
-  @Test
   fun `available filters hide regular bikes when city has only ebikes`() {
     val stations =
       listOf(
@@ -87,12 +37,12 @@ class MapFiltersTest {
 
   @Test
   fun `sanitize active filters removes unavailable filters after city change`() {
-    val active = setOf(MapFilter.ONLY_REGULAR_BIKES, MapFilter.POLLEN)
-    val available = setOf(MapFilter.BIKES_AND_SLOTS, MapFilter.POLLEN)
+    val active = setOf(MapFilter.ONLY_REGULAR_BIKES, MapFilter.ONLY_BIKES)
+    val available = setOf(MapFilter.BIKES_AND_SLOTS, MapFilter.ONLY_BIKES)
 
     val sanitized = sanitizeActiveMapFilters(active, available)
 
-    assertEquals(setOf(MapFilter.POLLEN), sanitized)
+    assertEquals(setOf(MapFilter.ONLY_BIKES), sanitized)
   }
 
   @Test
@@ -103,15 +53,15 @@ class MapFiltersTest {
 
   @Test
   fun `trip mode orders the recommended filter first and its counterpart last`() {
-    val available = setOf(MapFilter.HAS_BIKES, MapFilter.HAS_SLOTS, MapFilter.ONLY_BIKES, MapFilter.POLLEN)
+    val available = setOf(MapFilter.HAS_BIKES, MapFilter.HAS_SLOTS, MapFilter.ONLY_BIKES)
 
-    val pedestrian = orderedMapFiltersForTripMode(TripMode.Pedestrian, available).filterNot(::isEnvironmentalMapFilter)
+    val pedestrian = orderedMapFiltersForTripMode(TripMode.Pedestrian, available)
     assertEquals(
       listOf(MapFilter.HAS_BIKES, MapFilter.ONLY_BIKES, MapFilter.HAS_SLOTS),
       pedestrian,
     )
 
-    val cyclist = orderedMapFiltersForTripMode(TripMode.Cyclist, available).filterNot(::isEnvironmentalMapFilter)
+    val cyclist = orderedMapFiltersForTripMode(TripMode.Cyclist, available)
     assertEquals(
       listOf(MapFilter.HAS_SLOTS, MapFilter.ONLY_BIKES, MapFilter.HAS_BIKES),
       cyclist,
@@ -119,16 +69,11 @@ class MapFiltersTest {
   }
 
   @Test
-  fun `ordered filters keep environmental layers at the end for every trip mode`() {
+  fun `ordered filters include every filter for every trip mode`() {
     val available = MapFilter.entries.toSet()
 
     listOf(TripMode.Pedestrian, TripMode.Cyclist).forEach { mode ->
-      val ordered = orderedMapFiltersForTripMode(mode, available)
-      assertEquals(available, ordered.toSet())
-      assertEquals(
-        listOf(MapFilter.AIR_QUALITY, MapFilter.POLLEN),
-        ordered.takeLast(2),
-      )
+      assertEquals(available, orderedMapFiltersForTripMode(mode, available).toSet())
     }
   }
 
