@@ -26,6 +26,8 @@ import org.jetbrains.compose.resources.stringResource
 internal fun StationDetailAlertBell(
   label: String,
   active: Boolean,
+  /** Non-null when the alert exists but cannot be delivered (no account); shown under the label. */
+  pausedLabel: String? = null,
   onClick: () -> Unit,
   testTag: String = BiziTestTags.StationAlertBell,
 ) {
@@ -38,9 +40,9 @@ internal fun StationDetailAlertBell(
       modifier = Modifier.size(44.dp).testTag(testTag),
     ) {
       Icon(
-        imageVector = if (active) Icons.Filled.Notifications else Icons.Outlined.Notifications,
+        imageVector = if (active && pausedLabel == null) Icons.Filled.Notifications else Icons.Outlined.Notifications,
         contentDescription = stringResource(Res.string.savedPlaceAlertsBellFor, label),
-        tint = if (active) LocalBiziColors.current.blue else LocalBiziColors.current.muted,
+        tint = if (active && pausedLabel == null) LocalBiziColors.current.blue else LocalBiziColors.current.muted,
       )
     }
     Text(
@@ -50,5 +52,15 @@ internal fun StationDetailAlertBell(
       maxLines = 1,
       overflow = TextOverflow.Ellipsis,
     )
+    if (active && pausedLabel != null) {
+      Text(
+        text = pausedLabel,
+        style = MaterialTheme.typography.labelSmall,
+        color = LocalBiziColors.current.red,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.testTag(BiziTestTags.AlertPausedLabel),
+      )
+    }
   }
 }

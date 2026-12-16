@@ -13,7 +13,10 @@ import com.gcaguilar.biciradar.core.StationHourlyPattern
 import com.gcaguilar.biciradar.core.StationsRepository
 import com.gcaguilar.biciradar.core.StationsState
 import com.gcaguilar.biciradar.core.backend.PatternsNotOfferedException
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccess
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccessUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.StationDetailUseCase
+import com.gcaguilar.biciradar.mobileui.usecases.savedPlaceAlertsAccess
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -46,12 +49,15 @@ data class StationDetailUiState(
   val patternsError: Boolean = false,
   /** Per-station update time, falling back to the global state timestamp. */
   val stationUpdatedAtEpoch: Long? = null,
+  /** Whether alerts can be delivered; anything but Available means existing alerts are paused. */
+  val savedPlaceAlertsAccess: SavedPlaceAlertsAccess = SavedPlaceAlertsAccess.Available,
 )
 
 @AssistedInject
 class StationDetailViewModel(
   private val stationDetailUseCase: StationDetailUseCase,
   private val stationsRepository: StationsRepository,
+  private val savedPlaceAlertsAccessUseCase: SavedPlaceAlertsAccessUseCase,
   @Assisted private val stationId: String,
 ) : ViewModel() {
   @AssistedFactory
@@ -114,12 +120,22 @@ class StationDetailViewModel(
       relationState,
       patternState,
       effectiveStationsState,
-    ) { relation, patterns, stationsState ->
-      relation.toUiState(patterns, stationsState)
+      savedPlaceAlertsAccessUseCase.authState,
+    ) { relation, patterns, stationsState, authState ->
+      relation.toUiState(
+        patterns,
+        stationsState,
+        savedPlaceAlertsAccess(authState, savedPlaceAlertsAccessUseCase.isBackendConfigured),
+      )
     }.stateIn(
       scope = viewModelScope,
       started = SharingStarted.Eagerly,
-      initialValue = relationState.value.toUiState(patternState.value, effectiveStationsState.value),
+      initialValue =
+        relationState.value.toUiState(
+          patternState.value,
+          effectiveStationsState.value,
+          savedPlaceAlertsAccessUseCase.currentAccess(),
+        ),
     )
 
   init {
@@ -179,9 +195,15 @@ class StationDetailViewModel(
     target: SavedPlaceAlertTarget,
     condition: SavedPlaceAlertCondition,
   ) {
+    // Without an account the backend never delivers the alert: do not store it as if it were active.
+    if (savedPlaceAlertsAccessUseCase.currentAccess() != SavedPlaceAlertsAccess.Available) return
     viewModelScope.launch {
       stationDetailUseCase.upsertAlertRule(target, condition)
     }
+  }
+
+  fun onSignIn() {
+    viewModelScope.launch { savedPlaceAlertsAccessUseCase.login() }
   }
 
   fun onRemoveSavedPlaceAlertForTarget(target: SavedPlaceAlertTarget) {
@@ -208,6 +230,7 @@ class StationDetailViewModel(
   private fun StationDetailRelationState.toUiState(
     patternsState: PatternState,
     stationsState: com.gcaguilar.biciradar.core.StationsState,
+    access: SavedPlaceAlertsAccess,
   ): StationDetailUiState {
     val station = stationsState.stations.firstOrNull { it.id == stationId }
     return StationDetailUiState(
@@ -226,6 +249,7 @@ class StationDetailViewModel(
       patternsLoading = patternsState.loading,
       patternsError = patternsState.error,
       stationUpdatedAtEpoch = station?.updatedAtEpoch ?: stationsState.lastUpdatedEpoch,
+      savedPlaceAlertsAccess = access,
     )
   }
 }

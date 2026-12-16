@@ -101,6 +101,7 @@ import com.gcaguilar.biciradar.mobileui.components.station.StationDetailAlertBel
 import com.gcaguilar.biciradar.mobileui.components.station.StationPatternCard
 import com.gcaguilar.biciradar.mobileui.pageBackgroundColor
 import com.gcaguilar.biciradar.mobileui.responsivePageWidth
+import com.gcaguilar.biciradar.mobileui.savedPlaceAlertPausedLabel
 import com.gcaguilar.biciradar.mobileui.viewmodel.StationDetailUiState
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -117,6 +118,7 @@ internal fun StationDetailScreen(
   onToggleWork: () -> Unit,
   onRoute: () -> Unit,
   onUpsertSavedPlaceAlert: (SavedPlaceAlertTarget, SavedPlaceAlertCondition) -> Unit,
+  onSignIn: () -> Unit,
   onRemoveSavedPlaceAlertForTarget: (SavedPlaceAlertTarget) -> Unit,
   onRefresh: () -> Unit = {},
   /**
@@ -293,6 +295,7 @@ internal fun StationDetailScreen(
                   categoryId = FavoriteCategoryIds.FAVORITE,
                   categoryLabel = stringResource(Res.string.favorite),
                 )
+              val pausedLabel = savedPlaceAlertPausedLabel(state.savedPlaceAlertsAccess)
               BiziSectionCard(
                 title = stringResource(Res.string.savedPlaceAlertsTitle),
                 description = stringResource(Res.string.savedPlaceAlertsStationDetailHint),
@@ -306,6 +309,7 @@ internal fun StationDetailScreen(
                     StationDetailAlertBell(
                       label = stringResource(Res.string.home),
                       active = findSavedPlaceAlertRule(savedPlaceAlertRules, homeTarget) != null,
+                      pausedLabel = pausedLabel,
                       onClick = {
                         alertEditor = homeTarget to findSavedPlaceAlertRule(savedPlaceAlertRules, homeTarget)
                       },
@@ -316,6 +320,7 @@ internal fun StationDetailScreen(
                     StationDetailAlertBell(
                       label = stringResource(Res.string.work),
                       active = findSavedPlaceAlertRule(savedPlaceAlertRules, workTarget) != null,
+                      pausedLabel = pausedLabel,
                       onClick = {
                         alertEditor = workTarget to findSavedPlaceAlertRule(savedPlaceAlertRules, workTarget)
                       },
@@ -326,6 +331,7 @@ internal fun StationDetailScreen(
                     StationDetailAlertBell(
                       label = stringResource(Res.string.favorite),
                       active = findSavedPlaceAlertRule(savedPlaceAlertRules, favoriteTarget) != null,
+                      pausedLabel = pausedLabel,
                       onClick = {
                         alertEditor = favoriteTarget to findSavedPlaceAlertRule(savedPlaceAlertRules, favoriteTarget)
                       },
@@ -372,6 +378,8 @@ internal fun StationDetailScreen(
         SavedPlaceAlertEditorSheet(
           target = target,
           existingRule = rule,
+          access = state.savedPlaceAlertsAccess,
+          onSignIn = onSignIn,
           onDismiss = { alertEditor = null },
           onSave = { cond ->
             onUpsertSavedPlaceAlert(target, cond)

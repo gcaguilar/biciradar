@@ -20,8 +20,10 @@ import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.core.StationsRepository
 import com.gcaguilar.biciradar.core.StationsState
 import com.gcaguilar.biciradar.core.ThemePreference
+import com.gcaguilar.biciradar.core.auth.AuthState
 import com.gcaguilar.biciradar.mobileui.usecases.FavoritesManagementUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.RouteLaunchUseCase
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccess
 import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -84,6 +86,7 @@ class FavoritesViewModelTest {
             SavedPlaceAlertsUseCase(
               savedPlaceAlertsRepository = savedPlaceAlertsRepository,
             ),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
           routeLaunchUseCase =
             RouteLaunchUseCase(
               routeLauncher = NoOpFavoriteRouteLauncher,
@@ -132,6 +135,7 @@ class FavoritesViewModelTest {
             SavedPlaceAlertsUseCase(
               savedPlaceAlertsRepository = FakeFavoriteAlertsRepository(),
             ),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
           routeLaunchUseCase =
             RouteLaunchUseCase(
               routeLauncher = NoOpFavoriteRouteLauncher,
@@ -178,6 +182,7 @@ class FavoritesViewModelTest {
             SavedPlaceAlertsUseCase(
               savedPlaceAlertsRepository = savedPlaceAlertsRepository,
             ),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
           routeLaunchUseCase =
             RouteLaunchUseCase(
               routeLauncher = NoOpFavoriteRouteLauncher,
@@ -234,6 +239,7 @@ class FavoritesViewModelTest {
             SavedPlaceAlertsUseCase(
               savedPlaceAlertsRepository = FakeFavoriteAlertsRepository(),
             ),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
           routeLaunchUseCase =
             RouteLaunchUseCase(
               routeLauncher = NoOpFavoriteRouteLauncher,
@@ -279,6 +285,7 @@ class FavoritesViewModelTest {
             SavedPlaceAlertsUseCase(
               savedPlaceAlertsRepository = alertsRepository,
             ),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
           routeLaunchUseCase =
             RouteLaunchUseCase(
               routeLauncher = NoOpFavoriteRouteLauncher,
@@ -318,6 +325,51 @@ class FavoritesViewModelTest {
     }
 
   @Test
+  fun `signed out favorites expose sign in access and do not save alerts`() =
+    runTest(dispatcher) {
+      val alertsRepository = FakeFavoriteAlertsRepository()
+      val favoritesRepository = FakeFavoritesRepo()
+      val auth = AlertsTestAuthProvider(AuthState.Anonymous, loginResult = true)
+      val viewModel =
+        FavoritesViewModel(
+          favoritesManagementUseCase =
+            FavoritesManagementUseCase(
+              favoritesRepository = favoritesRepository,
+              favoritesCategories = favoritesRepository,
+              stationsRepository = FakeFavoriteStationsRepository(emptyList()),
+              settingsRepository = FakeFavoriteSettingsRepository(),
+            ),
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(savedPlaceAlertsRepository = alertsRepository),
+          savedPlaceAlertsAccessUseCase = alertsAccess(auth),
+          routeLaunchUseCase =
+            RouteLaunchUseCase(
+              routeLauncher = NoOpFavoriteRouteLauncher,
+              settingsRepository = FakeFavoriteSettingsRepository(),
+            ),
+        )
+      val target =
+        SavedPlaceAlertTarget.FavoriteStation(
+          stationId = "station-1",
+          cityId = City.ZARAGOZA.id,
+          stationName = "Universidad",
+        )
+      advanceUntilIdle()
+      assertEquals(SavedPlaceAlertsAccess.SignInRequired, viewModel.uiState.value.savedPlaceAlertsAccess)
+
+      viewModel.onUpsertSavedPlaceAlert(target, SavedPlaceAlertCondition.BikesAtLeast(3))
+      advanceUntilIdle()
+      assertEquals(0, alertsRepository.upsertCalls.size)
+
+      viewModel.onSignIn()
+      advanceUntilIdle()
+      assertEquals(SavedPlaceAlertsAccess.Available, viewModel.uiState.value.savedPlaceAlertsAccess)
+
+      viewModel.onUpsertSavedPlaceAlert(target, SavedPlaceAlertCondition.BikesAtLeast(3))
+      advanceUntilIdle()
+      assertEquals(1, alertsRepository.upsertCalls.size)
+    }
+
+  @Test
   fun `clearing category assignment removes every duplicated legacy match`() =
     runTest(dispatcher) {
       val favoritesRepository =
@@ -348,6 +400,7 @@ class FavoritesViewModelTest {
             SavedPlaceAlertsUseCase(
               savedPlaceAlertsRepository = FakeFavoriteAlertsRepository(),
             ),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
           routeLaunchUseCase =
             RouteLaunchUseCase(
               routeLauncher = NoOpFavoriteRouteLauncher,

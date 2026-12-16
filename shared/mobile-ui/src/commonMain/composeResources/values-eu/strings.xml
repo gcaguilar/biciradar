@@ -546,4 +546,11 @@
     <string name="accountModeLocal">Tokiko modua</string>
     <string name="accountModeSynced">Kontuarekin sinkronizatuta</string>
     <string name="stationUpdatedAt">Eguneratuta duela %1$d min</string>
+    <string name="savedPlaceAlertsPausedChip">Pausatuta · hasi saioa</string>
+    <string name="savedPlaceAlertsPausedLocalChip">Pausatuta · tokiko modua</string>
+    <string name="savedPlaceAlertsAccountTitle">Alertek kontu bat behar dute</string>
+    <string name="savedPlaceAlertsAccountBody">Alertak aplikazioa itxita dagoela ere iristen zaizkizu, eta horregatik kontu bat behar dute. Dituzun alertak pausatuta geratuko dira saioa hasi arte.</string>
+    <string name="savedPlaceAlertsLocalTitle">Alertak ez daude erabilgarri</string>
+    <string name="savedPlaceAlertsLocalBody">Alertak ez daude erabilgarri tokiko moduan: bertsio hau ez dago alerten zerbitzura konektatuta.</string>
+    <string name="savedPlaceAlertsNotNow">Orain ez</string>
 </resources>

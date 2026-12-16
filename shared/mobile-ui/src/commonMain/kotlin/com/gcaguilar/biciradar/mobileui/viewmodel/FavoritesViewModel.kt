@@ -14,7 +14,10 @@ import com.gcaguilar.biciradar.core.TripMode
 import com.gcaguilar.biciradar.core.findStationMatchingQuery
 import com.gcaguilar.biciradar.mobileui.usecases.FavoritesManagementUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.RouteLaunchUseCase
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccess
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccessUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsUseCase
+import com.gcaguilar.biciradar.mobileui.usecases.savedPlaceAlertsAccess
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -44,6 +47,8 @@ data class FavoritesUiState(
   val lastUpdatedEpoch: Long? = null,
   val stationsLoading: Boolean = false,
   val tripMode: TripMode = TripMode.Pedestrian,
+  /** Whether alerts can be delivered; anything but Available means existing alerts are paused. */
+  val savedPlaceAlertsAccess: SavedPlaceAlertsAccess = SavedPlaceAlertsAccess.Available,
 )
 
 @Inject
@@ -53,6 +58,7 @@ class FavoritesViewModel(
   private val favoritesManagementUseCase: FavoritesManagementUseCase,
   private val savedPlaceAlertsUseCase: SavedPlaceAlertsUseCase,
   private val routeLaunchUseCase: RouteLaunchUseCase,
+  private val savedPlaceAlertsAccessUseCase: SavedPlaceAlertsAccessUseCase,
 ) : ViewModel() {
   private val searchQuery = MutableStateFlow("")
   private val newCategoryName = MutableStateFlow("")
@@ -152,8 +158,9 @@ class FavoritesViewModel(
       searchQuery,
       newCategoryName,
       favoritesManagementUseCase.tripMode,
-    ) { relation, query, categoryName, tripMode ->
-      relation.toUiState(query, categoryName, tripMode)
+      savedPlaceAlertsAccessUseCase.authState,
+    ) { relation, query, categoryName, tripMode, authState ->
+      relation.toUiState(query, categoryName, tripMode, currentAccess(authState))
     }.stateIn(
       scope = viewModelScope,
       started = SharingStarted.Eagerly,
@@ -162,6 +169,7 @@ class FavoritesViewModel(
           searchQuery.value,
           newCategoryName.value,
           favoritesManagementUseCase.tripMode.value,
+          savedPlaceAlertsAccessUseCase.currentAccess(),
         ),
     )
 
@@ -278,10 +286,19 @@ class FavoritesViewModel(
     target: SavedPlaceAlertTarget,
     condition: SavedPlaceAlertCondition,
   ) {
+    // Without an account the backend never delivers the alert: do not store it as if it were active.
+    if (savedPlaceAlertsAccessUseCase.currentAccess() != SavedPlaceAlertsAccess.Available) return
     viewModelScope.launch {
       savedPlaceAlertsUseCase.upsertRule(target, condition)
     }
   }
+
+  fun onSignIn() {
+    viewModelScope.launch { savedPlaceAlertsAccessUseCase.login() }
+  }
+
+  private fun currentAccess(authState: com.gcaguilar.biciradar.core.auth.AuthState): SavedPlaceAlertsAccess =
+    savedPlaceAlertsAccess(authState, savedPlaceAlertsAccessUseCase.isBackendConfigured)
 
   fun onRemoveSavedPlaceAlertForTarget(target: SavedPlaceAlertTarget) {
     viewModelScope.launch {
@@ -326,6 +343,7 @@ class FavoritesViewModel(
     query: String,
     categoryName: String,
     tripMode: TripMode,
+    access: SavedPlaceAlertsAccess,
   ): FavoritesUiState =
     FavoritesUiState(
       allStations = stations,
@@ -347,6 +365,7 @@ class FavoritesViewModel(
       lastUpdatedEpoch = lastUpdatedEpoch,
       stationsLoading = stationsLoading,
       tripMode = tripMode,
+      savedPlaceAlertsAccess = access,
     )
 
   private fun homeStationId(): String? = favoritesManagementUseCase.homeStationId.value

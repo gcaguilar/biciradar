@@ -61,8 +61,15 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertCondi
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertConditionNoSlots
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertConditionSlotsPlural
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertConditionSlotsSingular
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsAccountBody
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsAccountTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsConditionTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsEmpty
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsLocalBody
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsLocalTitle
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsNotNow
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsPausedChip
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsPausedLocalChip
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsRemove
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsSave
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsTargetFavorite
@@ -70,12 +77,15 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsTar
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsTargetWork
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.slots
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripAccountAction
 import com.gcaguilar.biciradar.mobileui.biziCardBorder
 import com.gcaguilar.biciradar.mobileui.biziCardColors
 import com.gcaguilar.biciradar.mobileui.biziCardElevation
 import com.gcaguilar.biciradar.mobileui.components.BiziBottomSheet
 import com.gcaguilar.biciradar.mobileui.components.BiziSwitch
 import com.gcaguilar.biciradar.mobileui.components.biziTopAppBarColors
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccess
+import com.gcaguilar.biciradar.mobileui.usecases.isSavedPlaceAlertPaused
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -248,15 +258,115 @@ private fun savedPlaceAlertThresholdLabel(state: SavedPlaceAlertThresholdState):
     }
   }
 
+/** Chip text for an alert that cannot be delivered right now; null while it is deliverable. */
+@Composable
+internal fun savedPlaceAlertPausedLabel(access: SavedPlaceAlertsAccess): String? =
+  when (access) {
+    SavedPlaceAlertsAccess.Available -> null
+    SavedPlaceAlertsAccess.SignInRequired -> stringResource(Res.string.savedPlaceAlertsPausedChip)
+    SavedPlaceAlertsAccess.BackendUnavailable -> stringResource(Res.string.savedPlaceAlertsPausedLocalChip)
+  }
+
+/**
+ * Shown instead of the alert editor when alerts cannot be delivered: alerts are pushed by the
+ * backend with the app closed, so they need an account (or a backend, in local-only builds).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SavedPlaceAlertAccessSheet(
+  target: SavedPlaceAlertTarget,
+  access: SavedPlaceAlertsAccess,
+  hasExistingRule: Boolean,
+  onDismiss: () -> Unit,
+  onSignIn: () -> Unit,
+  onRemove: () -> Unit,
+) {
+  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+  val signInRequired = access == SavedPlaceAlertsAccess.SignInRequired
+  BiziBottomSheet(
+    onDismissRequest = onDismiss,
+    sheetState = sheetState,
+  ) {
+    Column(
+      Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 24.dp, vertical = 8.dp)
+        .navigationBarsPadding()
+        .testTag(BiziTestTags.AlertAccessPrompt),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      Text(
+        savedPlaceAlertTargetLabel(target),
+        style = MaterialTheme.typography.labelLarge,
+        color = LocalBiziColors.current.muted,
+      )
+      Text(
+        stringResource(
+          if (signInRequired) Res.string.savedPlaceAlertsAccountTitle else Res.string.savedPlaceAlertsLocalTitle,
+        ),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+      )
+      Text(
+        stringResource(
+          if (signInRequired) Res.string.savedPlaceAlertsAccountBody else Res.string.savedPlaceAlertsLocalBody,
+        ),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      if (signInRequired) {
+        Button(
+          onClick = onSignIn,
+          modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.AlertAccessSignIn),
+        ) {
+          Text(stringResource(Res.string.tripAccountAction))
+        }
+      }
+      TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(Res.string.savedPlaceAlertsNotNow), modifier = Modifier.fillMaxWidth())
+      }
+      if (hasExistingRule) {
+        TextButton(
+          onClick = {
+            onRemove()
+            onDismiss()
+          },
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Text(
+            stringResource(Res.string.savedPlaceAlertsRemove),
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.fillMaxWidth(),
+          )
+        }
+      }
+      Spacer(Modifier.padding(16.dp))
+    }
+  }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SavedPlaceAlertEditorSheet(
   target: SavedPlaceAlertTarget,
   existingRule: SavedPlaceAlertRule?,
+  access: SavedPlaceAlertsAccess,
+  onSignIn: () -> Unit,
   onDismiss: () -> Unit,
   onSave: (SavedPlaceAlertCondition) -> Unit,
   onRemove: () -> Unit,
 ) {
+  if (access != SavedPlaceAlertsAccess.Available) {
+    SavedPlaceAlertAccessSheet(
+      target = target,
+      access = access,
+      hasExistingRule = existingRule != null,
+      onDismiss = onDismiss,
+      onSignIn = onSignIn,
+      onRemove = onRemove,
+    )
+    return
+  }
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   val colors = LocalBiziColors.current
   var thresholdState by remember(existingRule) {
@@ -399,8 +509,10 @@ internal fun SavedPlaceAlertEditorSheet(
 internal fun SavedPlaceAlertsListScreen(
   mobilePlatform: MobileUiPlatform,
   rules: List<SavedPlaceAlertRule>,
+  access: SavedPlaceAlertsAccess,
   paddingValues: PaddingValues,
   onBack: () -> Unit,
+  onSignIn: () -> Unit,
   onSetEnabled: (String, Boolean) -> Unit,
   onUpsert: (SavedPlaceAlertTarget, SavedPlaceAlertCondition) -> Unit,
   onRemoveRule: (String) -> Unit,
@@ -483,6 +595,14 @@ internal fun SavedPlaceAlertsListScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = LocalBiziColors.current.muted,
                   )
+                  if (isSavedPlaceAlertPaused(rule, access)) {
+                    Text(
+                      savedPlaceAlertPausedLabel(access).orEmpty(),
+                      style = MaterialTheme.typography.labelMedium,
+                      color = LocalBiziColors.current.red,
+                      modifier = Modifier.testTag(BiziTestTags.AlertPausedLabel),
+                    )
+                  }
                 }
                 BiziSwitch(
                   checked = rule.isEnabled,
@@ -500,6 +620,8 @@ internal fun SavedPlaceAlertsListScreen(
     SavedPlaceAlertEditorSheet(
       target = target,
       existingRule = rule,
+      access = access,
+      onSignIn = onSignIn,
       onDismiss = { editor = null },
       onSave = { cond ->
         onUpsert(target, cond)

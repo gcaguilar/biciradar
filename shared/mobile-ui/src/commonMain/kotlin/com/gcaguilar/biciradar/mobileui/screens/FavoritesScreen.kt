@@ -129,6 +129,8 @@ import com.gcaguilar.biciradar.mobileui.pageBackgroundColor
 import com.gcaguilar.biciradar.mobileui.responsivePageWidth
 import com.gcaguilar.biciradar.mobileui.routeIcon
 import com.gcaguilar.biciradar.mobileui.savedPlaceAlertConditionLabel
+import com.gcaguilar.biciradar.mobileui.savedPlaceAlertPausedLabel
+import com.gcaguilar.biciradar.mobileui.usecases.isSavedPlaceAlertPaused
 import com.gcaguilar.biciradar.mobileui.viewmodel.FavoritesUiState
 import org.jetbrains.compose.resources.stringResource
 
@@ -156,6 +158,7 @@ internal fun FavoritesScreen(
   onClearCategoryAssignment: (String) -> Unit,
   onUpsertSavedPlaceAlert: ((SavedPlaceAlertTarget, SavedPlaceAlertCondition) -> Unit)?,
   onRemoveSavedPlaceAlertForTarget: ((SavedPlaceAlertTarget) -> Unit)?,
+  onSignIn: () -> Unit,
 ) {
   val allStations = state.allStations
   val stations = state.favoriteStations
@@ -189,7 +192,10 @@ internal fun FavoritesScreen(
       }
     }
   val pinnedCount = listOfNotNull(homeStation, workStation).size + assignedCustomStations.size
-  val activeAlertCount = savedPlaceAlertRules.count { it.isEnabled }
+  val alertsAccess = state.savedPlaceAlertsAccess
+  val alertsPausedLabel = savedPlaceAlertPausedLabel(alertsAccess)
+  // Paused alerts are not delivered, so they do not count as active in the badge.
+  val activeAlertCount = savedPlaceAlertRules.count { it.isEnabled && !isSavedPlaceAlertPaused(it, alertsAccess) }
   val homeLabel = stringResource(Res.string.home)
   val workLabel = stringResource(Res.string.work)
   val favoriteLabel = stringResource(Res.string.favorite)
@@ -205,6 +211,8 @@ internal fun FavoritesScreen(
     SavedPlaceAlertEditorSheet(
       target = target,
       existingRule = rule,
+      access = alertsAccess,
+      onSignIn = onSignIn,
       onDismiss = { alertEditor = null },
       onSave = { cond ->
         onUpsertSavedPlaceAlert(target, cond)
@@ -378,6 +386,7 @@ internal fun FavoritesScreen(
                     }
                   },
                 savedPlaceAlertLabel = homeSavedPlaceAlertLabel,
+                savedPlaceAlertPausedLabel = alertsPausedLabel,
                 savedPlaceAlertActive =
                   homeStation?.let { s ->
                     findSavedPlaceAlertRule(
@@ -425,6 +434,7 @@ internal fun FavoritesScreen(
                     }
                   },
                 savedPlaceAlertLabel = workSavedPlaceAlertLabel,
+                savedPlaceAlertPausedLabel = alertsPausedLabel,
                 savedPlaceAlertActive =
                   workStation?.let { s ->
                     findSavedPlaceAlertRule(
@@ -489,6 +499,7 @@ internal fun FavoritesScreen(
                       }
                     },
                   savedPlaceAlertLabel = categorySavedPlaceAlertLabel,
+                  savedPlaceAlertPausedLabel = alertsPausedLabel,
                   savedPlaceAlertActive =
                     assignedStation?.let { s ->
                       findSavedPlaceAlertRule(
@@ -624,6 +635,7 @@ internal fun FavoritesScreen(
               } else {
                 null
               },
+            savedPlaceAlertPausedLabel = alertsPausedLabel,
             savedPlaceAlertActive =
               findSavedPlaceAlertRule(
                 savedPlaceAlertRules,
@@ -656,8 +668,10 @@ internal fun DismissibleFavoriteStationRow(
   onRemoveFavorite: () -> Unit,
   onSavedPlaceAlertClick: (() -> Unit)?,
   savedPlaceAlertActive: Boolean,
+  savedPlaceAlertPausedLabel: String?,
 ) {
   val dismissState = rememberSwipeToDismissBoxState()
+  val alertDeliverable = savedPlaceAlertActive && savedPlaceAlertPausedLabel == null
   LaunchedEffect(dismissState.currentValue) {
     if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
       onRemoveFavorite()
@@ -692,13 +706,13 @@ internal fun DismissibleFavoriteStationRow(
                     .testTag(BiziTestTags.stationAlertBell(station.id)),
               ) {
                 Icon(
-                  imageVector = if (savedPlaceAlertActive) Icons.Filled.Notifications else Icons.Outlined.Notifications,
+                  imageVector = if (alertDeliverable) Icons.Filled.Notifications else Icons.Outlined.Notifications,
                   contentDescription =
                     stringResource(
                       Res.string.savedPlaceAlertsBellFor,
                       stringResource(Res.string.favorite),
                     ),
-                  tint = if (savedPlaceAlertActive) LocalBiziColors.current.blue else LocalBiziColors.current.muted,
+                  tint = if (alertDeliverable) LocalBiziColors.current.blue else LocalBiziColors.current.muted,
                 )
               }
             }
@@ -744,6 +758,7 @@ internal fun SavedPlaceCard(
   onSavedPlaceAlertClick: (() -> Unit)? = null,
   savedPlaceAlertLabel: String? = null,
   savedPlaceAlertActive: Boolean = false,
+  savedPlaceAlertPausedLabel: String? = null,
 ) {
   val colors = LocalBiziColors.current
   val tagKey = testTagKey.ifBlank { "saved_place" }
@@ -846,14 +861,15 @@ internal fun SavedPlaceCard(
           )
         }
         if (onSavedPlaceAlertClick != null) {
+          val pausedLabel = if (savedPlaceAlertActive) savedPlaceAlertPausedLabel else null
           StatusPill(
             label =
-              savedPlaceAlertLabel ?: if (savedPlaceAlertActive) {
-                stringResource(Res.string.favoritesAlertActive)
-              } else {
-                stringResource(Res.string.favoritesAlertInactive)
-              },
-            active = savedPlaceAlertActive,
+              pausedLabel
+                ?: savedPlaceAlertLabel
+                ?: stringResource(
+                  if (savedPlaceAlertActive) Res.string.favoritesAlertActive else Res.string.favoritesAlertInactive,
+                ),
+            active = savedPlaceAlertActive && pausedLabel == null,
             onClick = onSavedPlaceAlertClick,
           )
         }

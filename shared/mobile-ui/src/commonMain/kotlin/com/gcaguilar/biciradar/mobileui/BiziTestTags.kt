@@ -20,6 +20,9 @@ internal object BiziTestTags {
   const val AlertThresholdIncrease = "alert_threshold_increase"
   const val AlertThresholdValue = "alert_threshold_value"
   const val AlertEditorSave = "alert_editor_save"
+  const val AlertAccessPrompt = "alert_access_prompt"
+  const val AlertAccessSignIn = "alert_access_sign_in"
+  const val AlertPausedLabel = "alert_paused_label"
 
   const val NearbyLocationBanner = "nearby_location_banner"
   const val NearbyLocationBannerAllow = "nearby_location_banner_allow"

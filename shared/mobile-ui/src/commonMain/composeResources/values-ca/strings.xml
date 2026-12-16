@@ -546,4 +546,11 @@
     <string name="accountModeLocal">Mode local</string>
     <string name="accountModeSynced">Sincronitzada amb el compte</string>
     <string name="stationUpdatedAt">Actualitzat fa %1$d min</string>
+    <string name="savedPlaceAlertsPausedChip">En pausa · inicia sessió</string>
+    <string name="savedPlaceAlertsPausedLocalChip">En pausa · mode local</string>
+    <string name="savedPlaceAlertsAccountTitle">Les alertes necessiten un compte</string>
+    <string name="savedPlaceAlertsAccountBody">Les alertes t\'arriben amb l\'app tancada, per això necessiten un compte. Les alertes que ja tens queden en pausa fins que iniciïs sessió.</string>
+    <string name="savedPlaceAlertsLocalTitle">Alertes no disponibles</string>
+    <string name="savedPlaceAlertsLocalBody">Les alertes no estan disponibles en mode local: aquesta versió no està connectada al servei d\'alertes.</string>
+    <string name="savedPlaceAlertsNotNow">Ara no</string>
 </resources>

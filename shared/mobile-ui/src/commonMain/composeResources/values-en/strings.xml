@@ -546,4 +546,11 @@
     <string name="accountModeLocal">Local mode</string>
     <string name="accountModeSynced">Synced with account</string>
     <string name="stationUpdatedAt">Updated %1$d min ago</string>
+    <string name="savedPlaceAlertsPausedChip">Paused · sign in</string>
+    <string name="savedPlaceAlertsPausedLocalChip">Paused · local mode</string>
+    <string name="savedPlaceAlertsAccountTitle">Alerts need an account</string>
+    <string name="savedPlaceAlertsAccountBody">Alerts reach you with the app closed, so they need an account. Your existing alerts stay paused until you sign in.</string>
+    <string name="savedPlaceAlertsLocalTitle">Alerts unavailable</string>
+    <string name="savedPlaceAlertsLocalBody">Alerts aren\'t available in local mode: this version isn\'t connected to the alerts service.</string>
+    <string name="savedPlaceAlertsNotNow">Not now</string>
 </resources>

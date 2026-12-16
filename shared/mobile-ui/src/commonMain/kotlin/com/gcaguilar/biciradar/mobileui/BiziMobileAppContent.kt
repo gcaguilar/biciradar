@@ -339,6 +339,7 @@ internal object BiziMobileAppContent {
       onClearCategoryAssignment = viewModel::onClearCategoryAssignment,
       onUpsertSavedPlaceAlert = viewModel::onUpsertSavedPlaceAlert,
       onRemoveSavedPlaceAlertForTarget = viewModel::onRemoveSavedPlaceAlertForTarget,
+      onSignIn = viewModel::onSignIn,
     )
   }
 
@@ -524,8 +525,10 @@ internal object BiziMobileAppContent {
     SavedPlaceAlertsListScreen(
       mobilePlatform = mobilePlatform,
       rules = uiState.rules,
+      access = uiState.access,
       paddingValues = paddingValues,
       onBack = onBack,
+      onSignIn = viewModel::onSignIn,
       onSetEnabled = viewModel::onSetEnabled,
       onUpsert = viewModel::onUpsert,
       onRemoveRule = viewModel::onRemoveRule,
@@ -606,6 +609,7 @@ internal object BiziMobileAppContent {
       onRoute = { uiState.station?.let(viewModel::onRoute) },
       onUpsertSavedPlaceAlert = viewModel::onUpsertSavedPlaceAlert,
       onRemoveSavedPlaceAlertForTarget = viewModel::onRemoveSavedPlaceAlertForTarget,
+      onSignIn = viewModel::onSignIn,
       onRefresh = viewModel::onRefresh,
       showBackButton = showBackButton,
     )

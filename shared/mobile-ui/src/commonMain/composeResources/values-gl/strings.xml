@@ -548,4 +548,11 @@
     <string name="accountModeLocal">Modo local</string>
     <string name="accountModeSynced">Sincronizada coa conta</string>
     <string name="stationUpdatedAt">Actualizado hai %1$d min</string>
+    <string name="savedPlaceAlertsPausedChip">En pausa · inicia sesión</string>
+    <string name="savedPlaceAlertsPausedLocalChip">En pausa · modo local</string>
+    <string name="savedPlaceAlertsAccountTitle">As alertas necesitan unha conta</string>
+    <string name="savedPlaceAlertsAccountBody">As alertas chégante coa app pechada, polo que necesitan unha conta. As alertas que xa tes quedan en pausa ata que inicies sesión.</string>
+    <string name="savedPlaceAlertsLocalTitle">Alertas non dispoñibles</string>
+    <string name="savedPlaceAlertsLocalBody">As alertas non están dispoñibles en modo local: esta versión non está conectada ao servizo de alertas.</string>
+    <string name="savedPlaceAlertsNotNow">Agora non</string>
 </resources>

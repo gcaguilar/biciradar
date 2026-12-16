@@ -82,6 +82,7 @@ class StationDetailViewModelTest {
         StationDetailViewModel(
           stationDetailUseCase = stationDetailUseCase,
           stationsRepository = FakeStationDetailStationsRepository(),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
           stationId = "station-1",
         )
 
@@ -155,6 +156,7 @@ class StationDetailViewModelTest {
         StationDetailViewModel(
           stationDetailUseCase = stationDetailUseCase,
           stationsRepository = FakeStationDetailStationsRepository(),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
           stationId = "station-1",
         )
 
@@ -246,6 +248,7 @@ class StationDetailViewModelTest {
         StationDetailViewModel(
           stationDetailUseCase = stationDetailUseCase,
           stationsRepository = FakeStationDetailStationsRepository(),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
           stationId = "station-1",
         )
 
@@ -268,6 +271,7 @@ class StationDetailViewModelTest {
           routeLauncher = NoOpStationDetailRouteLauncher,
         ),
       stationsRepository = FakeStationDetailStationsRepository(stationsState),
+      savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
       stationId = "station-1",
     )
 
