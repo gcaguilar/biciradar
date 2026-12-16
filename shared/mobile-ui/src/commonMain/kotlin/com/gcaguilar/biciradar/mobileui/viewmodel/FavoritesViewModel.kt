@@ -10,11 +10,14 @@ import com.gcaguilar.biciradar.core.SavedPlaceAlertCondition
 import com.gcaguilar.biciradar.core.SavedPlaceAlertRule
 import com.gcaguilar.biciradar.core.SavedPlaceAlertTarget
 import com.gcaguilar.biciradar.core.Station
+import com.gcaguilar.biciradar.core.StationHourlyPattern
 import com.gcaguilar.biciradar.core.TripMode
+import com.gcaguilar.biciradar.core.backend.PatternsNotOfferedException
 import com.gcaguilar.biciradar.core.findStationMatchingQuery
 import com.gcaguilar.biciradar.core.suggestions.HomeWorkSuggestion
 import com.gcaguilar.biciradar.core.suggestions.HomeWorkSuggestionRepository
 import com.gcaguilar.biciradar.core.suggestions.SuggestedRole
+import com.gcaguilar.biciradar.mobileui.usecases.FavoritePatternsUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.FavoritesManagementUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.RouteLaunchUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccess
@@ -25,9 +28,14 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -60,7 +68,18 @@ data class FavoritesUiState(
   val savedPlaceAlertsAccess: SavedPlaceAlertsAccess = SavedPlaceAlertsAccess.Available,
   /** Dismissible suggestion to save a frequently opened station as Casa/Trabajo, or `null`. */
   val homeWorkSuggestion: HomeWorkSuggestionUi? = null,
+  /** Hourly patterns by station id; only Casa/Trabajo stations are ever loaded. */
+  val patterns: Map<String, List<StationHourlyPattern>> = emptyMap(),
+  /** Whether usage patterns can exist for the selected city (supported and offered). */
+  val supportsUsagePatterns: Boolean = false,
 )
+
+internal data class FavoritePatternsState(
+  val patterns: Map<String, List<StationHourlyPattern>> = emptyMap(),
+  val available: Boolean = false,
+)
+
+private const val PATTERN_TTL_MILLIS = 60 * 60 * 1000L
 
 @Inject
 @ViewModelKey
@@ -71,6 +90,7 @@ class FavoritesViewModel(
   private val routeLaunchUseCase: RouteLaunchUseCase,
   private val savedPlaceAlertsAccessUseCase: SavedPlaceAlertsAccessUseCase,
   private val homeWorkSuggestions: HomeWorkSuggestionRepository,
+  private val favoritePatternsUseCase: FavoritePatternsUseCase,
 ) : ViewModel() {
   private val searchQuery = MutableStateFlow("")
   private val newCategoryName = MutableStateFlow("")
@@ -190,14 +210,89 @@ class FavoritesViewModel(
       .observeSuggestion()
       .stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = null)
 
+  private val patternState = MutableStateFlow(FavoritePatternsState())
+  private val patternRefresh = MutableStateFlow(0)
+  private val patternCache = mutableMapOf<String, CachedPatterns>()
+  private var patternsCityId: String? = null
+  private var patternsOffered = true
+
   val uiState: StateFlow<FavoritesUiState> =
-    combine(baseUiState, suggestionState) { base, suggestion ->
-      base.withSuggestion(suggestion)
+    combine(baseUiState, suggestionState, patternState) { base, suggestion, patterns ->
+      base.withSuggestion(suggestion).withPatterns(patterns)
     }.stateIn(
       scope = viewModelScope,
       started = SharingStarted.Eagerly,
-      initialValue = baseUiState.value.withSuggestion(suggestionState.value),
+      initialValue = baseUiState.value.withSuggestion(suggestionState.value).withPatterns(patternState.value),
     )
+
+  init {
+    observeHomeWorkPatterns()
+  }
+
+  private fun FavoritesUiState.withPatterns(state: FavoritePatternsState): FavoritesUiState =
+    copy(patterns = state.patterns, supportsUsagePatterns = state.available)
+
+  /** Loads patterns for Casa/Trabajo only (at most two stations), cached per city with a TTL. */
+  private fun observeHomeWorkPatterns() {
+    viewModelScope.launch {
+      combine(
+        favoritesManagementUseCase.selectedCity,
+        favoritesManagementUseCase.homeStationId,
+        favoritesManagementUseCase.workStationId,
+        patternRefresh,
+      ) { city, homeId, workId, _ -> city to listOfNotNull(homeId, workId).distinct() }
+        .collectLatest { (city, ids) -> syncPatterns(city, ids) }
+    }
+  }
+
+  private suspend fun syncPatterns(
+    city: City,
+    ids: List<String>,
+  ) {
+    if (city.id != patternsCityId) {
+      patternsCityId = city.id
+      patternCache.clear()
+      patternsOffered = true
+    }
+    if (!favoritePatternsUseCase.supportsUsagePatterns(city)) {
+      patternState.value = FavoritePatternsState()
+      return
+    }
+    val now = favoritePatternsUseCase.nowMillis()
+    val missing = ids.filter { id -> patternCache[id]?.let { now - it.fetchedAt >= PATTERN_TTL_MILLIS } != false }
+    if (missing.isNotEmpty() && patternsOffered) {
+      val results =
+        coroutineScope {
+          missing
+            .map { id -> async { id to fetchPatternsOrNull(city.id, id) } }
+            .awaitAll()
+        }
+      val fetchedAt = favoritePatternsUseCase.nowMillis()
+      results.forEach { (id, patterns) ->
+        if (patterns != null) patternCache[id] = CachedPatterns(fetchedAt, patterns)
+      }
+    }
+    patternState.value =
+      FavoritePatternsState(
+        patterns = ids.mapNotNull { id -> patternCache[id]?.let { id to it.patterns } }.toMap(),
+        available = patternsOffered,
+      )
+  }
+
+  private suspend fun fetchPatternsOrNull(
+    cityId: String,
+    stationId: String,
+  ): List<StationHourlyPattern>? =
+    try {
+      favoritePatternsUseCase.fetchPatterns(cityId, stationId)
+    } catch (cancellation: CancellationException) {
+      throw cancellation
+    } catch (_: PatternsNotOfferedException) {
+      patternsOffered = false
+      null
+    } catch (_: Exception) {
+      null
+    }
 
   private fun FavoritesUiState.withSuggestion(suggestion: HomeWorkSuggestion?): FavoritesUiState =
     copy(
@@ -231,6 +326,7 @@ class FavoritesViewModel(
   }
 
   fun onRefresh() {
+    patternRefresh.update { it + 1 }
     viewModelScope.launch {
       favoritesManagementUseCase.forceRefresh()
     }
@@ -426,6 +522,11 @@ class FavoritesViewModel(
 
   private fun workStationId(): String? = favoritesManagementUseCase.workStationId.value
 }
+
+private class CachedPatterns(
+  val fetchedAt: Long,
+  val patterns: List<StationHourlyPattern>,
+)
 
 internal data class FavoritesRelationState(
   val stations: List<Station>,

@@ -1,6 +1,7 @@
 package com.gcaguilar.biciradar.mobileui.usecases
 
 import com.gcaguilar.biciradar.core.City
+import com.gcaguilar.biciradar.core.DatosBiziApi
 import com.gcaguilar.biciradar.core.FavoriteCategory
 import com.gcaguilar.biciradar.core.FavoritesCategorizationCapability
 import com.gcaguilar.biciradar.core.FavoritesRepository
@@ -11,6 +12,7 @@ import com.gcaguilar.biciradar.core.SavedPlaceAlertTarget
 import com.gcaguilar.biciradar.core.SavedPlaceAlertsRepository
 import com.gcaguilar.biciradar.core.SettingsRepository
 import com.gcaguilar.biciradar.core.Station
+import com.gcaguilar.biciradar.core.StationHourlyPattern
 import com.gcaguilar.biciradar.core.StationsRepository
 import com.gcaguilar.biciradar.core.StationsState
 import com.gcaguilar.biciradar.core.TripMode
@@ -19,6 +21,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlin.time.TimeSource
 
 /**
  * Use case que agrupa las operaciones relacionadas con la gestión de favoritos,
@@ -138,4 +141,27 @@ class RouteLaunchUseCase(
   fun launchRoute(station: Station) {
     routeLauncher.launchForTripMode(station, settingsRepository.tripMode.value)
   }
+}
+
+/**
+ * Hourly usage patterns for the Casa/Trabajo cards. Fetching failures are thrown to the caller
+ * (a `PatternsNotOfferedException` means the city has no history).
+ */
+@Inject
+class FavoritePatternsUseCase(
+  private val datosBiziApi: DatosBiziApi,
+  /** Monotonic millisecond clock used for cache expiry; replaceable in tests. */
+  val nowMillis: () -> Long = monotonicMillis(),
+) {
+  fun supportsUsagePatterns(city: City): Boolean = datosBiziApi.supports(city.id)
+
+  suspend fun fetchPatterns(
+    cityId: String,
+    stationId: String,
+  ): List<StationHourlyPattern> = datosBiziApi.fetchPatterns(cityId, stationId)
+}
+
+private fun monotonicMillis(): () -> Long {
+  val origin = TimeSource.Monotonic.markNow()
+  return { origin.elapsedNow().inWholeMilliseconds }
 }

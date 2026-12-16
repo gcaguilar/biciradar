@@ -1,6 +1,7 @@
 package com.gcaguilar.biciradar.mobileui.viewmodel
 
 import com.gcaguilar.biciradar.core.City
+import com.gcaguilar.biciradar.core.DatosBiziApi
 import com.gcaguilar.biciradar.core.EngagementSnapshot
 import com.gcaguilar.biciradar.core.FavoriteCategory
 import com.gcaguilar.biciradar.core.FavoriteCategoryIds
@@ -17,16 +18,20 @@ import com.gcaguilar.biciradar.core.SavedPlaceAlertTarget
 import com.gcaguilar.biciradar.core.SavedPlaceAlertsRepository
 import com.gcaguilar.biciradar.core.SettingsRepository
 import com.gcaguilar.biciradar.core.Station
+import com.gcaguilar.biciradar.core.StationHourlyPattern
 import com.gcaguilar.biciradar.core.StationsRepository
 import com.gcaguilar.biciradar.core.StationsState
 import com.gcaguilar.biciradar.core.ThemePreference
 import com.gcaguilar.biciradar.core.auth.AuthState
+import com.gcaguilar.biciradar.core.backend.PatternsNotOfferedException
 import com.gcaguilar.biciradar.core.suggestions.HomeWorkSuggestion
 import com.gcaguilar.biciradar.core.suggestions.SuggestedRole
+import com.gcaguilar.biciradar.mobileui.usecases.FavoritePatternsUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.FavoritesManagementUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.RouteLaunchUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccess
 import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsUseCase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,7 +44,9 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FavoritesViewModelTest {
@@ -90,6 +97,7 @@ class FavoritesViewModelTest {
             ),
           savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
           homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
+          favoritePatternsUseCase = FavoritePatternsUseCase(FakeFavoritePatternsApi()),
           routeLaunchUseCase =
             RouteLaunchUseCase(
               routeLauncher = NoOpFavoriteRouteLauncher,
@@ -140,6 +148,7 @@ class FavoritesViewModelTest {
             ),
           savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
           homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
+          favoritePatternsUseCase = FavoritePatternsUseCase(FakeFavoritePatternsApi()),
           routeLaunchUseCase =
             RouteLaunchUseCase(
               routeLauncher = NoOpFavoriteRouteLauncher,
@@ -151,6 +160,165 @@ class FavoritesViewModelTest {
 
       assertEquals("", viewModel.uiState.value.searchQuery)
       assertNull(viewModel.uiState.value.assignmentCandidate)
+    }
+
+  private class PatternsHarness(
+    val api: FakeFavoritePatternsApi,
+    val favorites: FakeFavoritesRepo,
+    val settings: FakeFavoriteSettingsRepository,
+    val viewModel: FavoritesViewModel,
+    val clock: MutableStateFlow<Long>,
+  )
+
+  private fun patternsHarness(api: FakeFavoritePatternsApi): PatternsHarness {
+    val favorites = FakeFavoritesRepo()
+    val settings = FakeFavoriteSettingsRepository()
+    val clock = MutableStateFlow(0L)
+    val viewModel =
+      FavoritesViewModel(
+        favoritesManagementUseCase =
+          FavoritesManagementUseCase(
+            favoritesRepository = favorites,
+            favoritesCategories = favorites,
+            stationsRepository = FakeFavoriteStationsRepository(emptyList()),
+            settingsRepository = settings,
+          ),
+        savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(savedPlaceAlertsRepository = FakeFavoriteAlertsRepository()),
+        routeLaunchUseCase =
+          RouteLaunchUseCase(
+            routeLauncher = NoOpFavoriteRouteLauncher,
+            settingsRepository = FakeFavoriteSettingsRepository(),
+          ),
+        savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
+        homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
+        favoritePatternsUseCase = FavoritePatternsUseCase(api) { clock.value },
+      )
+    return PatternsHarness(api, favorites, settings, viewModel, clock)
+  }
+
+  @Test
+  fun `patterns are fetched only for home and work stations`() =
+    runTest(dispatcher) {
+      val h = patternsHarness(FakeFavoritePatternsApi())
+      h.favorites.favoriteIds.value = setOf("fav", "home", "work")
+      h.favorites.homeStationId.value = "home"
+      h.favorites.workStationId.value = "work"
+      advanceUntilIdle()
+
+      assertEquals(
+        setOf("home", "work"),
+        h.api.calls
+          .map { it.second }
+          .toSet(),
+      )
+      assertEquals(2, h.api.calls.size)
+      assertEquals(setOf("home", "work"), h.viewModel.uiState.value.patterns.keys)
+      assertTrue(h.viewModel.uiState.value.supportsUsagePatterns)
+    }
+
+  @Test
+  fun `no fetch for unsupported city`() =
+    runTest(dispatcher) {
+      val h = patternsHarness(FakeFavoritePatternsApi(supported = emptySet()))
+      h.favorites.homeStationId.value = "home"
+      advanceUntilIdle()
+
+      assertTrue(h.api.calls.isEmpty())
+      assertFalse(h.viewModel.uiState.value.supportsUsagePatterns)
+    }
+
+  @Test
+  fun `cache is cleared and refetched on city change`() =
+    runTest(dispatcher) {
+      val h =
+        patternsHarness(
+          FakeFavoritePatternsApi(
+            supported =
+              setOf(
+                City.ZARAGOZA.id,
+                City.entries
+                  .first {
+                    it !=
+                      City.ZARAGOZA
+                  }.id,
+              ),
+          ),
+        )
+      h.favorites.homeStationId.value = "home"
+      advanceUntilIdle()
+      val other = City.entries.first { it != City.ZARAGOZA }
+      h.settings.selectedCity.value = other
+      advanceUntilIdle()
+
+      assertEquals(listOf(City.ZARAGOZA.id to "home", other.id to "home"), h.api.calls)
+    }
+
+  @Test
+  fun `404 hides the line and is not retried`() =
+    runTest(dispatcher) {
+      val h = patternsHarness(FakeFavoritePatternsApi(failure = PatternsNotOfferedException(City.ZARAGOZA.id)))
+      h.favorites.homeStationId.value = "home"
+      advanceUntilIdle()
+
+      assertFalse(h.viewModel.uiState.value.supportsUsagePatterns)
+      assertTrue(
+        h.viewModel.uiState.value.patterns
+          .isEmpty(),
+      )
+      h.viewModel.onRefresh()
+      advanceUntilIdle()
+      assertEquals(1, h.api.calls.size)
+    }
+
+  @Test
+  fun `failure keeps no patterns, does not loop and retries on refresh`() =
+    runTest(dispatcher) {
+      val api = FakeFavoritePatternsApi(failure = IllegalStateException("boom"))
+      val h = patternsHarness(api)
+      h.favorites.homeStationId.value = "home"
+      advanceUntilIdle()
+
+      assertEquals(1, api.calls.size)
+      assertTrue(
+        h.viewModel.uiState.value.patterns
+          .isEmpty(),
+      )
+      api.failure = null
+      h.viewModel.onRefresh()
+      advanceUntilIdle()
+      assertEquals(2, api.calls.size)
+      assertEquals(setOf("home"), h.viewModel.uiState.value.patterns.keys)
+    }
+
+  @Test
+  fun `cached ids are not refetched within ttl but are after it`() =
+    runTest(dispatcher) {
+      val h = patternsHarness(FakeFavoritePatternsApi())
+      h.favorites.homeStationId.value = "home"
+      advanceUntilIdle()
+      h.viewModel.onRefresh()
+      advanceUntilIdle()
+      assertEquals(1, h.api.calls.size)
+
+      h.clock.value = 61 * 60 * 1000L
+      h.viewModel.onRefresh()
+      advanceUntilIdle()
+      assertEquals(2, h.api.calls.size)
+    }
+
+  @Test
+  fun `cancellation is not swallowed by pattern fetching`() =
+    runTest(dispatcher) {
+      val h = patternsHarness(FakeFavoritePatternsApi(failure = CancellationException("cancelled")))
+      h.favorites.homeStationId.value = "home"
+      advanceUntilIdle()
+
+      assertEquals(1, h.api.calls.size)
+      // The cancelled fetch is neither cached nor treated as "not offered"; the next refresh may retry it.
+      assertTrue(
+        h.viewModel.uiState.value.patterns
+          .isEmpty(),
+      )
     }
 
   @Test
@@ -188,6 +356,7 @@ class FavoritesViewModelTest {
             ),
           savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
           homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
+          favoritePatternsUseCase = FavoritePatternsUseCase(FakeFavoritePatternsApi()),
           routeLaunchUseCase =
             RouteLaunchUseCase(
               routeLauncher = NoOpFavoriteRouteLauncher,
@@ -246,6 +415,7 @@ class FavoritesViewModelTest {
             ),
           savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
           homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
+          favoritePatternsUseCase = FavoritePatternsUseCase(FakeFavoritePatternsApi()),
           routeLaunchUseCase =
             RouteLaunchUseCase(
               routeLauncher = NoOpFavoriteRouteLauncher,
@@ -293,6 +463,7 @@ class FavoritesViewModelTest {
             ),
           savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
           homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
+          favoritePatternsUseCase = FavoritePatternsUseCase(FakeFavoritePatternsApi()),
           routeLaunchUseCase =
             RouteLaunchUseCase(
               routeLauncher = NoOpFavoriteRouteLauncher,
@@ -349,6 +520,7 @@ class FavoritesViewModelTest {
           savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(savedPlaceAlertsRepository = alertsRepository),
           savedPlaceAlertsAccessUseCase = alertsAccess(auth),
           homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
+          favoritePatternsUseCase = FavoritePatternsUseCase(FakeFavoritePatternsApi()),
           routeLaunchUseCase =
             RouteLaunchUseCase(
               routeLauncher = NoOpFavoriteRouteLauncher,
@@ -410,6 +582,7 @@ class FavoritesViewModelTest {
             ),
           savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
           homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
+          favoritePatternsUseCase = FavoritePatternsUseCase(FakeFavoritePatternsApi()),
           routeLaunchUseCase =
             RouteLaunchUseCase(
               routeLauncher = NoOpFavoriteRouteLauncher,
@@ -524,6 +697,7 @@ class FavoritesViewModelTest {
       savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(savedPlaceAlertsRepository = FakeFavoriteAlertsRepository()),
       savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
       homeWorkSuggestions = suggestions,
+      favoritePatternsUseCase = FavoritePatternsUseCase(FakeFavoritePatternsApi()),
       routeLaunchUseCase =
         RouteLaunchUseCase(
           routeLauncher = NoOpFavoriteRouteLauncher,
@@ -731,4 +905,22 @@ private object NoOpFavoriteRouteLauncher : RouteLauncher {
   override fun launch(station: Station) = Unit
 
   override fun launchWalkToLocation(destination: GeoPoint) = Unit
+}
+
+internal class FakeFavoritePatternsApi(
+  private val supported: Set<String> = setOf(City.ZARAGOZA.id),
+  var failure: Throwable? = null,
+) : DatosBiziApi {
+  val calls = mutableListOf<Pair<String, String>>()
+
+  override fun supports(cityId: String): Boolean = cityId in supported
+
+  override suspend fun fetchPatterns(
+    cityId: String,
+    stationId: String,
+  ): List<StationHourlyPattern> {
+    calls += cityId to stationId
+    failure?.let { throw it }
+    return listOf(StationHourlyPattern(stationId, "WEEKDAY", 8, 3.0, 5.0, 0.4, 10))
+  }
 }

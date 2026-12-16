@@ -61,6 +61,9 @@ also shows a one-line expectation ("At this time there are usually ~3 bikes and
 ~5 free docks"). It is hidden when there is no history for that hour, and shows
 only bikes when the operator doesn't publish free docks.
 
+The same line also appears on the Home and Work cards in Favorites, only while
+the station data is fresh and the city has history.
+
 ## Routines (recurring monitoring from the Trip tab)
 
 The **Trip** tab has a **Routines** section to monitor your stations on a

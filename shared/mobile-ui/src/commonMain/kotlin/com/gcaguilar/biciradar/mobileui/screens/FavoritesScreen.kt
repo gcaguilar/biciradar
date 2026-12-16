@@ -60,6 +60,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.gcaguilar.biciradar.core.DataFreshness
 import com.gcaguilar.biciradar.core.FavoriteCategoryIds
 import com.gcaguilar.biciradar.core.SavedPlaceAlertCondition
 import com.gcaguilar.biciradar.core.SavedPlaceAlertRule
@@ -67,6 +68,7 @@ import com.gcaguilar.biciradar.core.SavedPlaceAlertTarget
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.core.findSavedPlaceAlertRule
 import com.gcaguilar.biciradar.core.formatDistance
+import com.gcaguilar.biciradar.core.geo.currentLocalTimeSnapshot
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.assignSearchResult
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.bikes
@@ -110,6 +112,7 @@ import com.gcaguilar.biciradar.mobileui.LocalBiziCardShape
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import com.gcaguilar.biciradar.mobileui.SavedPlaceAlertEditorSheet
+import com.gcaguilar.biciradar.mobileui.StationExpectation
 import com.gcaguilar.biciradar.mobileui.biziCardBorder
 import com.gcaguilar.biciradar.mobileui.biziCardColors
 import com.gcaguilar.biciradar.mobileui.biziCardElevation
@@ -123,6 +126,7 @@ import com.gcaguilar.biciradar.mobileui.components.favorites.SectionHeader
 import com.gcaguilar.biciradar.mobileui.components.favorites.SectionPill
 import com.gcaguilar.biciradar.mobileui.components.favorites.StatusPill
 import com.gcaguilar.biciradar.mobileui.components.station.OutlineActionPill
+import com.gcaguilar.biciradar.mobileui.components.station.StationExpectationLine
 import com.gcaguilar.biciradar.mobileui.components.station.StationRow
 import com.gcaguilar.biciradar.mobileui.favoriteCategoryLabel
 import com.gcaguilar.biciradar.mobileui.layout.BiziStationGridMinCellWidth
@@ -131,6 +135,7 @@ import com.gcaguilar.biciradar.mobileui.responsivePageWidth
 import com.gcaguilar.biciradar.mobileui.routeIcon
 import com.gcaguilar.biciradar.mobileui.savedPlaceAlertConditionLabel
 import com.gcaguilar.biciradar.mobileui.savedPlaceAlertPausedLabel
+import com.gcaguilar.biciradar.mobileui.stationExpectation
 import com.gcaguilar.biciradar.mobileui.usecases.isSavedPlaceAlertPaused
 import com.gcaguilar.biciradar.mobileui.viewmodel.FavoritesUiState
 import org.jetbrains.compose.resources.stringResource
@@ -363,6 +368,18 @@ internal fun FavoritesScreen(
           }
         val workSavedPlaceAlertLabel = workRule?.let { savedPlaceAlertConditionLabel(it.condition) }
 
+        // Only with live data: an expectation next to stale numbers would look like current availability.
+        val now = currentLocalTimeSnapshot()
+        val showExpectation = state.supportsUsagePatterns && dataFreshness == DataFreshness.Fresh && !stationsLoading
+        val homeExpectation =
+          homeStation
+            ?.takeIf { showExpectation }
+            ?.let { s -> state.patterns[s.id]?.let { stationExpectation(s, it, now.hour, now.isWeekend) } }
+        val workExpectation =
+          workStation
+            ?.takeIf { showExpectation }
+            ?.let { s -> state.patterns[s.id]?.let { stationExpectation(s, it, now.hour, now.isWeekend) } }
+
         // Tarjetas fijadas (Casa, Trabajo y categorías custom) en una grilla de dos columnas.
         val pinnedCards: List<@Composable () -> Unit> =
           buildList {
@@ -372,6 +389,7 @@ internal fun FavoritesScreen(
                 title = stringResource(Res.string.home),
                 testTagKey = BiziTestTags.SavedPlaceHomeCard,
                 station = homeStation,
+                expectation = homeExpectation,
                 assignmentCandidate = assignmentCandidate,
                 onAssignCandidate = onAssignHomeStation,
                 onClear = onClearHomeStation,
@@ -420,6 +438,7 @@ internal fun FavoritesScreen(
                 title = stringResource(Res.string.work),
                 testTagKey = BiziTestTags.SavedPlaceWorkCard,
                 station = workStation,
+                expectation = workExpectation,
                 assignmentCandidate = assignmentCandidate,
                 onAssignCandidate = onAssignWorkStation,
                 onClear = onClearWorkStation,
@@ -771,6 +790,7 @@ internal fun SavedPlaceCard(
   savedPlaceAlertLabel: String? = null,
   savedPlaceAlertActive: Boolean = false,
   savedPlaceAlertPausedLabel: String? = null,
+  expectation: StationExpectation? = null,
 ) {
   val colors = LocalBiziColors.current
   val tagKey = testTagKey.ifBlank { "saved_place" }
@@ -871,6 +891,9 @@ internal fun SavedPlaceCard(
             caption = stringResource(Res.string.slots).lowercase(),
             tint = colors.blue,
           )
+        }
+        if (expectation != null) {
+          StationExpectationLine(expectation)
         }
         if (onSavedPlaceAlertClick != null) {
           val pausedLabel = if (savedPlaceAlertActive) savedPlaceAlertPausedLabel else null
