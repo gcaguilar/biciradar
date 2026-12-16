@@ -340,6 +340,8 @@ internal object BiziMobileAppContent {
       onUpsertSavedPlaceAlert = viewModel::onUpsertSavedPlaceAlert,
       onRemoveSavedPlaceAlertForTarget = viewModel::onRemoveSavedPlaceAlertForTarget,
       onSignIn = viewModel::onSignIn,
+      onAcceptHomeWorkSuggestion = viewModel::onAcceptHomeWorkSuggestion,
+      onDismissHomeWorkSuggestion = viewModel::onDismissHomeWorkSuggestion,
     )
   }
 

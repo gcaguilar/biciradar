@@ -757,4 +757,21 @@ private val CORE_RELATIONAL_DDL: List<String> =
       started_at INTEGER NOT NULL
     )
     """.trimIndent().replace("\n", " "),
+    """
+    CREATE TABLE IF NOT EXISTS station_usage_views (
+      city_id TEXT NOT NULL,
+      station_id TEXT NOT NULL,
+      band TEXT NOT NULL,
+      day_key INTEGER NOT NULL,
+      PRIMARY KEY (city_id, station_id, band, day_key)
+    )
+    """.trimIndent().replace("\n", " "),
+    """
+    CREATE TABLE IF NOT EXISTS station_suggestion_dismissals (
+      city_id TEXT NOT NULL,
+      station_id TEXT NOT NULL,
+      role TEXT NOT NULL,
+      PRIMARY KEY (city_id, station_id, role)
+    )
+    """.trimIndent().replace("\n", " "),
   )

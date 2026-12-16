@@ -80,6 +80,11 @@
     <string name="favoritesOverviewTitle">Ready to go</string>
     <string name="favoritesOverviewDescription">Home and Work with instant access to routes, status, and alerts.</string>
     <string name="favoritesPinnedSection">Pinned</string>
+    <string name="homeWorkSuggestionHome">You often open %1$s in the evening or at night. Save it as Home?</string>
+    <string name="homeWorkSuggestionWork">You often open %1$s during the day on weekdays. Save it as Work?</string>
+    <string name="homeWorkSuggestionSaveHome">Save as Home</string>
+    <string name="homeWorkSuggestionSaveWork">Save as Work</string>
+    <string name="homeWorkSuggestionNotNow">Not now</string>
     <string name="favoritesOtherSection">Other favorites</string>
     <string name="favoritesNoAlerts">No alerts</string>
     <string name="favoritesOneAlert">1 active alert</string>

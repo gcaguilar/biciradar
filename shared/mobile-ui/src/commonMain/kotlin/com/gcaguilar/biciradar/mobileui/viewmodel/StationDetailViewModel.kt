@@ -13,6 +13,7 @@ import com.gcaguilar.biciradar.core.StationHourlyPattern
 import com.gcaguilar.biciradar.core.StationsRepository
 import com.gcaguilar.biciradar.core.StationsState
 import com.gcaguilar.biciradar.core.backend.PatternsNotOfferedException
+import com.gcaguilar.biciradar.core.suggestions.HomeWorkSuggestionRepository
 import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccess
 import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccessUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.StationDetailUseCase
@@ -58,6 +59,7 @@ class StationDetailViewModel(
   private val stationDetailUseCase: StationDetailUseCase,
   private val stationsRepository: StationsRepository,
   private val savedPlaceAlertsAccessUseCase: SavedPlaceAlertsAccessUseCase,
+  private val homeWorkSuggestions: HomeWorkSuggestionRepository,
   @Assisted private val stationId: String,
 ) : ViewModel() {
   @AssistedFactory
@@ -140,6 +142,8 @@ class StationDetailViewModel(
 
   init {
     refreshPatterns()
+    // Local-only usage counter that feeds the Casa/Trabajo suggestion.
+    viewModelScope.launch { homeWorkSuggestions.recordStationOpened(stationId) }
   }
 
   fun refreshPatterns() {
@@ -189,6 +193,7 @@ class StationDetailViewModel(
 
   fun onRoute(station: Station) {
     stationDetailUseCase.launchRoute(station)
+    viewModelScope.launch { homeWorkSuggestions.recordStationOpened(station.id) }
   }
 
   fun onUpsertSavedPlaceAlert(

@@ -12,6 +12,9 @@ import com.gcaguilar.biciradar.core.SavedPlaceAlertTarget
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.core.TripMode
 import com.gcaguilar.biciradar.core.findStationMatchingQuery
+import com.gcaguilar.biciradar.core.suggestions.HomeWorkSuggestion
+import com.gcaguilar.biciradar.core.suggestions.HomeWorkSuggestionRepository
+import com.gcaguilar.biciradar.core.suggestions.SuggestedRole
 import com.gcaguilar.biciradar.mobileui.usecases.FavoritesManagementUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.RouteLaunchUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccess
@@ -29,6 +32,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** A station the user opens habitually, offered as Casa or Trabajo. Computed and stored on device only. */
+data class HomeWorkSuggestionUi(
+  val station: Station,
+  val role: SuggestedRole,
+)
 
 data class FavoritesUiState(
   val allStations: List<Station> = emptyList(),
@@ -49,6 +58,8 @@ data class FavoritesUiState(
   val tripMode: TripMode = TripMode.Pedestrian,
   /** Whether alerts can be delivered; anything but Available means existing alerts are paused. */
   val savedPlaceAlertsAccess: SavedPlaceAlertsAccess = SavedPlaceAlertsAccess.Available,
+  /** Dismissible suggestion to save a frequently opened station as Casa/Trabajo, or `null`. */
+  val homeWorkSuggestion: HomeWorkSuggestionUi? = null,
 )
 
 @Inject
@@ -59,6 +70,7 @@ class FavoritesViewModel(
   private val savedPlaceAlertsUseCase: SavedPlaceAlertsUseCase,
   private val routeLaunchUseCase: RouteLaunchUseCase,
   private val savedPlaceAlertsAccessUseCase: SavedPlaceAlertsAccessUseCase,
+  private val homeWorkSuggestions: HomeWorkSuggestionRepository,
 ) : ViewModel() {
   private val searchQuery = MutableStateFlow("")
   private val newCategoryName = MutableStateFlow("")
@@ -152,7 +164,7 @@ class FavoritesViewModel(
         ),
     )
 
-  val uiState: StateFlow<FavoritesUiState> =
+  private val baseUiState: StateFlow<FavoritesUiState> =
     combine(
       relationState,
       searchQuery,
@@ -172,6 +184,47 @@ class FavoritesViewModel(
           savedPlaceAlertsAccessUseCase.currentAccess(),
         ),
     )
+
+  private val suggestionState: StateFlow<HomeWorkSuggestion?> =
+    homeWorkSuggestions
+      .observeSuggestion()
+      .stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = null)
+
+  val uiState: StateFlow<FavoritesUiState> =
+    combine(baseUiState, suggestionState) { base, suggestion ->
+      base.withSuggestion(suggestion)
+    }.stateIn(
+      scope = viewModelScope,
+      started = SharingStarted.Eagerly,
+      initialValue = baseUiState.value.withSuggestion(suggestionState.value),
+    )
+
+  private fun FavoritesUiState.withSuggestion(suggestion: HomeWorkSuggestion?): FavoritesUiState =
+    copy(
+      homeWorkSuggestion =
+        suggestion?.let { s ->
+          allStations.find { it.id == s.stationId }?.let { HomeWorkSuggestionUi(it, s.role) }
+        },
+    )
+
+  /** Saves the suggested station as Casa/Trabajo through the regular assignment path. */
+  fun onAcceptHomeWorkSuggestion() {
+    val suggestion = uiState.value.homeWorkSuggestion ?: return
+    viewModelScope.launch {
+      when (suggestion.role) {
+        SuggestedRole.Home -> favoritesManagementUseCase.setHomeStationId(suggestion.station.id)
+        SuggestedRole.Work -> favoritesManagementUseCase.setWorkStationId(suggestion.station.id)
+      }
+    }
+  }
+
+  /** "Ahora no": never suggest this station for this role again. */
+  fun onDismissHomeWorkSuggestion() {
+    val suggestion = uiState.value.homeWorkSuggestion ?: return
+    viewModelScope.launch {
+      homeWorkSuggestions.dismiss(HomeWorkSuggestion(suggestion.station.id, suggestion.role))
+    }
+  }
 
   fun onSearchQueryChange(query: String) {
     searchQuery.update { query }
@@ -280,6 +333,7 @@ class FavoritesViewModel(
 
   fun onQuickRoute(station: Station) {
     routeLaunchUseCase.launchRoute(station)
+    viewModelScope.launch { homeWorkSuggestions.recordStationOpened(station.id) }
   }
 
   fun onUpsertSavedPlaceAlert(

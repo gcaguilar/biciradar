@@ -420,6 +420,11 @@
     <string name="favoritesOverviewTitle">A punt per sortir</string>
     <string name="favoritesOverviewDescription">Casa i Feina amb accés immediat a ruta, estat i avisos.</string>
     <string name="favoritesPinnedSection">Fixades</string>
+    <string name="homeWorkSuggestionHome">Sovint obres %1$s a la tarda o a la nit. Vols desar-la com a Casa?</string>
+    <string name="homeWorkSuggestionWork">Sovint obres %1$s entre setmana durant el dia. Vols desar-la com a Feina?</string>
+    <string name="homeWorkSuggestionSaveHome">Desa com a Casa</string>
+    <string name="homeWorkSuggestionSaveWork">Desa com a Feina</string>
+    <string name="homeWorkSuggestionNotNow">Ara no</string>
     <string name="favoritesOtherSection">Altres favorites</string>
     <string name="favoritesNoAlerts">Sense alertes</string>
     <string name="favoritesOneAlert">1 alerta activa</string>

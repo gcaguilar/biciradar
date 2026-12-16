@@ -115,6 +115,8 @@ class LegacyBlobToRelationalMigrationJvmTest {
         "routines",
         "saved_place_alert_rules",
         "settings_map_filter_name",
+        "station_suggestion_dismissals",
+        "station_usage_views",
         "stations",
         "surface_header",
         "surface_monitoring",

@@ -80,6 +80,11 @@
     <string name="favoritesOverviewTitle">Listos para saír</string>
     <string name="favoritesOverviewDescription">Casa e Traballo con acceso inmediato a ruta, estado e avisos.</string>
     <string name="favoritesPinnedSection">Fixadas</string>
+    <string name="homeWorkSuggestionHome">Sóeste abrir %1$s pola tarde ou pola noite. Queres gardala como Casa?</string>
+    <string name="homeWorkSuggestionWork">Sóeste abrir %1$s entre semana durante o día. Queres gardala como Traballo?</string>
+    <string name="homeWorkSuggestionSaveHome">Gardar como Casa</string>
+    <string name="homeWorkSuggestionSaveWork">Gardar como Traballo</string>
+    <string name="homeWorkSuggestionNotNow">Agora non</string>
     <string name="favoritesOtherSection">Outras favoritas</string>
     <string name="favoritesNoAlerts">Sen alertas</string>
     <string name="favoritesOneAlert">1 alerta activa</string>

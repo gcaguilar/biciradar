@@ -420,6 +420,11 @@
     <string name="favoritesOverviewTitle">Irteerarako zerrendak</string>
     <string name="favoritesOverviewDescription">Etxea eta Lana ibilbide, egoera eta abisuetarako sarbide berehalakoarekin.</string>
     <string name="favoritesPinnedSection">Finkatutakoak</string>
+    <string name="homeWorkSuggestionHome">Maiz irekitzen duzu %1$s arratsaldean edo gauean. Etxea gisa gorde nahi duzu?</string>
+    <string name="homeWorkSuggestionWork">Maiz irekitzen duzu %1$s astegunetan egunez. Lana gisa gorde nahi duzu?</string>
+    <string name="homeWorkSuggestionSaveHome">Gorde Etxea gisa</string>
+    <string name="homeWorkSuggestionSaveWork">Gorde Lana gisa</string>
+    <string name="homeWorkSuggestionNotNow">Orain ez</string>
     <string name="favoritesOtherSection">Beste gogokoak</string>
     <string name="favoritesNoAlerts">Alerta gabe</string>
     <string name="favoritesOneAlert">Alerta aktibo 1</string>

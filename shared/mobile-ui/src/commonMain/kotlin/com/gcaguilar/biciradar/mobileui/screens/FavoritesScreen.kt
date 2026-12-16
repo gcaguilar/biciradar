@@ -117,6 +117,7 @@ import com.gcaguilar.biciradar.mobileui.components.EmptyStatePlaceholder
 import com.gcaguilar.biciradar.mobileui.components.cards.BiziSectionCard
 import com.gcaguilar.biciradar.mobileui.components.favorites.AvailabilityStatCell
 import com.gcaguilar.biciradar.mobileui.components.favorites.FavoriteDismissBackground
+import com.gcaguilar.biciradar.mobileui.components.favorites.HomeWorkSuggestionCard
 import com.gcaguilar.biciradar.mobileui.components.favorites.LiveStatusDot
 import com.gcaguilar.biciradar.mobileui.components.favorites.SectionHeader
 import com.gcaguilar.biciradar.mobileui.components.favorites.SectionPill
@@ -159,6 +160,8 @@ internal fun FavoritesScreen(
   onUpsertSavedPlaceAlert: ((SavedPlaceAlertTarget, SavedPlaceAlertCondition) -> Unit)?,
   onRemoveSavedPlaceAlertForTarget: ((SavedPlaceAlertTarget) -> Unit)?,
   onSignIn: () -> Unit,
+  onAcceptHomeWorkSuggestion: () -> Unit = {},
+  onDismissHomeWorkSuggestion: () -> Unit = {},
 ) {
   val allStations = state.allStations
   val stations = state.favoriteStations
@@ -297,6 +300,15 @@ internal fun FavoritesScreen(
               )
             }
           }
+        }
+      }
+      state.homeWorkSuggestion?.let { suggestion ->
+        item(span = { GridItemSpan(maxLineSpan) }, key = "home_work_suggestion") {
+          HomeWorkSuggestionCard(
+            suggestion = suggestion,
+            onAccept = onAcceptHomeWorkSuggestion,
+            onDismiss = onDismissHomeWorkSuggestion,
+          )
         }
       }
       item(span = { GridItemSpan(maxLineSpan) }) {

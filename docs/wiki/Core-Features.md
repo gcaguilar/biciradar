@@ -124,6 +124,26 @@ availability status reads "Low availability" (Spanish: "Poca disponibilidad"),
 and the ongoing monitoring notification title says whether the station is being
 monitored for **bikes** or for **free docks**.
 
+## Suggested Home and Work
+
+If you have not set **Casa** or **Trabajo**, BiciRadar can suggest one at the
+top of **Favorites**: for example "You often open Plaza España in the evening
+or at night. Save it as Home?". Tap **Save as Home / Save as Work** to assign
+it, or **Not now** to dismiss it; a dismissed station is never suggested again
+for that role.
+
+The suggestion is conservative. It only appears when you have opened the same
+station on at least 3 different days in the last 30 days, in the evening and
+night (Home) or during the day on weekdays (Work), and the pattern does not
+point to both roles or to several stations equally. It is never shown when that
+role is already set or when the station is unavailable.
+
+This is local only. The app counts, on your device, which stations you open
+yourself (station detail and route buttons) and in which part of the day. It
+does not use your location in the background, does not send anything to a
+server, is not synced to your account or watch, and keeps at most 20 stations
+for 30 days.
+
 ## Account and data
 
 Signing in is optional: BiciRadar works anonymously and keeps routines and

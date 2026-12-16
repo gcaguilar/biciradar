@@ -21,6 +21,8 @@ import com.gcaguilar.biciradar.core.StationsRepository
 import com.gcaguilar.biciradar.core.StationsState
 import com.gcaguilar.biciradar.core.ThemePreference
 import com.gcaguilar.biciradar.core.auth.AuthState
+import com.gcaguilar.biciradar.core.suggestions.HomeWorkSuggestion
+import com.gcaguilar.biciradar.core.suggestions.SuggestedRole
 import com.gcaguilar.biciradar.mobileui.usecases.FavoritesManagementUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.RouteLaunchUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccess
@@ -87,6 +89,7 @@ class FavoritesViewModelTest {
               savedPlaceAlertsRepository = savedPlaceAlertsRepository,
             ),
           savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
+          homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
           routeLaunchUseCase =
             RouteLaunchUseCase(
               routeLauncher = NoOpFavoriteRouteLauncher,
@@ -136,6 +139,7 @@ class FavoritesViewModelTest {
               savedPlaceAlertsRepository = FakeFavoriteAlertsRepository(),
             ),
           savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
+          homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
           routeLaunchUseCase =
             RouteLaunchUseCase(
               routeLauncher = NoOpFavoriteRouteLauncher,
@@ -183,6 +187,7 @@ class FavoritesViewModelTest {
               savedPlaceAlertsRepository = savedPlaceAlertsRepository,
             ),
           savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
+          homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
           routeLaunchUseCase =
             RouteLaunchUseCase(
               routeLauncher = NoOpFavoriteRouteLauncher,
@@ -240,6 +245,7 @@ class FavoritesViewModelTest {
               savedPlaceAlertsRepository = FakeFavoriteAlertsRepository(),
             ),
           savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
+          homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
           routeLaunchUseCase =
             RouteLaunchUseCase(
               routeLauncher = NoOpFavoriteRouteLauncher,
@@ -286,6 +292,7 @@ class FavoritesViewModelTest {
               savedPlaceAlertsRepository = alertsRepository,
             ),
           savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
+          homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
           routeLaunchUseCase =
             RouteLaunchUseCase(
               routeLauncher = NoOpFavoriteRouteLauncher,
@@ -341,6 +348,7 @@ class FavoritesViewModelTest {
             ),
           savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(savedPlaceAlertsRepository = alertsRepository),
           savedPlaceAlertsAccessUseCase = alertsAccess(auth),
+          homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
           routeLaunchUseCase =
             RouteLaunchUseCase(
               routeLauncher = NoOpFavoriteRouteLauncher,
@@ -401,6 +409,7 @@ class FavoritesViewModelTest {
               savedPlaceAlertsRepository = FakeFavoriteAlertsRepository(),
             ),
           savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
+          homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
           routeLaunchUseCase =
             RouteLaunchUseCase(
               routeLauncher = NoOpFavoriteRouteLauncher,
@@ -418,9 +427,112 @@ class FavoritesViewModelTest {
         favoritesRepository.assignCalls,
       )
     }
+
+  @Test
+  fun `suggestion is exposed with its station and accepting assigns Casa`() =
+    runTest(dispatcher) {
+      val station =
+        Station(
+          id = "station-1",
+          name = "Universidad",
+          address = "Plaza San Francisco",
+          location = GeoPoint(41.64, -0.89),
+          bikesAvailable = 4,
+          slotsFree = 8,
+          distanceMeters = 200,
+        )
+      val favoritesRepository = FakeFavoritesRepo()
+      val suggestions = FakeHomeWorkSuggestionRepository()
+      val viewModel = suggestionViewModel(favoritesRepository, listOf(station), suggestions)
+      advanceUntilIdle()
+      assertNull(viewModel.uiState.value.homeWorkSuggestion)
+
+      suggestions.suggestion.value = HomeWorkSuggestion("station-1", SuggestedRole.Home)
+      advanceUntilIdle()
+      assertEquals(
+        HomeWorkSuggestionUi(station, SuggestedRole.Home),
+        viewModel.uiState.value.homeWorkSuggestion,
+      )
+
+      viewModel.onAcceptHomeWorkSuggestion()
+      advanceUntilIdle()
+      assertEquals("station-1", favoritesRepository.homeStationId.value)
+    }
+
+  @Test
+  fun `suggestion for a station that is not loaded is hidden and dismissing persists it`() =
+    runTest(dispatcher) {
+      val station =
+        Station(
+          id = "station-1",
+          name = "Universidad",
+          address = "Plaza San Francisco",
+          location = GeoPoint(41.64, -0.89),
+          bikesAvailable = 4,
+          slotsFree = 8,
+          distanceMeters = 200,
+        )
+      val suggestions = FakeHomeWorkSuggestionRepository(HomeWorkSuggestion("missing", SuggestedRole.Work))
+      val viewModel = suggestionViewModel(FakeFavoritesRepo(), listOf(station), suggestions)
+      advanceUntilIdle()
+      assertNull(viewModel.uiState.value.homeWorkSuggestion)
+
+      suggestions.suggestion.value = HomeWorkSuggestion("station-1", SuggestedRole.Work)
+      advanceUntilIdle()
+      viewModel.onDismissHomeWorkSuggestion()
+      advanceUntilIdle()
+
+      assertEquals(listOf(HomeWorkSuggestion("station-1", SuggestedRole.Work)), suggestions.dismissed)
+      assertNull(viewModel.uiState.value.homeWorkSuggestion)
+    }
+
+  @Test
+  fun `quick route records the station as opened locally`() =
+    runTest(dispatcher) {
+      val station =
+        Station(
+          id = "station-1",
+          name = "Universidad",
+          address = "Plaza San Francisco",
+          location = GeoPoint(41.64, -0.89),
+          bikesAvailable = 4,
+          slotsFree = 8,
+          distanceMeters = 200,
+        )
+      val suggestions = FakeHomeWorkSuggestionRepository()
+      val viewModel = suggestionViewModel(FakeFavoritesRepo(), listOf(station), suggestions)
+
+      viewModel.onQuickRoute(station)
+      advanceUntilIdle()
+
+      assertEquals(listOf("station-1"), suggestions.recorded)
+    }
+
+  private fun suggestionViewModel(
+    favoritesRepository: FakeFavoritesRepo,
+    stations: List<Station>,
+    suggestions: FakeHomeWorkSuggestionRepository,
+  ): FavoritesViewModel =
+    FavoritesViewModel(
+      favoritesManagementUseCase =
+        FavoritesManagementUseCase(
+          favoritesRepository = favoritesRepository,
+          favoritesCategories = favoritesRepository,
+          stationsRepository = FakeFavoriteStationsRepository(stations),
+          settingsRepository = FakeFavoriteSettingsRepository(),
+        ),
+      savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(savedPlaceAlertsRepository = FakeFavoriteAlertsRepository()),
+      savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
+      homeWorkSuggestions = suggestions,
+      routeLaunchUseCase =
+        RouteLaunchUseCase(
+          routeLauncher = NoOpFavoriteRouteLauncher,
+          settingsRepository = FakeFavoriteSettingsRepository(),
+        ),
+    )
 }
 
-private class FakeFavoritesRepo :
+internal class FakeFavoritesRepo :
   FavoritesRepository,
   FavoritesPeerSyncCapability,
   FavoritesCategorizationCapability {
@@ -500,7 +612,7 @@ private class FakeFavoritesRepo :
   override fun currentWorkStationId(): String? = workStationId.value
 }
 
-private class FakeFavoriteStationsRepository(
+internal class FakeFavoriteStationsRepository(
   stations: List<Station>,
 ) : StationsRepository {
   override val state = MutableStateFlow(StationsState(stations = stations))
@@ -514,7 +626,7 @@ private class FakeFavoriteStationsRepository(
   override fun stationById(stationId: String): Station? = state.value.stations.firstOrNull { it.id == stationId }
 }
 
-private class FakeFavoriteSettingsRepository : SettingsRepository {
+internal class FakeFavoriteSettingsRepository : SettingsRepository {
   override val searchRadiusMeters = MutableStateFlow(500)
   override val preferredMapApp = MutableStateFlow(PreferredMapApp.AppleMaps)
   override val lastSeenChangelogVersion = MutableStateFlow(0)

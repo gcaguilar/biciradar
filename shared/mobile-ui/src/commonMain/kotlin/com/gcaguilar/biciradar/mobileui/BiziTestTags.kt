@@ -14,6 +14,9 @@ internal object BiziTestTags {
   const val OnboardingFinish = "onboarding_finish"
 
   const val FavoritesAlertsButton = "favorites_alerts_button"
+  const val HomeWorkSuggestionCard = "home_work_suggestion_card"
+  const val HomeWorkSuggestionAccept = "home_work_suggestion_accept"
+  const val HomeWorkSuggestionDismiss = "home_work_suggestion_dismiss"
   const val StationSaveToggle = "station_save_toggle"
   const val StationAlertBell = "station_alert_bell"
   const val AlertThresholdDecrease = "alert_threshold_decrease"

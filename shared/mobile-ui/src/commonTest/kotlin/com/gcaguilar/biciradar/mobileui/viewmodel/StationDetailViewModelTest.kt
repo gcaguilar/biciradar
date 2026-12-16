@@ -83,6 +83,7 @@ class StationDetailViewModelTest {
           stationDetailUseCase = stationDetailUseCase,
           stationsRepository = FakeStationDetailStationsRepository(),
           savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
+          homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
           stationId = "station-1",
         )
 
@@ -157,6 +158,7 @@ class StationDetailViewModelTest {
           stationDetailUseCase = stationDetailUseCase,
           stationsRepository = FakeStationDetailStationsRepository(),
           savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
+          homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
           stationId = "station-1",
         )
 
@@ -249,6 +251,7 @@ class StationDetailViewModelTest {
           stationDetailUseCase = stationDetailUseCase,
           stationsRepository = FakeStationDetailStationsRepository(),
           savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
+          homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
           stationId = "station-1",
         )
 
@@ -260,7 +263,24 @@ class StationDetailViewModelTest {
       assertFalse(viewModel.uiState.value.patternsError)
     }
 
-  private fun createViewModel(stationsState: StationsState): StationDetailViewModel =
+  @Test
+  fun `opening the detail and launching a route record the station locally`() =
+    runTest(dispatcher) {
+      val suggestions = FakeHomeWorkSuggestionRepository()
+      val station = station(updatedAtEpoch = null)
+      val viewModel = createViewModel(StationsState(stations = listOf(station)), suggestions)
+      advanceUntilIdle()
+      assertEquals(listOf("station-1"), suggestions.recorded)
+
+      viewModel.onRoute(station)
+      advanceUntilIdle()
+      assertEquals(listOf("station-1", "station-1"), suggestions.recorded)
+    }
+
+  private fun createViewModel(
+    stationsState: StationsState,
+    suggestions: FakeHomeWorkSuggestionRepository = FakeHomeWorkSuggestionRepository(),
+  ): StationDetailViewModel =
     StationDetailViewModel(
       stationDetailUseCase =
         StationDetailUseCase(
@@ -272,6 +292,7 @@ class StationDetailViewModelTest {
         ),
       stationsRepository = FakeStationDetailStationsRepository(stationsState),
       savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
+      homeWorkSuggestions = suggestions,
       stationId = "station-1",
     )
 

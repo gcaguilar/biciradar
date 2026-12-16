@@ -8,6 +8,8 @@ import com.gcaguilar.biciradar.core.StationsCacheManagerImpl
 import com.gcaguilar.biciradar.core.backend.RoutineSyncStore
 import com.gcaguilar.biciradar.core.backend.TripWindowStore
 import com.gcaguilar.biciradar.core.local.BiciRadarDatabase
+import com.gcaguilar.biciradar.core.suggestions.SqlStationUsageStore
+import com.gcaguilar.biciradar.core.suggestions.StationUsageStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Provides
@@ -50,4 +52,8 @@ object DatabaseBindings {
   @SingleIn(AppScope::class)
   @Provides
   fun provideTripWindowStore(database: BiciRadarDatabase?): TripWindowStore = TripWindowStore(database)
+
+  @SingleIn(AppScope::class)
+  @Provides
+  fun provideStationUsageStore(database: BiciRadarDatabase?): StationUsageStore = SqlStationUsageStore(database)
 }

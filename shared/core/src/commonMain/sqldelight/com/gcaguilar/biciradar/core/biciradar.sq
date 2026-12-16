@@ -691,3 +691,53 @@ VALUES (1, :windowId, :stationId, :startedAt);
 
 clearTripMonitoringWindow:
 DELETE FROM trip_monitoring_window;
+
+-- Uso local de estaciones para sugerir Casa/Trabajo. Una fila por (estación,
+-- franja horaria, día): solo se guarda en el dispositivo y caduca a los 30 días.
+CREATE TABLE station_usage_views (
+  city_id TEXT NOT NULL,
+  station_id TEXT NOT NULL,
+  band TEXT NOT NULL,
+  day_key INTEGER NOT NULL,
+  PRIMARY KEY (city_id, station_id, band, day_key)
+);
+
+-- Sugerencias de Casa/Trabajo descartadas por el usuario para una estación y rol.
+CREATE TABLE station_suggestion_dismissals (
+  city_id TEXT NOT NULL,
+  station_id TEXT NOT NULL,
+  role TEXT NOT NULL,
+  PRIMARY KEY (city_id, station_id, role)
+);
+
+insertStationUsageView:
+INSERT OR IGNORE INTO station_usage_views (city_id, station_id, band, day_key)
+VALUES (:cityId, :stationId, :band, :dayKey);
+
+getAllStationUsageViews:
+SELECT * FROM station_usage_views;
+
+getStationUsageLastSeen:
+SELECT city_id, station_id, MAX(day_key) AS last_day_key
+FROM station_usage_views
+GROUP BY city_id, station_id
+ORDER BY last_day_key DESC, station_id ASC;
+
+deleteStationUsageViewsForStation:
+DELETE FROM station_usage_views WHERE city_id = :cityId AND station_id = :stationId;
+
+deleteStationUsageViewsOlderThan:
+DELETE FROM station_usage_views WHERE day_key < :minDayKey;
+
+clearStationUsageViews:
+DELETE FROM station_usage_views;
+
+insertStationSuggestionDismissal:
+INSERT OR IGNORE INTO station_suggestion_dismissals (city_id, station_id, role)
+VALUES (:cityId, :stationId, :role);
+
+getAllStationSuggestionDismissals:
+SELECT * FROM station_suggestion_dismissals;
+
+clearStationSuggestionDismissals:
+DELETE FROM station_suggestion_dismissals;
