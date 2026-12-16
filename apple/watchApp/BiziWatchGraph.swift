@@ -13,6 +13,8 @@ actor BiziWatchGraph {
         platformBindings: bindings
     )
     private var hasBootstrapped = false
+    /// El último refresco previo a una respuesta falló: los datos proceden de caché.
+    private var lastRefreshFailed = false
 
     // MARK: - Public API
 
@@ -67,9 +69,26 @@ actor BiziWatchGraph {
         return try await graph.findStationMatchingQuery.execute(query: query).map(snapshot(from:))
     }
 
-    func assistantResponse(for action: any AssistantAction) async throws -> AssistantResolution {
-        try await refreshData()
-        return try await graph.resolveAssistantIntent.execute(action: action)
+    func assistantReply(for action: any AssistantAction) async throws -> BiziAssistantReply {
+        await refreshKeepingCache()
+        let resolution = try await graph.resolveAssistantIntent.execute(action: action)
+        var reply = BiziAssistantReply(core: resolution)
+        reply.answer = reply.answer.markingOffline(lastRefreshFailed)
+        return reply
+    }
+
+    func availability(matching query: String?) async throws -> BiziAvailability? {
+        await refreshKeepingCache()
+        guard let station = try await graph.findStationMatchingQuery.execute(query: query) else { return nil }
+        return BiziAvailability(core: graph.resolveAssistantIntent.availabilityOf(station: station))
+            .markingOffline(lastRefreshFailed)
+    }
+
+    func availability(stationId: String) async throws -> BiziAvailability? {
+        await refreshKeepingCache()
+        guard let station = graph.findStationById.execute(stationId: stationId) else { return nil }
+        return BiziAvailability(core: graph.resolveAssistantIntent.availabilityOf(station: station))
+            .markingOffline(lastRefreshFailed)
     }
 
     func openRoute(to stationId: String) async throws -> WatchStationSnapshot? {
@@ -105,6 +124,16 @@ actor BiziWatchGraph {
     }
 
     // MARK: - Private helpers
+
+    /// Refresca los datos; si falla se responde con la caché pero recordando el fallo.
+    private func refreshKeepingCache() async {
+        do {
+            try await refreshData()
+            lastRefreshFailed = false
+        } catch {
+            lastRefreshFailed = true
+        }
+    }
 
     private func ensureBootstrapped() async throws {
         guard !hasBootstrapped else { return }

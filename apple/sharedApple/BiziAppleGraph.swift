@@ -83,10 +83,16 @@ actor BiziAppleGraph {
     /// Facade tipada. Se construye la primera vez que se llama a `ensureFacade()`.
     private var _facade: BiziAppleFacade?
 
+    /// El último refresco hecho antes de contestar falló: lo que se responda procede de caché
+    /// y no debe presentarse como dato actual.
+    private var lastRefreshFailed = false
+
     // MARK: - Public API
 
     func refreshData(forceRefresh: Bool = false) async throws {
-        try await refreshIfNeeded(forceRefresh: forceRefresh)
+        let facade = try await ensureFacade()
+        _ = try await facade.refreshData(forceRefresh: forceRefresh)
+        lastRefreshFailed = false
     }
 
     func currentSelectedCity() async throws -> City {
@@ -159,9 +165,26 @@ actor BiziAppleGraph {
         return station.map(snapshot(from:))
     }
 
-    func assistantResponse(for action: any AssistantAction) async throws -> AssistantResolution {
+    func assistantReply(for action: any AssistantAction) async throws -> BiziAssistantReply {
         try await refreshIfNeeded()
-        return try await ensureFacade().assistantResponse(action: action)
+        let resolution = try await ensureFacade().assistantResponse(action: action)
+        var reply = BiziAssistantReply(core: resolution)
+        reply.answer = reply.answer.markingOffline(lastRefreshFailed)
+        return reply
+    }
+
+    func availability(matching query: String?) async throws -> BiziAvailability? {
+        try await refreshIfNeeded()
+        let facade = try await ensureFacade()
+        guard let station = try await facade.stationMatchingQuery(query: query) else { return nil }
+        return BiziAvailability(core: facade.availabilityOf(station: station)).markingOffline(lastRefreshFailed)
+    }
+
+    func availability(stationId: String) async throws -> BiziAvailability? {
+        try await refreshIfNeeded()
+        let facade = try await ensureFacade()
+        guard let station = facade.stationById(stationId: stationId) else { return nil }
+        return BiziAvailability(core: facade.availabilityOf(station: station)).markingOffline(lastRefreshFailed)
     }
 
     func routeToStation(named query: String?) async throws -> BiziStationSnapshot? {
@@ -207,10 +230,16 @@ actor BiziAppleGraph {
         return newFacade
     }
 
-    /// Refresca datos de estaciones (ignora el snapshot devuelto por la facade).
+    /// Refresca datos de estaciones. Si el refresco falla se sigue con los datos en caché, pero
+    /// se recuerda el fallo (`lastRefreshFailed`) para que las respuestas no los den por actuales.
     private func refreshIfNeeded(forceRefresh: Bool = false) async throws {
         let facade = try await ensureFacade()
-        _ = try await facade.refreshData(forceRefresh: forceRefresh)
+        do {
+            _ = try await facade.refreshData(forceRefresh: forceRefresh)
+            lastRefreshFailed = false
+        } catch {
+            lastRefreshFailed = true
+        }
     }
 
     private func snapshot(from station: Station) -> BiziStationSnapshot {

@@ -141,7 +141,11 @@ private actor DashboardGraphStub: WatchGraphClient {
 
     func station(stationId: String) async throws -> WatchStationSnapshot? { nil }
 
-    func assistantResponse(for action: any AssistantAction) async throws -> AssistantResolution {
+    func availability(matching query: String?) async throws -> BiziAvailability? { nil }
+
+    func availability(stationId: String) async throws -> BiziAvailability? { nil }
+
+    func assistantReply(for action: any AssistantAction) async throws -> BiziAssistantReply {
         fatalError("Not used by WatchDashboardModel tests")
     }
 

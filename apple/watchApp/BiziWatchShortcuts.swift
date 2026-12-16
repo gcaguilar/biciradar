@@ -221,12 +221,15 @@ struct WatchStationSlotCountIntent: AppIntent {
 
 struct WatchBiziAppShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
+        // Max 10 App Shortcuts per app. WatchStationBikeCountIntent / WatchStationSlotCountIntent
+        // keep working as Shortcuts actions but lose their Siri phrases (the station status
+        // answer already says bikes and docks) to make room for the Casa/Trabajo count intents.
         AppShortcut(
             intent: WatchNearestStationIntent(),
             phrases: [
-                "Cuál es la estación más cercana con \(.applicationName)",
-                "Qué estación tengo más cerca con \(.applicationName)",
-                "Dónde tengo una estación cerca con \(.applicationName)"
+                "Estación más cercana en \(.applicationName)",
+                "Qué estación hay cerca con \(.applicationName)",
+                "En \(.applicationName) qué estación tengo cerca"
             ],
             shortTitle: "Cercana",
             systemImageName: "location.circle"
@@ -234,9 +237,9 @@ struct WatchBiziAppShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: WatchNearestStationWithBikesIntent(),
             phrases: [
-                "Dónde hay bicis cerca con \(.applicationName)",
-                "Cuál es la estación más cercana con bicis con \(.applicationName)",
-                "Quiero coger una bici con \(.applicationName)"
+                "Hay bicis cerca en \(.applicationName)",
+                "Dónde cojo una bici con \(.applicationName)",
+                "Con \(.applicationName) dónde hay bicis"
             ],
             shortTitle: "Con bicis",
             systemImageName: "bicycle.circle"
@@ -244,9 +247,9 @@ struct WatchBiziAppShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: WatchNearestStationWithSlotsIntent(),
             phrases: [
-                "Dónde puedo dejar la bici con \(.applicationName)",
-                "Cuál es la estación más cercana con huecos con \(.applicationName)",
-                "Quiero dejar la bici con \(.applicationName)"
+                "Dónde dejo la bici con \(.applicationName)",
+                "Hay huecos cerca en \(.applicationName)",
+                "Con \(.applicationName) dónde aparco la bici"
             ],
             shortTitle: "Con huecos",
             systemImageName: "parkingsign.circle"
@@ -254,9 +257,9 @@ struct WatchBiziAppShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: WatchFavoriteStationsIntent(),
             phrases: [
-                "Abre mis favoritas con \(.applicationName)",
-                "Enséñame mis favoritas con \(.applicationName)",
-                "Mis favoritas con \(.applicationName)"
+                "Mis favoritas en \(.applicationName)",
+                "Qué favoritas tengo con \(.applicationName)",
+                "Con \(.applicationName) dime mis favoritas"
             ],
             shortTitle: "Favoritas",
             systemImageName: "heart.circle"
@@ -264,39 +267,19 @@ struct WatchBiziAppShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: WatchStationStatusIntent(),
             phrases: [
-                "Cómo está \(\.$station) con \(.applicationName)",
-                "Cuál es el estado de \(\.$station) en \(.applicationName)",
-                "Qué tal está \(\.$station) con \(.applicationName)"
+                "Cómo está \(\.$station) en \(.applicationName)",
+                "Estado de \(\.$station) con \(.applicationName)",
+                "En \(.applicationName) cómo está \(\.$station)"
             ],
             shortTitle: "Estado",
             systemImageName: "info.circle"
         )
         AppShortcut(
-            intent: WatchStationBikeCountIntent(),
-            phrases: [
-                "Cuántas bicis hay en \(\.$station) con \(.applicationName)",
-                "Bicis disponibles en \(\.$station) en \(.applicationName)",
-                "Cuántas bicis tiene \(\.$station) con \(.applicationName)"
-            ],
-            shortTitle: "Bicis",
-            systemImageName: "bicycle.circle"
-        )
-        AppShortcut(
-            intent: WatchStationSlotCountIntent(),
-            phrases: [
-                "Cuántos huecos hay en \(\.$station) con \(.applicationName)",
-                "Huecos libres en \(\.$station) en \(.applicationName)",
-                "Cuántos anclajes libres hay en \(\.$station) con \(.applicationName)"
-            ],
-            shortTitle: "Huecos",
-            systemImageName: "parkingsign.circle"
-        )
-        AppShortcut(
             intent: WatchRouteToStationIntent(),
             phrases: [
+                "Ruta a \(\.$station) con \(.applicationName)",
                 "Llévame a \(\.$station) con \(.applicationName)",
-                "Cómo llego a \(\.$station) con \(.applicationName)",
-                "Navega a \(\.$station) con \(.applicationName)"
+                "Cómo llego a \(\.$station) en \(.applicationName)"
             ],
             shortTitle: "Ruta",
             systemImageName: "map.circle"
@@ -304,21 +287,39 @@ struct WatchBiziAppShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: WatchSavedPlaceStatusIntent(),
             phrases: [
-                "Cómo está \(\.$savedPlace) con \(.applicationName)",
-                "Qué tal está \(\.$savedPlace) con \(.applicationName)",
-                "Cuál es el estado de \(\.$savedPlace) en \(.applicationName)",
-                "Cuántas bicis hay en \(\.$savedPlace) con \(.applicationName)",
-                "Cuántos huecos hay en \(\.$savedPlace) con \(.applicationName)"
+                "Cómo está \(\.$savedPlace) en \(.applicationName)",
+                "Qué tal \(\.$savedPlace) con \(.applicationName)",
+                "Estado de \(\.$savedPlace) en \(.applicationName)"
             ],
             shortTitle: "Casa/Trabajo",
             systemImageName: "house.circle"
         )
         AppShortcut(
+            intent: WatchSavedPlaceBikeCountIntent(),
+            phrases: [
+                "Cuántas bicis hay en \(\.$savedPlace) con \(.applicationName)",
+                "Hay bicis en \(\.$savedPlace) con \(.applicationName)",
+                "Bicis en \(\.$savedPlace) en \(.applicationName)"
+            ],
+            shortTitle: "Bicis casa",
+            systemImageName: "bicycle.circle"
+        )
+        AppShortcut(
+            intent: WatchSavedPlaceSlotCountIntent(),
+            phrases: [
+                "Cuántos huecos hay en \(\.$savedPlace) con \(.applicationName)",
+                "Hay huecos en \(\.$savedPlace) con \(.applicationName)",
+                "Huecos en \(\.$savedPlace) en \(.applicationName)"
+            ],
+            shortTitle: "Huecos casa",
+            systemImageName: "parkingsign.circle"
+        )
+        AppShortcut(
             intent: WatchSavedPlaceRouteIntent(),
             phrases: [
+                "Ruta a \(\.$savedPlace) con \(.applicationName)",
                 "Llévame a \(\.$savedPlace) con \(.applicationName)",
-                "Cómo llego a \(\.$savedPlace) con \(.applicationName)",
-                "Llévame al \(\.$savedPlace) con \(.applicationName)"
+                "Cómo llego a \(\.$savedPlace) en \(.applicationName)"
             ],
             shortTitle: "Ruta casa",
             systemImageName: "house.circle"

@@ -6,7 +6,9 @@ protocol WatchGraphClient {
     func favoriteStations(favoriteIds: Set<String>) async throws -> [WatchStationSnapshot]
     func station(matching query: String?) async throws -> WatchStationSnapshot?
     func station(stationId: String) async throws -> WatchStationSnapshot?
-    func assistantResponse(for action: any AssistantAction) async throws -> AssistantResolution
+    func availability(matching query: String?) async throws -> BiziAvailability?
+    func availability(stationId: String) async throws -> BiziAvailability?
+    func assistantReply(for action: any AssistantAction) async throws -> BiziAssistantReply
     func openRoute(to stationId: String) async throws -> WatchStationSnapshot?
 }
 
@@ -32,191 +34,136 @@ struct WatchShortcutRunner {
     }
 
     func nearestStationDialog() async -> String {
-        await assistantDialog(
-            action: AssistantAction.NearestStation.shared,
-            emptyMessage: "No he encontrado estaciones de Bizi cerca de ti ahora mismo.",
-            errorMessage: "No he podido consultar BiciRadar en el reloj."
-        )
+        await assistantDialog(action: AssistantAction.NearestStation.shared)
     }
 
     func nearestStationWithBikesDialog() async -> String {
-        await assistantDialog(
-            action: AssistantAction.NearestStationWithBikes.shared,
-            emptyMessage: "No he encontrado estaciones cercanas con bicis disponibles ahora mismo.",
-            errorMessage: "No he podido consultar estaciones con bicis disponibles en el reloj."
-        )
+        await assistantDialog(action: AssistantAction.NearestStationWithBikes.shared)
     }
 
     func nearestStationWithSlotsDialog() async -> String {
-        await assistantDialog(
-            action: AssistantAction.NearestStationWithSlots.shared,
-            emptyMessage: "No he encontrado estaciones cercanas con huecos libres ahora mismo.",
-            errorMessage: "No he podido consultar estaciones con huecos libres en el reloj."
-        )
+        await assistantDialog(action: AssistantAction.NearestStationWithSlots.shared)
     }
 
     func favoriteStationsDialog() async -> String {
         let favoriteIds = await favoriteIdsProvider()
         do {
             let favorites = try await graph.favoriteStations(favoriteIds: favoriteIds)
-            guard !favorites.isEmpty else {
-                return BiziDialogMessage.noFavoritesWatch
-            }
-            let summary = favorites
-                .prefix(3)
-                .map(\.name)
-                .joined(separator: ", ")
-            return "Tus favoritas en el reloj son \(summary)."
+            return BiziSpeech.spoken(
+                .favorites(totalCount: favorites.count, names: Array(favorites.prefix(3).map(\.name))),
+                onWatch: true
+            )
         } catch {
-            return BiziDialogMessage.favoritesErrorWatch
+            return BiziSpeech.text("speech.watch.error.data")
         }
     }
 
     func routeToStationDialog(stationName: String) async -> String {
-        do {
-            guard let station = try await graph.station(matching: stationName) else {
-                return BiziDialogMessage.routeNotFoundWatch
-            }
-            let requested = await routeRequester(station.id)
-            return requested
-                ? "He pedido al iPhone que abra la ruta a \(station.name)."
-                : BiziDialogMessage.routeNoContact
-        } catch {
-            return BiziDialogMessage.routeErrorWatch
-        }
+        await routeToStationDialog(stationName: stationName, missing: BiziSpeech.text("speech.station.notFound"))
     }
 
     func routeToStationDialog(stationId: String) async -> String {
         do {
             guard let station = try await graph.station(stationId: stationId) else {
-                return BiziDialogMessage.routeNotFoundWatch
+                return BiziSpeech.text("speech.station.notFound")
             }
-            let requested = await routeRequester(station.id)
-            return requested
-                ? "He pedido al iPhone que abra la ruta a \(station.name)."
-                : BiziDialogMessage.routeNoContact
+            return await requestRoute(to: station)
         } catch {
-            return BiziDialogMessage.routeErrorWatch
+            return BiziSpeech.text("speech.route.error")
         }
     }
 
     func stationStatusDialog(stationName: String) async -> String {
-        await stationDetailDialog(
-            stationName: stationName,
-            value: { station in stationStatusText(name: station.name, bikesAvailable: station.bikesAvailable, slotsFree: station.slotsFree) },
-            missingMessage: BiziDialogMessage.stationNotFoundWatch,
-            errorMessage: BiziDialogMessage.stationStateErrorWatch
-        )
+        await availabilityDialog({ try await graph.availability(matching: stationName) }, make: BiziAnswer.status)
     }
 
     func stationStatusDialog(stationId: String) async -> String {
-        await stationDetailDialog(
-            stationId: stationId,
-            value: { station in stationStatusText(name: station.name, bikesAvailable: station.bikesAvailable, slotsFree: station.slotsFree) },
-            missingMessage: BiziDialogMessage.stationNotFoundWatch,
-            errorMessage: BiziDialogMessage.stationStateErrorWatch
-        )
+        await availabilityDialog({ try await graph.availability(stationId: stationId) }, make: BiziAnswer.status)
     }
 
     func stationBikeCountDialog(stationName: String) async -> String {
-        await stationDetailDialog(
-            stationName: stationName,
-            value: { station in stationBikeCountText(name: station.name, bikesAvailable: station.bikesAvailable) },
-            missingMessage: BiziDialogMessage.stationNotFoundWatch,
-            errorMessage: BiziDialogMessage.stationBikeErrorWatch
-        )
+        await availabilityDialog({ try await graph.availability(matching: stationName) }, make: BiziAnswer.bikes)
     }
 
     func stationBikeCountDialog(stationId: String) async -> String {
-        await stationDetailDialog(
-            stationId: stationId,
-            value: { station in stationBikeCountText(name: station.name, bikesAvailable: station.bikesAvailable) },
-            missingMessage: BiziDialogMessage.stationNotFoundWatch,
-            errorMessage: BiziDialogMessage.stationBikeErrorWatch
-        )
+        await availabilityDialog({ try await graph.availability(stationId: stationId) }, make: BiziAnswer.bikes)
     }
 
     func stationSlotCountDialog(stationName: String) async -> String {
-        await stationDetailDialog(
-            stationName: stationName,
-            value: { station in stationSlotCountText(name: station.name, slotsFree: station.slotsFree) },
-            missingMessage: BiziDialogMessage.stationNotFoundWatch,
-            errorMessage: BiziDialogMessage.stationSlotErrorWatch
-        )
+        await availabilityDialog({ try await graph.availability(matching: stationName) }, make: BiziAnswer.slots)
     }
 
     func stationSlotCountDialog(stationId: String) async -> String {
-        await stationDetailDialog(
-            stationId: stationId,
-            value: { station in stationSlotCountText(name: station.name, slotsFree: station.slotsFree) },
-            missingMessage: BiziDialogMessage.stationNotFoundWatch,
-            errorMessage: BiziDialogMessage.stationSlotErrorWatch
-        )
+        await availabilityDialog({ try await graph.availability(stationId: stationId) }, make: BiziAnswer.slots)
     }
 
     func savedPlaceStatusDialog(savedPlace: String) async -> String {
-        await stationDetailDialog(
-            stationName: savedPlace,
-            value: { station in stationStatusText(name: station.name, bikesAvailable: station.bikesAvailable, slotsFree: station.slotsFree) },
-            missingMessage: BiziDialogMessage.stationNotFoundWatch,
-            errorMessage: BiziDialogMessage.stationStateErrorWatch
+        await availabilityDialog(
+            { try await graph.availability(matching: savedPlace) },
+            missing: BiziSpeech.savedPlaceNotSet(savedPlace),
+            make: BiziAnswer.status
         )
     }
 
     func savedPlaceBikeCountDialog(savedPlace: String) async -> String {
-        await stationBikeCountDialog(stationName: savedPlace)
+        await availabilityDialog(
+            { try await graph.availability(matching: savedPlace) },
+            missing: BiziSpeech.savedPlaceNotSet(savedPlace),
+            make: BiziAnswer.bikes
+        )
     }
 
     func savedPlaceSlotCountDialog(savedPlace: String) async -> String {
-        await stationSlotCountDialog(stationName: savedPlace)
+        await availabilityDialog(
+            { try await graph.availability(matching: savedPlace) },
+            missing: BiziSpeech.savedPlaceNotSet(savedPlace),
+            make: BiziAnswer.slots
+        )
     }
 
     func savedPlaceRouteDialog(savedPlace: String) async -> String {
-        await routeToStationDialog(stationName: savedPlace)
+        await routeToStationDialog(stationName: savedPlace, missing: BiziSpeech.savedPlaceNotSet(savedPlace))
     }
 
-    private func assistantDialog(
-        action: any AssistantAction,
-        emptyMessage: String,
-        errorMessage: String
-    ) async -> String {
-        do {
-            let resolution = try await graph.assistantResponse(for: action)
-            return resolution.highlightedStationId == nil ? emptyMessage : resolution.spokenResponse
-        } catch {
-            return errorMessage
-        }
-    }
-
-    private func stationDetailDialog(
-        stationName: String,
-        value: (WatchStationSnapshot) -> String,
-        missingMessage: String,
-        errorMessage: String
-    ) async -> String {
+    private func routeToStationDialog(stationName: String, missing: String) async -> String {
         do {
             guard let station = try await graph.station(matching: stationName) else {
-                return missingMessage
+                return missing
             }
-            return value(station)
+            return await requestRoute(to: station)
         } catch {
-            return errorMessage
+            return BiziSpeech.text("speech.route.error")
         }
     }
 
-    private func stationDetailDialog(
-        stationId: String,
-        value: (WatchStationSnapshot) -> String,
-        missingMessage: String,
-        errorMessage: String
+    private func requestRoute(to station: WatchStationSnapshot) async -> String {
+        let requested = await routeRequester(station.id)
+        return requested
+            ? BiziSpeech.spoken(.routeOpening(stationName: station.name), onWatch: true)
+            : BiziSpeech.text("speech.route.watch.noPhone")
+    }
+
+    private func assistantDialog(action: any AssistantAction) async -> String {
+        do {
+            let reply = try await graph.assistantReply(for: action)
+            return BiziSpeech.spoken(reply.answer, onWatch: true)
+        } catch {
+            return BiziSpeech.text("speech.watch.error.data")
+        }
+    }
+
+    private func availabilityDialog(
+        _ lookup: () async throws -> BiziAvailability?,
+        missing: String? = nil,
+        make: (BiziAvailability) -> BiziAnswer
     ) async -> String {
         do {
-            guard let station = try await graph.station(stationId: stationId) else {
-                return missingMessage
+            guard let availability = try await lookup() else {
+                return missing ?? BiziSpeech.text("speech.station.notFound")
             }
-            return value(station)
+            return BiziSpeech.spoken(make(availability), onWatch: true)
         } catch {
-            return errorMessage
+            return BiziSpeech.text("speech.watch.error.data")
         }
     }
 }
