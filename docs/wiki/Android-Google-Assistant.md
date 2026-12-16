@@ -25,18 +25,18 @@ Actions and shortcuts are implemented in:
 
 ## Example phrases
 
-- "cual es la estacion mas cercana con Bici Radar"
-- "donde hay bicis cerca con Bici Radar"
-- "donde puedo dejar la bici con Bici Radar"
-- "abre mis favoritas con Bici Radar"
-- "como esta una estacion con Bici Radar"
-- "cuantas bicis hay en una estacion con Bici Radar"
-- "cuantos huecos hay en una estacion con Bici Radar"
-- "llevame a una estacion con Bici Radar"
-- "como esta casa con Bici Radar"
-- "como esta trabajo con Bici Radar"
-- "llevame a casa con Bici Radar"
-- "llevame al trabajo con Bici Radar"
+- "cual es la estacion mas cercana con BiciRadar"
+- "donde hay bicis cerca con BiciRadar"
+- "donde puedo dejar la bici con BiciRadar"
+- "abre mis favoritas con BiciRadar"
+- "como esta una estacion con BiciRadar"
+- "cuantas bicis hay en una estacion con BiciRadar"
+- "cuantos huecos hay en una estacion con BiciRadar"
+- "llevame a una estacion con BiciRadar"
+- "como esta casa con BiciRadar"
+- "como esta trabajo con BiciRadar"
+- "llevame a casa con BiciRadar"
+- "llevame al trabajo con BiciRadar"
 
 ## Notes
 

@@ -21,7 +21,7 @@ final class AppleShortcutRunnerTests: XCTestCase {
         let dialog = await runner.favoriteStationsDialog()
         let requests = await recorder.requests()
 
-        XCTAssertEqual(dialog, "Tus favoritas en Bici Radar. Tienes 2 en total: Plaza España, Plaza Aragón.")
+        XCTAssertEqual(dialog, "Tus favoritas en BiciRadar. Tienes 2 en total: Plaza España, Plaza Aragón.")
         XCTAssertEqual(requests.count, 1)
         XCTAssertTrue(requests.first is navigation.MobileLaunchRequest.Favorites)
     }
@@ -41,7 +41,7 @@ final class AppleShortcutRunnerTests: XCTestCase {
 
         let dialog = await runner.favoriteStationsDialog()
 
-        XCTAssertEqual(dialog, "Tus favoritas en Bici Radar. Tienes 4 en total: Plaza España, Plaza Aragón, Universidad.")
+        XCTAssertEqual(dialog, "Tus favoritas en BiciRadar. Tienes 4 en total: Plaza España, Plaza Aragón, Universidad.")
     }
 
     func testFavoriteStationsDialogHandlesEmptyFavorites() async {
@@ -56,7 +56,7 @@ final class AppleShortcutRunnerTests: XCTestCase {
         let dialog = await runner.favoriteStationsDialog()
         let requests = await recorder.requests()
 
-        XCTAssertEqual(dialog, "Abre Bici Radar. Todavía no tienes estaciones favoritas guardadas.")
+        XCTAssertEqual(dialog, "Abre BiciRadar. Todavía no tienes estaciones favoritas guardadas.")
         XCTAssertEqual(requests.count, 1)
         XCTAssertTrue(requests.first is navigation.MobileLaunchRequest.Favorites)
     }
@@ -77,7 +77,7 @@ final class AppleShortcutRunnerTests: XCTestCase {
         let dialog = await runner.openFavoriteStationDialog()
         let requests = await recorder.requests()
 
-        XCTAssertEqual(dialog, "Abriendo tu estación favorita en Bici Radar.")
+        XCTAssertEqual(dialog, "Abriendo tu estación favorita en BiciRadar.")
         XCTAssertEqual((requests.last as? navigation.MobileLaunchRequest.ShowStation)?.stationId, "station-1")
     }
 
@@ -93,7 +93,7 @@ final class AppleShortcutRunnerTests: XCTestCase {
         let dialog = await runner.openNearbyStationsDialog()
         let requests = await recorder.requests()
 
-        XCTAssertEqual(dialog, "Abriendo estaciones cercanas en Bici Radar.")
+        XCTAssertEqual(dialog, "Abriendo estaciones cercanas en BiciRadar.")
         XCTAssertTrue(requests.last is navigation.MobileLaunchRequest.Home)
     }
 
@@ -113,7 +113,7 @@ final class AppleShortcutRunnerTests: XCTestCase {
         let dialog = await runner.monitorFavoriteStationDialog()
         let requests = await recorder.requests()
 
-        XCTAssertEqual(dialog, "Preparando la monitorización de tu estación favorita en Bici Radar.")
+        XCTAssertEqual(dialog, "Preparando la monitorización de tu estación favorita en BiciRadar.")
         XCTAssertEqual((requests.last as? navigation.MobileLaunchRequest.MonitorStation)?.stationId, "station-2")
     }
 
@@ -135,7 +135,7 @@ final class AppleShortcutRunnerTests: XCTestCase {
         let requests = await recorder.requests()
         let selectedCityIds = await cityRecorder.selectedCityIds()
 
-        XCTAssertEqual(dialog, "Cambiando a Madrid en Bici Radar.")
+        XCTAssertEqual(dialog, "Cambiando a Madrid en BiciRadar.")
         XCTAssertEqual(selectedCityIds, ["madrid"])
         XCTAssertEqual((requests.last as? navigation.MobileLaunchRequest.SelectCity)?.cityId, "madrid")
     }
@@ -199,7 +199,7 @@ final class AppleShortcutRunnerTests: XCTestCase {
         let dialog = await runner.routeToStationDialog(stationName: "Universidad")
         let requests = await recorder.requests()
 
-        XCTAssertEqual(dialog, "Preparando ruta hacia Universidad en Bici Radar.")
+        XCTAssertEqual(dialog, "Preparando ruta hacia Universidad en BiciRadar.")
         let routeRequest = requests.last as? navigation.MobileLaunchRequest.RouteToStation
         XCTAssertEqual(routeRequest?.stationId, "station-48")
     }
@@ -220,7 +220,7 @@ final class AppleShortcutRunnerTests: XCTestCase {
         let dialog = await runner.routeToStationDialog(stationId: "station-48")
         let requests = await recorder.requests()
 
-        XCTAssertEqual(dialog, "Preparando ruta hacia Universidad en Bici Radar.")
+        XCTAssertEqual(dialog, "Preparando ruta hacia Universidad en BiciRadar.")
         let routeRequest = requests.last as? navigation.MobileLaunchRequest.RouteToStation
         XCTAssertEqual(routeRequest?.stationId, "station-48")
     }
@@ -256,7 +256,7 @@ final class AppleShortcutRunnerTests: XCTestCase {
         let dialog = await runner.savedPlaceRouteDialog(savedPlace: "trabajo")
         let requests = await recorder.requests()
 
-        XCTAssertEqual(dialog, "Preparando ruta hacia Campus Río Ebro en Bici Radar.")
+        XCTAssertEqual(dialog, "Preparando ruta hacia Campus Río Ebro en BiciRadar.")
         let routeRequest = requests.last as? navigation.MobileLaunchRequest.RouteToStation
         XCTAssertEqual(routeRequest?.stationId, "station-work")
     }

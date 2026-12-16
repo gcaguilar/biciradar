@@ -4,18 +4,18 @@ Shortcuts are defined in `apple/iosApp/BiziShortcuts.swift`.
 
 ## Example phrases
 
-- "Cual es la estacion mas cercana con Bici Radar"
-- "Donde hay bicis cerca con Bici Radar"
-- "Donde puedo dejar la bici con Bici Radar"
-- "Abre mis favoritas con Bici Radar"
-- "Como esta una estacion con Bici Radar"
-- "Cuantas bicis hay en una estacion con Bici Radar"
-- "Cuantos huecos hay en una estacion con Bici Radar"
-- "Llevame a una estacion con Bici Radar"
-- "Como esta casa con Bici Radar"
-- "Como esta trabajo con Bici Radar"
-- "Llevame a casa con Bici Radar"
-- "Llevame a trabajo con Bici Radar"
+- "Cual es la estacion mas cercana con BiciRadar"
+- "Donde hay bicis cerca con BiciRadar"
+- "Donde puedo dejar la bici con BiciRadar"
+- "Abre mis favoritas con BiciRadar"
+- "Como esta una estacion con BiciRadar"
+- "Cuantas bicis hay en una estacion con BiciRadar"
+- "Cuantos huecos hay en una estacion con BiciRadar"
+- "Llevame a una estacion con BiciRadar"
+- "Como esta casa con BiciRadar"
+- "Como esta trabajo con BiciRadar"
+- "Llevame a casa con BiciRadar"
+- "Llevame a trabajo con BiciRadar"
 
 ## Current behavior
 

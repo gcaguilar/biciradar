@@ -28,7 +28,7 @@ func stationSlotCountText<N: BinaryInteger>(name: String, slotsFree: N) -> Strin
 
 enum BiziDialogMessage {
     // Estaciones (iOS)
-    static let stationNotFound = "No he encontrado esa estación en Bici Radar."
+    static let stationNotFound = "No he encontrado esa estación en BiciRadar."
     static let stationStateError = "No he podido consultar el estado de esa estación."
     static let stationBikeError = "No he podido consultar las bicis de esa estación."
     static let stationSlotError = "No he podido consultar los huecos de esa estación."
@@ -40,13 +40,13 @@ enum BiziDialogMessage {
     static let stationSlotErrorWatch = "No he podido consultar los huecos de esa estación en el reloj."
 
     // Favoritos
-    static let noFavoritesConfigured = "Abre Bici Radar. Todavía no tienes estaciones favoritas guardadas."
+    static let noFavoritesConfigured = "Abre BiciRadar. Todavía no tienes estaciones favoritas guardadas."
     static let noFavoritesWatch = "Todavía no tengo favoritas sincronizadas desde el iPhone."
-    static let favoritesError = "Abre Bici Radar para mostrar tus favoritas."
+    static let favoritesError = "Abre BiciRadar para mostrar tus favoritas."
     static let favoritesErrorWatch = "No he podido consultar tus favoritas en el reloj."
 
     // Rutas
-    static let routeNotFound = "No he encontrado esa estación en Bici Radar."
+    static let routeNotFound = "No he encontrado esa estación en BiciRadar."
     static let routeNotFoundWatch = "No he encontrado esa estación para enviar la ruta al iPhone."
     static let routeError = "No he podido preparar esa ruta ahora mismo."
     static let routeErrorWatch = "No he podido preparar esa ruta desde el reloj."
@@ -54,6 +54,6 @@ enum BiziDialogMessage {
     static let monitorError = "No he podido preparar esa monitorización ahora mismo."
 
     // Ciudades
-    static let cityNotFound = "No he encontrado esa ciudad en Bici Radar."
+    static let cityNotFound = "No he encontrado esa ciudad en BiciRadar."
     static let cityChangeError = "No he podido cambiar de ciudad ahora mismo."
 }

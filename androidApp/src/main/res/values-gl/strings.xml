@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Bici Radar</string>
+    <string name="app_name">BiciRadar</string>
     <string name="shortcut_nearest_station">Estación próxima</string>
     <string name="shortcut_nearest_station_with_bikes">Próxima con bicis</string>
     <string name="shortcut_nearest_station_with_slots">Próxima con ocos</string>
@@ -10,7 +10,7 @@
     <string name="shortcut_station_slots">Ocos na estación</string>
     <string name="shortcut_show_station">Buscar estación</string>
     <string name="widget_favorite_description">Estado rápido da túa estación favorita</string>
-    <string name="widget_favorite_empty_title">Bici Radar</string>
+    <string name="widget_favorite_empty_title">BiciRadar</string>
     <string name="widget_open_app_to_refresh">Toca para actualizar</string>
     <string name="widget_configure_favorite">Configura unha estación favorita</string>
     <string name="widget_no_location_permission">Sen permiso de localización</string>

@@ -249,9 +249,9 @@ targets:
         EXCLUDED_ARCHS[sdk=watchsimulator*]: x86_64
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Bici Radar Watch
+        INFOPLIST_KEY_CFBundleDisplayName: BiciRadar Watch
         INFOPLIST_KEY_CFBundleIconName: AppIcon
-        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Bici Radar necesita tu ubicación para mostrar estaciones cercanas en el reloj.
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: BiciRadar necesita tu ubicación para mostrar estaciones cercanas en el reloj.
         INFOPLIST_KEY_WKApplication: YES
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: com.gcaguilar.biciradar.ios
         INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: YES

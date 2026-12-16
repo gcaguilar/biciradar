@@ -3,7 +3,7 @@
 ## Voice command is not recognized
 
 - Confirm the app is installed and updated.
-- Say the full phrase including "Bici Radar".
+- Say the full phrase including "BiciRadar".
 - Retry with a simpler request first (for example nearest station).
 - On Android, Assistant matching quality depends on the device and language model.
 

@@ -24,7 +24,7 @@ class AndroidAppStartupInitializer : Initializer<Unit> {
     val monitoringChannel =
       NotificationChannel(
         SURFACE_MONITORING_CHANNEL_ID,
-        "Bici Radar monitorizacion",
+        "BiciRadar monitorizacion",
         NotificationManager.IMPORTANCE_LOW,
       ).apply {
         description = "Notificacion persistente durante la monitorizacion de estaciones"
@@ -36,7 +36,7 @@ class AndroidAppStartupInitializer : Initializer<Unit> {
     val alertsChannel =
       NotificationChannel(
         BACKEND_ALERTS_CHANNEL_ID,
-        "Bici Radar avisos",
+        "BiciRadar avisos",
         NotificationManager.IMPORTANCE_HIGH,
       ).apply {
         description = "Avisos de estaciones llenas o vacías enviados por el servidor"

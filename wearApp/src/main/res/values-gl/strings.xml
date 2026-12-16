@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Bici Radar Wear</string>
+    <string name="app_name">BiciRadar Wear</string>
     <string name="tile_favorite_label">Favorita</string>
     <string name="tile_favorite_description">Resumo da estación favorita</string>
     <string name="tile_nearby_label">Próximas</string>

@@ -35,7 +35,7 @@ struct WatchShortcutRunner {
         await assistantDialog(
             action: AssistantAction.NearestStation.shared,
             emptyMessage: "No he encontrado estaciones de Bizi cerca de ti ahora mismo.",
-            errorMessage: "No he podido consultar Bici Radar en el reloj."
+            errorMessage: "No he podido consultar BiciRadar en el reloj."
         )
     }
 

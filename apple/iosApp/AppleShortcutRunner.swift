@@ -33,7 +33,7 @@ struct AppleShortcutRunner {
         await nearestStationDialog(
             fallbackRequest: navigation.MobileLaunchRequest.NearestStation.shared,
             action: AssistantAction.NearestStation.shared,
-            fallbackMessage: "Abre Bici Radar para buscar una estación cercana."
+            fallbackMessage: "Abre BiciRadar para buscar una estación cercana."
         )
     }
 
@@ -41,7 +41,7 @@ struct AppleShortcutRunner {
         await nearestStationDialog(
             fallbackRequest: navigation.MobileLaunchRequest.NearestStationWithBikes.shared,
             action: AssistantAction.NearestStationWithBikes.shared,
-            fallbackMessage: "Abre Bici Radar para buscar una estación cercana con bicis disponibles."
+            fallbackMessage: "Abre BiciRadar para buscar una estación cercana con bicis disponibles."
         )
     }
 
@@ -49,7 +49,7 @@ struct AppleShortcutRunner {
         await nearestStationDialog(
             fallbackRequest: navigation.MobileLaunchRequest.NearestStationWithSlots.shared,
             action: AssistantAction.NearestStationWithSlots.shared,
-            fallbackMessage: "Abre Bici Radar para buscar una estación cercana con huecos libres."
+            fallbackMessage: "Abre BiciRadar para buscar una estación cercana con huecos libres."
         )
     }
 
@@ -64,7 +64,7 @@ struct AppleShortcutRunner {
                 .prefix(3)
                 .map(\.name)
                 .joined(separator: ", ")
-            return "Tus favoritas en Bici Radar. Tienes \(favorites.count) en total: \(summary)."
+            return "Tus favoritas en BiciRadar. Tienes \(favorites.count) en total: \(summary)."
         } catch {
             return BiziDialogMessage.favoritesError
         }
@@ -74,36 +74,36 @@ struct AppleShortcutRunner {
         do {
             if let favorite = BiziSurfaceStore.favoriteStation() {
                 await saveLaunchRequest(navigation.MobileLaunchRequest.ShowStation(stationId: favorite.id))
-                return "Abriendo tu estación favorita en Bici Radar."
+                return "Abriendo tu estación favorita en BiciRadar."
             }
 
             guard let favorite = (try await graph.favoriteStations()).first else {
-                return "Abre Bici Radar. Todavía no tienes una estación favorita configurada."
+                return "Abre BiciRadar. Todavía no tienes una estación favorita configurada."
             }
             await saveLaunchRequest(navigation.MobileLaunchRequest.ShowStation(stationId: favorite.id))
-            return "Abriendo tu estación favorita en Bici Radar."
+            return "Abriendo tu estación favorita en BiciRadar."
         } catch {
-            return "Abre Bici Radar para mostrar tu estación favorita."
+            return "Abre BiciRadar para mostrar tu estación favorita."
         }
     }
 
     func openNearbyStationsDialog() async -> String {
         await saveLaunchRequest(navigation.MobileLaunchRequest.Home.shared)
-        return "Abriendo estaciones cercanas en Bici Radar."
+        return "Abriendo estaciones cercanas en BiciRadar."
     }
 
     func monitorFavoriteStationDialog() async -> String {
         do {
             if let favorite = BiziSurfaceStore.favoriteStation() {
                 await saveLaunchRequest(navigation.MobileLaunchRequest.MonitorStation(stationId: favorite.id))
-                return "Preparando la monitorización de tu estación favorita en Bici Radar."
+                return "Preparando la monitorización de tu estación favorita en BiciRadar."
             }
 
             guard let favorite = (try await graph.favoriteStations()).first else {
-                return "Abre Bici Radar. Necesitas una estación favorita para monitorizarla."
+                return "Abre BiciRadar. Necesitas una estación favorita para monitorizarla."
             }
             await saveLaunchRequest(navigation.MobileLaunchRequest.MonitorStation(stationId: favorite.id))
-            return "Preparando la monitorización de tu estación favorita en Bici Radar."
+            return "Preparando la monitorización de tu estación favorita en BiciRadar."
         } catch {
             return BiziDialogMessage.monitorError
         }
@@ -116,7 +116,7 @@ struct AppleShortcutRunner {
         do {
             try await graph.setSelectedCity(city)
             await saveLaunchRequest(navigation.MobileLaunchRequest.SelectCity(cityId: city.id))
-            return "Cambiando a \(city.displayName) en Bici Radar."
+            return "Cambiando a \(city.displayName) en BiciRadar."
         } catch {
             return BiziDialogMessage.cityChangeError
         }
@@ -198,7 +198,7 @@ struct AppleShortcutRunner {
                 return BiziDialogMessage.routeNotFound
             }
             await saveLaunchRequest(navigation.MobileLaunchRequest.RouteToStation(stationId: station.id))
-            return "Preparando ruta hacia \(station.name) en Bici Radar."
+            return "Preparando ruta hacia \(station.name) en BiciRadar."
         } catch {
             return BiziDialogMessage.routeError
         }
@@ -210,7 +210,7 @@ struct AppleShortcutRunner {
                 return BiziDialogMessage.routeNotFound
             }
             await saveLaunchRequest(navigation.MobileLaunchRequest.RouteToStation(stationId: station.id))
-            return "Preparando ruta hacia \(station.name) en Bici Radar."
+            return "Preparando ruta hacia \(station.name) en BiciRadar."
         } catch {
             return BiziDialogMessage.routeError
         }

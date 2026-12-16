@@ -17,18 +17,18 @@ Shortcuts are defined in `apple/iosApp/BiziShortcuts.swift`.
 
 Example phrases:
 
-- "Cual es la estacion mas cercana con Bici Radar"
-- "Donde hay bicis cerca con Bici Radar"
-- "Donde puedo dejar la bici con Bici Radar"
-- "Abre mis favoritas con Bici Radar"
-- "Como esta una estacion con Bici Radar"
-- "Cuantas bicis hay en una estacion con Bici Radar"
-- "Cuantos huecos hay en una estacion con Bici Radar"
-- "Llevame a una estacion con Bici Radar"
-- "Como esta casa con Bici Radar"
-- "Como esta trabajo con Bici Radar"
-- "Llevame a casa con Bici Radar"
-- "Llevame a trabajo con Bici Radar"
+- "Cual es la estacion mas cercana con BiciRadar"
+- "Donde hay bicis cerca con BiciRadar"
+- "Donde puedo dejar la bici con BiciRadar"
+- "Abre mis favoritas con BiciRadar"
+- "Como esta una estacion con BiciRadar"
+- "Cuantas bicis hay en una estacion con BiciRadar"
+- "Cuantos huecos hay en una estacion con BiciRadar"
+- "Llevame a una estacion con BiciRadar"
+- "Como esta casa con BiciRadar"
+- "Como esta trabajo con BiciRadar"
+- "Llevame a casa con BiciRadar"
+- "Llevame a trabajo con BiciRadar"
 
 Current behavior:
 
@@ -41,17 +41,17 @@ Shortcuts are defined in `apple/watchApp/BiziWatchShortcuts.swift`.
 
 Example phrases:
 
-- "Cual es la estacion mas cercana con Bici Radar"
-- "Donde hay bicis cerca con Bici Radar"
-- "Donde puedo dejar la bici con Bici Radar"
-- "Abre mis favoritas con Bici Radar"
-- "Cuantas bicis hay en una estacion con Bici Radar"
-- "Cuantos huecos hay en una estacion con Bici Radar"
-- "Llevame a una estacion con Bici Radar"
-- "Como esta casa con Bici Radar"
-- "Como esta trabajo con Bici Radar"
-- "Llevame a casa con Bici Radar"
-- "Llevame a trabajo con Bici Radar"
+- "Cual es la estacion mas cercana con BiciRadar"
+- "Donde hay bicis cerca con BiciRadar"
+- "Donde puedo dejar la bici con BiciRadar"
+- "Abre mis favoritas con BiciRadar"
+- "Cuantas bicis hay en una estacion con BiciRadar"
+- "Cuantos huecos hay en una estacion con BiciRadar"
+- "Llevame a una estacion con BiciRadar"
+- "Como esta casa con BiciRadar"
+- "Como esta trabajo con BiciRadar"
+- "Llevame a casa con BiciRadar"
+- "Llevame a trabajo con BiciRadar"
 
 Current behavior:
 
@@ -85,18 +85,18 @@ Supported saved place aliases:
 
 Example phrases:
 
-- "cual es la estacion mas cercana con Bici Radar"
-- "donde hay bicis cerca con Bici Radar"
-- "donde puedo dejar la bici con Bici Radar"
-- "abre mis favoritas con Bici Radar"
-- "como esta una estacion con Bici Radar"
-- "cuantas bicis hay en una estacion con Bici Radar"
-- "cuantos huecos hay en una estacion con Bici Radar"
-- "llevame a una estacion con Bici Radar"
-- "como esta casa con Bici Radar"
-- "como esta trabajo con Bici Radar"
-- "llevame a casa con Bici Radar"
-- "llevame al trabajo con Bici Radar"
+- "cual es la estacion mas cercana con BiciRadar"
+- "donde hay bicis cerca con BiciRadar"
+- "donde puedo dejar la bici con BiciRadar"
+- "abre mis favoritas con BiciRadar"
+- "como esta una estacion con BiciRadar"
+- "cuantas bicis hay en una estacion con BiciRadar"
+- "cuantos huecos hay en una estacion con BiciRadar"
+- "llevame a una estacion con BiciRadar"
+- "como esta casa con BiciRadar"
+- "como esta trabajo con BiciRadar"
+- "llevame a casa con BiciRadar"
+- "llevame al trabajo con BiciRadar"
 
 Notes:
 
