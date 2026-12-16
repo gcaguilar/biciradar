@@ -5,6 +5,39 @@ usuario (también se refleja en `ChangelogCatalog`, en las notas de Play y en la
 notas de la App Store). Las secciones **Release** y **CI** documentan los cambios
 internos de empaquetado, versionado y automatización que acompañan a la versión.
 
+## 0.24.0
+
+`versionName` 0.24.0 · Android `29570229` · Wear OS `29570230` · Apple
+`29570229`.
+
+### App
+
+- **Alertas y rutinas**: Perfil reúne alertas y rutinas en un solo sitio. Crear
+  alertas requiere cuenta; las que no tienen cuenta quedan en pausa. En modo
+  local se ocultan rutinas y vigilancia de viaje.
+- **Viajes**: se puede planificar un viaje sin cuenta; solo hace falta para
+  empezar a vigilarlo. Primer arranque más corto (ciudad, ubicación y avisos
+  opcionales).
+- **Estaciones**: la ficha y las tarjetas Casa/Trabajo muestran qué suele haber
+  a esta hora, y se sugieren Casa y Trabajo según las estaciones habituales.
+- **Asistente**: respuestas de Siri, reloj y asistente de Android más naturales
+  y localizadas.
+- **Widgets y tiles**: tocar uno desactualizado lo refresca.
+- **Ajustes**: Perfil con menos secciones, distancias mejor explicadas, «Valorar
+  la app» abre la tienda, se retiran las capas de calidad del aire y polen,
+  nombre «BiciRadar» unificado y textos corregidos en todos los idiomas.
+- **Accesibilidad**: los días de las rutinas se anuncian completos.
+- **Apple Watch / Wear OS**: textos de vigilancia alineados con el móvil.
+
+### Release
+
+- `VERSION` y `BUILD_NUMBER` suben a 0.24.0 y 2155 con `bump_version.sh --minor`:
+  Android e iOS `29570229`, Wear OS `29570230`.
+- Notas de Play para ambos códigos y de App Store en es y en; entrada en
+  `ChangelogCatalog` con textos en es, en, ca, gl y eu.
+- Se elimina AppFunctions hasta que la API sea pública; dependencias y Swift
+  export actualizados.
+
 ## 0.23.4 · reedición solo Wear OS
 
 `versionName` 0.23.4 · Wear OS `29570228`. Android `29570226` y Apple

@@ -1,0 +1,1 @@
+Wear OS: los tiles desactualizados se refrescan al tocarlos, los textos coinciden con los del móvil y la notificación de vigilancia refleja lo que vigilas.

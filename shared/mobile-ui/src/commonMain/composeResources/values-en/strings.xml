@@ -298,6 +298,16 @@
     <string name="changelogWatchRouteDescription">Start the route to a station on your phone from the watch station card: Maps opens on the phone with the destination ready.</string>
     <string name="changelogFavoritesSyncTitle">Favorites always in sync</string>
     <string name="changelogFavoritesSyncDescription">Favorite changes between phone and watch apply immediately, including removing a station or changing Home and Work.</string>
+    <string name="changelogHourlyUsualTitle">What\'s usually there at this hour</string>
+    <string name="changelogHourlyUsualDescription">Station details and the Home and Work cards show how many bikes and docks are usually available at this hour, and the app suggests Home and Work from your usual stations.</string>
+    <string name="changelogAlertsHomeTitle">Alerts and routines in one place</string>
+    <string name="changelogAlertsHomeDescription">Profile now brings your alerts and routines together. Creating alerts requires an account; existing ones without an account are paused until you sign in.</string>
+    <string name="changelogTripNoAccountTitle">Plan a trip without an account</string>
+    <string name="changelogTripNoAccountDescription">You can plan a trip without signing in; you only need an account to start watching it. First run is shorter: city, location and, if you want, notifications.</string>
+    <string name="changelogAssistantTitle">More natural Siri and assistant</string>
+    <string name="changelogAssistantDescription">Siri, the watch and the Android assistant reply with clearer phrases in your language. Tapping a stale widget or tile refreshes it right away.</string>
+    <string name="changelogCleanupTitle">Simpler settings</string>
+    <string name="changelogCleanupDescription">Profile settings are grouped into fewer sections, the two distance settings say what each one does, Rate app opens the store, and the air quality and pollen layers are gone.</string>
     <string name="changelogWatchWidgetsTitle">More widgets on Apple Watch</string>
     <string name="changelogWatchWidgetsDescription">Apple Watch gets a nearby stations widget alongside the favorite complication, for watch faces and the Smart Stack.</string>
     <string name="changelogWatchRoutesTitle">More reliable watch routes</string>

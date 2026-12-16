@@ -1,1 +1,1 @@
-Nuevo widget de estaciones cercanas en el Apple Watch. La ruta a pie del reloj se abre bien en Mapas, la ruta al iPhone avisa si no está accesible y los filtros activos del mapa se leen mejor.
+Alertas y rutinas juntas en Perfil (las alertas requieren cuenta), planifica viajes sin cuenta, mira qué suele haber en cada estación a cada hora, respuestas de Siri y del reloj más naturales y ajustes más simples.

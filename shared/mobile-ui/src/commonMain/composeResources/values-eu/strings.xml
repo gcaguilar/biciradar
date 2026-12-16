@@ -260,6 +260,16 @@
     <string name="changelogWatchRouteDescription">Ireki estazio baterako ibilbidea telefonon erlojuko fitxatik: Maps telefonon abiatuko da helmuga prest.</string>
     <string name="changelogFavoritesSyncTitle">Gogokoak beti sinkronizatuta</string>
     <string name="changelogFavoritesSyncDescription">Telefonoaren eta erlojuaren arteko gogokoen aldaketak berehala aplikatzen dira, estazio bat kentzean edo Etxea eta Lana aldatzean ere.</string>
+    <string name="changelogHourlyUsualTitle">Zer egon ohi den ordu honetan</string>
+    <string name="changelogHourlyUsualDescription">Geltokiaren fitxak eta Etxea eta Lana txartelek ordu honetan bizikleta eta aingura zenbat egon ohi diren erakusten dute, eta aplikazioak Etxea eta Lana iradokitzen ditu zure ohiko geltokien arabera.</string>
+    <string name="changelogAlertsHomeTitle">Alertak eta errutinak toki bakarrean</string>
+    <string name="changelogAlertsHomeDescription">Profilak orain zure alertak eta errutinak biltzen ditu. Alertak sortzeko kontua behar da; konturik ez dutenak pausatuta geratzen dira saioa hasi arte.</string>
+    <string name="changelogTripNoAccountTitle">Planifikatu bidaia konturik gabe</string>
+    <string name="changelogTripNoAccountDescription">Bidaia bat planifika dezakezu saioa hasi gabe; kontua jarraipena hasteko soilik behar duzu. Lehen hasiera laburragoa da: hiria, kokapena eta, nahi baduzu, jakinarazpenak.</string>
+    <string name="changelogAssistantTitle">Siri eta laguntzaile naturalagoak</string>
+    <string name="changelogAssistantDescription">Siri, erlojua eta Androiden laguntzailea esaldi argiagoekin eta zure hizkuntzan erantzuten dute. Widget edo tile zaharkitu bat ukitzean berehala eguneratzen da.</string>
+    <string name="changelogCleanupTitle">Ezarpen sinpleagoak</string>
+    <string name="changelogCleanupDescription">Profileko ezarpenak atal gutxiagotan taldekatu dira, bi distantziek zer egiten duten diote, «Baloratu aplikazioa» dendara eramaten du eta airearen kalitate eta polen geruzak kendu dira.</string>
     <string name="changelogWatchWidgetsTitle">Widget gehiago Apple Watch-ean</string>
     <string name="changelogWatchWidgetsDescription">Apple Watch-ak gertuko geltokien widgeta estreinatzen du, gogokoaren complication-aren osagarri, esferetarako eta Smart Stack-erako.</string>
     <string name="changelogWatchRoutesTitle">Erlojuko ibilbide fidagarriagoak</string>

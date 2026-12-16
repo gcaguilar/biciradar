@@ -299,6 +299,16 @@
     <string name="changelogWatchRouteDescription">Abre a ruta a unha estación no móbil desde a ficha do reloxo: Maps arrinca no teléfono co destino listo.</string>
     <string name="changelogFavoritesSyncTitle">Favoritas sempre en sintonía</string>
     <string name="changelogFavoritesSyncDescription">Os cambios de favoritas entre móbil e reloxo aplícanse ao momento, tamén ao quitar unha estación ou cambiar Casa e Traballo.</string>
+    <string name="changelogHourlyUsualTitle">Que adoita haber a esta hora</string>
+    <string name="changelogHourlyUsualDescription">A ficha da estación e as tarxetas de Casa e Traballo mostran cantas bicis e ancoraxes adoita haber a esta hora, e a app suxire Casa e Traballo segundo as túas estacións habituais.</string>
+    <string name="changelogAlertsHomeTitle">Alertas e rutinas nun só sitio</string>
+    <string name="changelogAlertsHomeDescription">Perfil reúne agora as túas alertas e rutinas. Para crear alertas precisas unha conta; as que non teñan conta quedan en pausa ata que inicies sesión.</string>
+    <string name="changelogTripNoAccountTitle">Planifica a viaxe sen conta</string>
+    <string name="changelogTripNoAccountDescription">Podes planificar unha viaxe sen iniciar sesión; só precisas conta para comezar a vixiala. O primeiro inicio é máis curto: cidade, ubicación e, se queres, avisos.</string>
+    <string name="changelogAssistantTitle">Siri e asistente máis naturais</string>
+    <string name="changelogAssistantDescription">Siri, o reloxo e o asistente de Android responden con frases máis claras e no teu idioma. Tocar un widget ou tile desactualizado actualízao ao momento.</string>
+    <string name="changelogCleanupTitle">Axustes máis simples</string>
+    <string name="changelogCleanupDescription">Os axustes de Perfil agrúpanse en menos seccións, as dúas distancias din o que fai cada unha, «Valorar a app» abre a tenda e retíranse as capas de calidade do aire e pole.</string>
     <string name="changelogWatchWidgetsTitle">Máis widgets no Apple Watch</string>
     <string name="changelogWatchWidgetsDescription">O Apple Watch estrea o widget de estacións próximas, ademais da complicación de favorita, para esferas e Smart Stack.</string>
     <string name="changelogWatchRoutesTitle">Rutas do reloxo máis fiables</string>

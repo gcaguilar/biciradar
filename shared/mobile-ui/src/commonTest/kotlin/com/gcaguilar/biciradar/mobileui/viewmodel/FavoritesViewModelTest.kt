@@ -271,7 +271,7 @@ class FavoritesViewModelTest {
     }
 
   @Test
-  fun `failure keeps no patterns, does not loop and retries on refresh`() =
+  fun `failure keeps no patterns and does not loop and retries on refresh`() =
     runTest(dispatcher) {
       val api = FakeFavoritePatternsApi(failure = IllegalStateException("boom"))
       val h = patternsHarness(api)

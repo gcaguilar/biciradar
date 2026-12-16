@@ -1,1 +1,1 @@
-New nearby stations widget on Apple Watch. The walking route from the watch now opens properly in Maps, sending a route to the iPhone tells you when it is unreachable, and active map filters are easier to read.
+Alerts and routines together in Profile (alerts require an account), plan trips without an account, see what's usually at each station by hour, more natural Siri and watch replies, and simpler settings.

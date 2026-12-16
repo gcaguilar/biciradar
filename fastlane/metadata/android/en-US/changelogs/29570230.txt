@@ -1,0 +1,1 @@
+Wear OS: stale tiles refresh when tapped, wording matches the phone and the ongoing watch notification reflects what you are watching.

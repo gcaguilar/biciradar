@@ -260,6 +260,16 @@
     <string name="changelogWatchRouteDescription">Obre la ruta a una estació al mòbil des de la fitxa del rellotge: el Maps arrenca al telèfon amb la destinació a punt.</string>
     <string name="changelogFavoritesSyncTitle">Favorites sempre en sintonia</string>
     <string name="changelogFavoritesSyncDescription">Els canvis de favorites entre mòbil i rellotge s\'apliquen a l\'instant, també en treure una estació o canviar Casa i Feina.</string>
+    <string name="changelogHourlyUsualTitle">Què sol haver-hi a aquesta hora</string>
+    <string name="changelogHourlyUsualDescription">La fitxa d\'estació i les targetes de Casa i Feina mostren quantes bicis i ancoratges sol haver-hi a aquesta hora, i l\'app et suggereix Casa i Feina segons les teves estacions habituals.</string>
+    <string name="changelogAlertsHomeTitle">Alertes i rutines en un sol lloc</string>
+    <string name="changelogAlertsHomeDescription">Perfil reuneix ara les teves alertes i rutines. Per crear alertes cal un compte; les que no en tinguin queden en pausa fins que iniciïs sessió.</string>
+    <string name="changelogTripNoAccountTitle">Planifica el viatge sense compte</string>
+    <string name="changelogTripNoAccountDescription">Pots planificar un viatge sense iniciar sessió; només cal compte per començar a vigilar-lo. El primer inici és més curt: ciutat, ubicació i, si vols, avisos.</string>
+    <string name="changelogAssistantTitle">Siri i assistent més naturals</string>
+    <string name="changelogAssistantDescription">Siri, el rellotge i l\'assistent d\'Android responen amb frases més clares i en el teu idioma. Tocar un widget o tile desactualitzat el refresca a l\'instant.</string>
+    <string name="changelogCleanupTitle">Ajustos més simples</string>
+    <string name="changelogCleanupDescription">Els ajustos de Perfil s\'agrupen en menys seccions, les dues distàncies diuen què fa cadascuna, «Valorar l\'app» obre la botiga i es retiren les capes de qualitat de l\'aire i pol·len.</string>
     <string name="changelogWatchWidgetsTitle">Més ginys a l\'Apple Watch</string>
     <string name="changelogWatchWidgetsDescription">L\'Apple Watch estrena el giny d\'estacions properes, a més de la complicació de preferida, per a esferes i Smart Stack.</string>
     <string name="changelogWatchRoutesTitle">Rutes del rellotge més fiables</string>
