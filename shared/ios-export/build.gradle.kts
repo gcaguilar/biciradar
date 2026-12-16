@@ -43,6 +43,8 @@ kotlin {
         configure("androidx.collection:collection", SwiftExportVisibility.HIDDEN)
         configure("org.jetbrains.androidx.navigation:navigation-common", SwiftExportVisibility.HIDDEN)
         configure("org.jetbrains.androidx.navigation:navigation-runtime", SwiftExportVisibility.HIDDEN)
+        configure("androidx.navigation:navigation-common", SwiftExportVisibility.HIDDEN)
+        configure("androidx.navigation:navigation-runtime", SwiftExportVisibility.HIDDEN)
         configure(libs.navigation.compose, SwiftExportVisibility.HIDDEN)
         configure(libs.okio, SwiftExportVisibility.HIDDEN)
         configure(libs.ktor.client.core, SwiftExportVisibility.HIDDEN)
