@@ -339,6 +339,8 @@
     <string name="usagePattern">Patró d\'ús</string>
     <string name="noUsagePatternData">Encara no hi ha dades de patró d\'ús. Apareixeran després d\'uns dies d\'ús.</string>
     <string name="noDataForDayType">No hi ha dades per a aquest tipus de dia.</string>
+    <string name="expectedAtThisHour">A aquesta hora sol haver-hi ~%1$d bicis i ~%2$d ancoratges</string>
+    <string name="expectedAtThisHourBikesOnly">A aquesta hora sol haver-hi ~%1$d bicis</string>
     <string name="averageBikesHour">Mitjana de bicis per hora</string>
     <string name="mostBikes">Més bicis</string>
     <string name="mostSlots">Més ancoratges</string>

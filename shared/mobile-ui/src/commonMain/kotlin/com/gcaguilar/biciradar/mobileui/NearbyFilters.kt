@@ -166,5 +166,14 @@ private fun List<StationHourlyPattern>?.predictionFor(
   return forDay.firstOrNull { it.hour == hour } ?: forDay.minByOrNull { abs(it.hour - hour) }
 }
 
+/** Patrón de la hora exacta [hour] y tipo de día; `null` si no hay datos (sin aproximar a otra hora). */
+internal fun List<StationHourlyPattern>?.exactPatternFor(
+  hour: Int,
+  isWeekend: Boolean,
+): StationHourlyPattern? {
+  val dayType = if (isWeekend) WEEKEND_DAY_TYPE else WEEKDAY_DAY_TYPE
+  return this?.firstOrNull { it.dayType == dayType && it.hour == hour }
+}
+
 private const val WEEKDAY_DAY_TYPE = "WEEKDAY"
 private const val WEEKEND_DAY_TYPE = "WEEKEND"

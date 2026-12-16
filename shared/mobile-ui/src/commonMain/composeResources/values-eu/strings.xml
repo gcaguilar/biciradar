@@ -339,6 +339,8 @@
     <string name="usagePattern">Erabilera eredua</string>
     <string name="noUsagePatternData">Oraindik ez dago erabilera ereduaren daturik. Egun batzuen erabileraren ondoren agertuko da.</string>
     <string name="noDataForDayType">Ez dago daturik egun mota honetarako.</string>
+    <string name="expectedAtThisHour">Ordu honetan ~%1$d bizikleta eta ~%2$d leku libre izan ohi dira</string>
+    <string name="expectedAtThisHourBikesOnly">Ordu honetan ~%1$d bizikleta izan ohi dira</string>
     <string name="averageBikesHour">Batez besteko bizikletak orduko</string>
     <string name="mostBikes">Bizikleta gehien</string>
     <string name="mostSlots">Leku gehien</string>

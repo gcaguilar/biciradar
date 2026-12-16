@@ -63,6 +63,7 @@ import com.gcaguilar.biciradar.core.SavedPlaceAlertRule
 import com.gcaguilar.biciradar.core.SavedPlaceAlertTarget
 import com.gcaguilar.biciradar.core.epochMillisForUi
 import com.gcaguilar.biciradar.core.findSavedPlaceAlertRule
+import com.gcaguilar.biciradar.core.geo.currentLocalTimeSnapshot
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.back
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.bikes
@@ -98,10 +99,12 @@ import com.gcaguilar.biciradar.mobileui.components.SavedPlacePill
 import com.gcaguilar.biciradar.mobileui.components.cards.BiziSectionCard
 import com.gcaguilar.biciradar.mobileui.components.station.FavoritePill
 import com.gcaguilar.biciradar.mobileui.components.station.StationDetailAlertBell
+import com.gcaguilar.biciradar.mobileui.components.station.StationExpectationLine
 import com.gcaguilar.biciradar.mobileui.components.station.StationPatternCard
 import com.gcaguilar.biciradar.mobileui.pageBackgroundColor
 import com.gcaguilar.biciradar.mobileui.responsivePageWidth
 import com.gcaguilar.biciradar.mobileui.savedPlaceAlertPausedLabel
+import com.gcaguilar.biciradar.mobileui.stationExpectation
 import com.gcaguilar.biciradar.mobileui.viewmodel.StationDetailUiState
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -215,6 +218,18 @@ internal fun StationDetailScreen(
                 tint = LocalBiziColors.current.red,
                 mobilePlatform = mobilePlatform,
               )
+            }
+          }
+          if (supportsUsagePatterns) {
+            item("station-expectation") {
+              val expectation =
+                remember(station, patterns) {
+                  val now = currentLocalTimeSnapshot()
+                  stationExpectation(station, patterns, now.hour, now.isWeekend)
+                }
+              if (expectation != null) {
+                StationExpectationLine(expectation)
+              }
             }
           }
           item("station-updated-at") {

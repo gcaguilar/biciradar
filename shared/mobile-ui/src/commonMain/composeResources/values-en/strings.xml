@@ -374,6 +374,8 @@
     <string name="usagePattern">Usage pattern</string>
     <string name="noUsagePatternData">No usage pattern data yet. It appears after a few days of use.</string>
     <string name="noDataForDayType">No data for this day type.</string>
+    <string name="expectedAtThisHour">At this time there are usually ~%1$d bikes and ~%2$d free docks</string>
+    <string name="expectedAtThisHourBikesOnly">At this time there are usually ~%1$d bikes</string>
     <string name="averageBikesHour">Average bikes per hour</string>
     <string name="mostBikes">Most bikes</string>
     <string name="mostSlots">Most slots</string>
