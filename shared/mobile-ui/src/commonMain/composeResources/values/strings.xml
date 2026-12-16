@@ -317,6 +317,7 @@
     <string name="tripAccountRequired">Inicia sesión o crea una cuenta para poder vigilar tus estaciones.</string>
     <string name="tripAccountAction">Iniciar sesión o crear cuenta</string>
     <string name="tripAccountError">No se pudo iniciar sesión. Inténtalo de nuevo.</string>
+    <string name="tripAccountWhy">Vigilar necesita una cuenta para avisarte aunque la app esté cerrada.</string>
     <string name="monitoringActive">Vigilancia activa</string>
     <string name="monitoringChecksEvery30s">Se comprueba cada 30 s</string>
     <string name="remainingTimeLabel">Tiempo restante</string>

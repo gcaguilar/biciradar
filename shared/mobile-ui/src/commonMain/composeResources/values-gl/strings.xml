@@ -317,6 +317,7 @@
     <string name="tripAccountRequired">Inicia sesión ou crea unha conta para poder vixiar as túas estacións.</string>
     <string name="tripAccountAction">Iniciar sesión ou crear conta</string>
     <string name="tripAccountError">Non se puido iniciar sesión. Téntao de novo.</string>
+    <string name="tripAccountWhy">Vixiar necesita unha conta para avisarte aínda que a app estea pechada.</string>
     <string name="monitoringActive">Vixilancia activa</string>
     <string name="monitoringChecksEvery30s">Compróbase cada 30 s</string>
     <string name="remainingTimeLabel">Tempo restante</string>

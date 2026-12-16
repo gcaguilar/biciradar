@@ -290,6 +290,7 @@
     <string name="tripAccountRequired">Hasi saioa edo sortu kontu bat zure geltokiak zaindu ahal izateko.</string>
     <string name="tripAccountAction">Hasi saioa edo sortu kontua</string>
     <string name="tripAccountError">Ezin izan da saioa hasi. Saiatu berriro.</string>
+    <string name="tripAccountWhy">Zaintzeko kontu bat behar da, aplikazioa itxita dagoenean ere abisatzeko.</string>
     <string name="monitoringActive">Zaintza aktiboa</string>
     <string name="remainingTime">Geratzen den denbora: %1$s</string>
     <string name="monitoringActiveDescription">30 segundoero egiaztatzen da. Jakinarazpena geltokia betetzen bada.</string>

@@ -323,6 +323,7 @@
     <string name="tripAccountRequired">Sign in or create an account to monitor your stations.</string>
     <string name="tripAccountAction">Sign in or create an account</string>
     <string name="tripAccountError">Couldn\'t sign in. Please try again.</string>
+    <string name="tripAccountWhy">Watching needs an account so we can alert you even when the app is closed.</string>
     <string name="monitoringActive">Monitoring active</string>
     <string name="remainingTime">Time remaining: %1$s</string>
     <string name="monitoringActiveDescription">Checked every 30 s. Notification if the station fills up.</string>

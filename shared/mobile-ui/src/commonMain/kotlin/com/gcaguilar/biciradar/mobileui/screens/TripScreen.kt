@@ -98,17 +98,6 @@ internal fun TripScreen(
   val colors = LocalBiziColors.current
   val showPlanning = state.showPlanning
 
-  if (state.authState != AuthState.Authenticated) {
-    TripAuthGate(
-      mobilePlatform = mobilePlatform,
-      loginInProgress = state.authLoginInProgress,
-      loginError = state.authLoginError,
-      paddingValues = paddingValues,
-      onLogin = onLogin,
-    )
-    return
-  }
-
   Box(
     modifier =
       Modifier
@@ -463,6 +452,10 @@ internal fun TripScreen(
               onDurationSelected = onDurationSelected,
               onStartMonitoring = onStartMonitoring,
               failure = state.monitoringFailure,
+              requiresAccount = state.authState != AuthState.Authenticated,
+              loginInProgress = state.authLoginInProgress,
+              loginError = state.authLoginError,
+              onLogin = onLogin,
             )
           }
         }

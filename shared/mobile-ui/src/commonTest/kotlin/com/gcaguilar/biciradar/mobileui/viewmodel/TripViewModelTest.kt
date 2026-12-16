@@ -531,6 +531,50 @@ class TripViewModelTest {
     }
 
   @Test
+  fun `selection is kept across sign in and start is allowed afterwards`() =
+    runTest(dispatcher) {
+      val destination = TripDestination(name = "Destino actual", location = GeoPoint(41.65, -0.88))
+      val tripRepository =
+        TripTestTripRepository().apply {
+          seedDestination(destination)
+          seedStation(testStation())
+        }
+      val settings = TripTestSettingsRepository(preferredMonitoringDurationSeconds = 600)
+      val notifier = TripTestLocalNotifier()
+      val viewModel =
+        buildTripViewModel(
+          settingsRepository = settings,
+          tripRepository = tripRepository,
+          geoApi = TripTestGeoApi(),
+          authProvider = TripTestAuthProvider(AuthState.Anonymous, loginResult = true),
+          localNotifier = notifier,
+        )
+      advanceUntilIdle()
+
+      // Anonymous: the selection is visible but monitoring cannot start.
+      assertEquals(AuthState.Anonymous, viewModel.uiState.value.authState)
+      assertEquals(destination, viewModel.uiState.value.destination)
+      assertEquals(600, viewModel.uiState.value.selectedDurationSeconds)
+      assertEquals(0, tripRepository.startMonitoringCalls)
+
+      viewModel.onLogin()
+      advanceUntilIdle()
+
+      // Signed in: selection intact and nothing started automatically.
+      val afterLogin = viewModel.uiState.value
+      assertEquals(AuthState.Authenticated, afterLogin.authState)
+      assertEquals(destination, afterLogin.destination)
+      assertEquals(testStation(), afterLogin.nearestStationWithSlots)
+      assertEquals(600, afterLogin.selectedDurationSeconds)
+      assertEquals(0, tripRepository.startMonitoringCalls)
+
+      viewModel.onStartMonitoringRequested()
+      advanceUntilIdle()
+
+      assertEquals(1, tripRepository.startMonitoringCalls)
+    }
+
+  @Test
   fun `station picker filters local stations without geo search`() =
     runTest(dispatcher) {
       val plaza =

@@ -290,6 +290,7 @@
     <string name="tripAccountRequired">Inicia sessió o crea un compte per poder vigilar les teves estacions.</string>
     <string name="tripAccountAction">Inicia sessió o crea un compte</string>
     <string name="tripAccountError">No s\'ha pogut iniciar la sessió. Torna-ho a provar.</string>
+    <string name="tripAccountWhy">Vigilar necessita un compte per avisar-te encara que l\'app estigui tancada.</string>
     <string name="monitoringActive">Vigilància activa</string>
     <string name="remainingTime">Temps restant: %1$s</string>
     <string name="monitoringActiveDescription">Es comprova cada 30 s. Notificació si l\'estació s\'omple.</string>

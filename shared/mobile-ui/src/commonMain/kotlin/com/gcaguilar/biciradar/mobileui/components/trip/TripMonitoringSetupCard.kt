@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +25,9 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.monitorThisStation
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.monitorThisStationDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.startMonitoring
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripAccountAction
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripAccountError
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripAccountWhy
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripMonitoringNotificationsUnavailable
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripMonitoringSignInRequired
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripMonitoringUnavailable
@@ -36,6 +41,10 @@ internal fun TripMonitoringSetupCard(
   onDurationSelected: (Int) -> Unit,
   onStartMonitoring: () -> Unit,
   failure: TripMonitoringFailure? = null,
+  requiresAccount: Boolean = false,
+  loginInProgress: Boolean = false,
+  loginError: Boolean = false,
+  onLogin: () -> Unit = {},
 ) {
   val c = LocalBiziColors.current
   BiziCard {
@@ -85,12 +94,42 @@ internal fun TripMonitoringSetupCard(
           color = c.red,
         )
       }
-      Button(
-        onClick = onStartMonitoring,
-        modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.buttonColors(containerColor = c.ink, contentColor = c.onAccent),
-      ) {
-        Text(stringResource(Res.string.startMonitoring))
+      if (requiresAccount) {
+        Text(
+          text = stringResource(Res.string.tripAccountWhy),
+          style = MaterialTheme.typography.bodySmall,
+          color = c.muted,
+        )
+        if (loginError) {
+          Text(
+            text = stringResource(Res.string.tripAccountError),
+            style = MaterialTheme.typography.bodySmall,
+            color = c.red,
+          )
+        }
+        Button(
+          onClick = onLogin,
+          enabled = !loginInProgress,
+          modifier = Modifier.fillMaxWidth(),
+          colors = ButtonDefaults.buttonColors(containerColor = c.red, contentColor = c.onAccent),
+        ) {
+          if (loginInProgress) {
+            CircularProgressIndicator(
+              modifier = Modifier.size(18.dp).padding(end = 8.dp),
+              strokeWidth = 2.dp,
+              color = c.onAccent,
+            )
+          }
+          Text(stringResource(Res.string.tripAccountAction))
+        }
+      } else {
+        Button(
+          onClick = onStartMonitoring,
+          modifier = Modifier.fillMaxWidth(),
+          colors = ButtonDefaults.buttonColors(containerColor = c.ink, contentColor = c.onAccent),
+        ) {
+          Text(stringResource(Res.string.startMonitoring))
+        }
       }
     }
   }
