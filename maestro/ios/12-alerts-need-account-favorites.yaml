@@ -1,0 +1,51 @@
+appId: com.gcaguilar.biciradar.ios
+name: iOS - Alerts need an account (favorites)
+tags:
+  - ios
+  - regression
+  - anonymous
+---
+# Signed-out user pins a station as Home in Favorites and taps its alert chip:
+# the account/unavailable prompt appears instead of the condition editor.
+# Does not log in. Mirrors the setup steps of 03-favorites-alerts.yaml.
+- runFlow: shared/start_ready.yaml
+- runFlow: shared/save_favorite.yaml
+- tapOn:
+    id: "tab_favorites"
+- assertVisible:
+    id: "favorites_alerts_button"
+- tapOn: "${L_favoritesSearchStation}"
+- assertVisible: "${L_favoritesSearchSubtitle}"
+- tapOn: "${L_favoritesSearchStation}"
+- inputText: "${TEST_STATION_NAME}"
+- assertVisible: "${TEST_STATION_NAME}"
+- tapOn: "${TEST_STATION_NAME}"
+- assertVisible: "${L_favoritesSearchSelectCategory}"
+- tapOn: "${L_favoritesSearchSelectCategory}"
+- tapOn: "${L_home}"
+- assertVisible: "${L_home}"
+- tapOn:
+    id: "tab_favorites"
+- assertVisible: "${TEST_STATION_NAME}"
+- tapOn: "${L_favoritesAlertInactive}"
+- assertVisible:
+    id: "alert_access_prompt"
+- assertNotVisible: "${L_savedPlaceAlertsConditionTitle}"
+- runFlow:
+    when:
+      visible: "${L_savedPlaceAlertsAccountTitle}"
+    commands:
+      - assertVisible:
+          id: "alert_access_sign_in"
+      - assertVisible: "${L_tripAccountAction}"
+- runFlow:
+    when:
+      visible: "${L_savedPlaceAlertsLocalTitle}"
+    commands:
+      - assertNotVisible:
+          id: "alert_access_sign_in"
+- tapOn: "${L_savedPlaceAlertsNotNow}"
+- assertNotVisible:
+    id: "alert_access_prompt"
+- assertVisible:
+    id: "favorites_alerts_button"

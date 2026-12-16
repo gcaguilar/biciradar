@@ -1,0 +1,53 @@
+appId: com.gcaguilar.biciradar
+name: Android - Alerts need an account (station detail)
+tags:
+  - android
+  - regression
+  - anonymous
+---
+# Signed-out user: the station detail alert bell opens the access prompt instead
+# of the alert editor. Both variants share the id alert_access_prompt: the
+# account prompt (sign in + 'not now') and, in local-only builds without a
+# backend, 'Alertas no disponibles' (only 'not now'). The flow does not log in.
+- runFlow: shared/start_ready.yaml
+- assertVisible: "${L_nearbyStations}"
+- tapOn: "${L_nearbySearchStation}"
+- inputText: "${TEST_STATION_NAME}"
+- hideKeyboard
+- assertVisible: "${TEST_STATION_NAME}"
+- tapOn:
+    id: "station_row_.*"
+    text: "${TEST_STATION_NAME}"
+- runFlow:
+    when:
+      visible: "${SYS_MAP_SKIP}"
+    commands:
+      - tapOn: "${SYS_MAP_SKIP}"
+- assertVisible: "${L_saveThisStation}"
+- tapOn:
+    id: "station_save_toggle"
+# The per-role alert bells only exist once the station is a favorite.
+- scrollUntilVisible:
+    element:
+      id: "station_alert_favorite"
+- tapOn:
+    id: "station_alert_favorite"
+- assertVisible:
+    id: "alert_access_prompt"
+- runFlow:
+    when:
+      visible: "${L_savedPlaceAlertsAccountTitle}"
+    commands:
+      - assertVisible:
+          id: "alert_access_sign_in"
+      - assertVisible: "${L_tripAccountAction}"
+- runFlow:
+    when:
+      visible: "${L_savedPlaceAlertsLocalTitle}"
+    commands:
+      - assertNotVisible:
+          id: "alert_access_sign_in"
+- assertVisible: "${L_savedPlaceAlertsNotNow}"
+- tapOn: "${L_savedPlaceAlertsNotNow}"
+- assertNotVisible:
+    id: "alert_access_prompt"

@@ -1,0 +1,28 @@
+appId: com.gcaguilar.biciradar.ios
+name: iOS - Trip without account shows a note, not a wall
+tags:
+  - ios
+  - regression
+  - anonymous
+---
+# Signed-out user can pick a destination; the monitoring card explains why an
+# account is needed and offers the sign-in action. The old full-screen
+# 'Necesitas una cuenta' wall (tripAccountTitle) must not appear. Does not log in.
+- runFlow: shared/start_ready.yaml
+- runFlow: shared/save_favorite.yaml
+- tapOn:
+    id: "tab_trip"
+- assertVisible: "${L_whereAreYouGoing}"
+- assertNotVisible: "${L_tripAccountTitle}"
+- tapOn: "${L_tripMapDestinationTitle}"
+- assertVisible: "${L_destinationPlaceholder}"
+- assertVisible: "${TEST_STATION_NAME}"
+- tapOn: "${TEST_STATION_NAME}"
+- assertVisible: "${L_whereAreYouGoing}"
+- scrollUntilVisible:
+    element:
+      text: "${L_tripAccountWhy}"
+- assertVisible: "${L_tripAccountWhy}"
+- assertVisible: "${L_tripAccountAction}"
+- assertNotVisible: "${L_startMonitoring}"
+- assertNotVisible: "${L_tripAccountTitle}"

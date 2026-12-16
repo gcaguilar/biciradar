@@ -70,3 +70,31 @@ the same tag through its accessibility identifier, and the native
 values. Prefer these ids over `index` selectors and repeated localized text;
 icon-only controls also keep a localized `contentDescription` for
 TalkBack/VoiceOver.
+
+## Account-gated alerts, trip note and profile flows (11-15)
+
+Numbered flows mirrored in `maestro/android/` and `maestro/ios/`; none of them
+logs in (they run signed out, no `RUN_AUTH` needed):
+
+- `11-alerts-need-account-station.yaml`: station detail alert bell
+  (`station_alert_favorite`) opens `alert_access_prompt`; accepts either the
+  account variant ('Las alertas necesitan una cuenta' + `alert_access_sign_in`)
+  or the local-only 'Alertas no disponibles'; dismisses with 'Ahora no'.
+- `12-alerts-need-account-favorites.yaml`: same prompt from the Favorites alert
+  chip, and the condition editor must not open.
+- `13-trip-without-account.yaml`: signed-out Trip lets you pick a destination and
+  shows the 'Vigilar necesita una cuenta...' note with the sign-in action; the old
+  full-screen 'Necesitas una cuenta' wall must be absent (this replaces the former
+  `05-trip-requires-account`).
+- `14-profile-alerts-routines.yaml`: 'Alertas y rutinas' section;
+  `profile_alerts_action` and `profile_routines_action` open the right screens
+  and back returns.
+- `15-profile-clear-usage.yaml`: 'Borrar datos de uso' confirmation dialog
+  (`profile_clear_usage_data` / `profile_clear_usage_confirm`), cancel, confirm and
+  the 'Datos de uso borrados.' result.
+
+Not covered (needs seeded history / usage counters): the station-detail hourly
+expectation line and the Casa/Trabajo suggestion card
+(`home_work_suggestion_*`). Both depend on accumulated availability history and
+opened-station counters that cannot be seeded from Maestro without test data, so
+no flaky flow is provided.

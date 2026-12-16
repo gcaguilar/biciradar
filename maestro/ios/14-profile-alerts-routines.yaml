@@ -1,0 +1,41 @@
+appId: com.gcaguilar.biciradar.ios
+name: iOS - Profile alerts and routines section
+tags:
+  - ios
+  - regression
+---
+# 'Alertas y rutinas' in Settings/Profile: 'Gestionar alertas' and
+# 'Gestionar rutinas' open the right screens and back returns to Settings.
+- runFlow: shared/start_ready.yaml
+- tapOn:
+    id: "tab_settings"
+- scrollUntilVisible:
+    element:
+      id: "profile_alerts_routines_section"
+- assertVisible:
+    id: "profile_alerts_routines_section"
+- assertVisible: "${L_alertsRoutinesTitle}"
+- scrollUntilVisible:
+    element:
+      id: "profile_alerts_action"
+- tapOn:
+    id: "profile_alerts_action"
+- assertVisible: "${L_savedPlaceAlertsTitle}"
+- tapOn: "${L_back}"
+- scrollUntilVisible:
+    element:
+      id: "profile_alerts_routines_section"
+- assertVisible:
+    id: "profile_alerts_action"
+- scrollUntilVisible:
+    element:
+      id: "profile_routines_action"
+- tapOn:
+    id: "profile_routines_action"
+- assertVisible: "${L_routinesTitle}"
+- tapOn: "${L_back}"
+- scrollUntilVisible:
+    element:
+      id: "profile_alerts_routines_section"
+- assertVisible:
+    id: "profile_routines_action"

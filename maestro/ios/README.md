@@ -61,13 +61,17 @@ los 5 `apple/iosApp/*.lproj/Localizable.strings` y coinciden con los labels de
 - `01-onboarding.yaml`: onboarding completo con permisos.
 - `02-nearby-station-favorite.yaml`: Cerca, modo bici, detalle y favorita.
 - `03-favorites-alerts.yaml`: búsqueda, asignar Casa y alerta.
-- `04-map-search.yaml`: búsqueda en mapa, filtros y capa ambiental.
-- `05-trip-requires-account.yaml`: gate sin sesión.
+- `04-map-search.yaml`: búsqueda en mapa y filtros.
 - `06-trip-logged-in.yaml`: login, destino favorito y picker de estación.
 - `07-routines.yaml`: abrir editor de rutina desde Ajustes.
 - `08-settings.yaml`: Atajos, Novedades y fuentes de datos.
 - `09-nearby-location-permissions.yaml`: banner compacto de ubicación y salida a Ajustes.
 - `10-profile-account.yaml`: cuenta en Ajustes y login/logout opcional con `RUN_AUTH=true`.
+- `11-alerts-need-account-station.yaml`: la campana de alertas sin sesión muestra el aviso de cuenta (o 'Alertas no disponibles' en modo local).
+- `12-alerts-need-account-favorites.yaml`: el mismo aviso desde el chip de alertas de Favoritas.
+- `13-trip-without-account.yaml`: Viaje sin sesión permite elegir destino y muestra la nota de cuenta.
+- `14-profile-alerts-routines.yaml`: sección 'Alertas y rutinas' de Ajustes.
+- `15-profile-clear-usage.yaml`: 'Borrar datos de uso' con confirmación.
 
 `maestro/android/assistant-smoke.yaml` es solo Android: iOS no parsea el host
 `assistant` en `AppleDeepLinkParser`; las acciones de Assistant se cubren con

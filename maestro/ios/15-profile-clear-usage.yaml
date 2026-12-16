@@ -1,0 +1,33 @@
+appId: com.gcaguilar.biciradar.ios
+name: iOS - Profile clear usage data
+tags:
+  - ios
+  - regression
+---
+# 'Borrar datos de uso': the confirmation dialog opens, confirming completes
+# and shows the 'Datos de uso borrados.' result dialog. Favorites are untouched.
+- runFlow: shared/start_ready.yaml
+- tapOn:
+    id: "tab_settings"
+- scrollUntilVisible:
+    element:
+      id: "profile_clear_usage_data"
+- tapOn:
+    id: "profile_clear_usage_data"
+- assertVisible: "${L_clearUsageConfirmTitle}"
+- assertVisible:
+    id: "profile_clear_usage_confirm"
+# Cancel leaves the dialog without clearing anything.
+- tapOn: "${L_cancel}"
+- assertNotVisible: "${L_clearUsageConfirmTitle}"
+- tapOn:
+    id: "profile_clear_usage_data"
+- assertVisible: "${L_clearUsageConfirmTitle}"
+- tapOn:
+    id: "profile_clear_usage_confirm"
+- assertNotVisible: "${L_clearUsageConfirmTitle}"
+- assertVisible: "${L_clearUsageDone}"
+- tapOn: "${L_close}"
+- assertNotVisible: "${L_clearUsageDone}"
+- assertVisible:
+    id: "profile_clear_usage_data"
