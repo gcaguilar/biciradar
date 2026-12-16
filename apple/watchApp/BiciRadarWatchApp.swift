@@ -142,7 +142,7 @@ struct WatchDashboardView: View {
                     if model.favoriteStations.isEmpty {
                         Text(syncBridge.favoriteIds.isEmpty
                              ? "Esperando favoritas del iPhone."
-                             : "Todavía no he podido cargar tus favoritas.")
+                             : "Todavía no se pudieron cargar tus favoritas.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     } else {
@@ -230,7 +230,7 @@ private struct StationRow: View {
                 WatchMetricPill(
                     systemImage: "location.fill",
                     value: watchDistanceText(station.distanceMeters),
-                    label: "Dist.",
+                    label: "Distancia",
                     tint: .biziNeutral
                 )
             }
@@ -283,7 +283,7 @@ private struct WatchStationDetailView: View {
                     Label(watchDistanceText(station.distanceMeters), systemImage: "location.fill")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                        .accessibilityLabel(Text("Dist."))
+                        .accessibilityLabel(Text("Distancia"))
                         .accessibilityValue(Text(watchDistanceText(station.distanceMeters)))
                 }
 
@@ -292,7 +292,7 @@ private struct WatchStationDetailView: View {
                         do {
                             let launchedStation = try await BiziWatchGraph.shared.openRoute(to: station.id)
                             localRouteStatus = launchedStation == nil
-                                ? String(localized: "No he encontrado esa estación.")
+                                ? String(localized: "No se encontró esa estación.")
                                 : String(localized: "Abriendo la ruta en el reloj.")
                         } catch {
                             localRouteStatus = String(localized: "No se pudo abrir la ruta.")
@@ -306,8 +306,8 @@ private struct WatchStationDetailView: View {
                 Button {
                     let requested = WatchFavoritesSyncBridge.shared.requestRoute(to: station.id)
                     routeStatus = requested
-                        ? String(localized: "He enviado la ruta al iPhone.")
-                        : String(localized: "No he podido contactar con el iPhone.")
+                        ? String(localized: "Ruta enviada al iPhone.")
+                        : String(localized: "No se pudo contactar con el iPhone.")
                 } label: {
                     Label("Ruta en iPhone", systemImage: "iphone")
                 }
@@ -413,8 +413,8 @@ private struct WatchMonitoringCard: View {
                     Button {
                         let requested = WatchFavoritesSyncBridge.shared.requestRoute(to: alternativeStationId)
                         routeStatus = requested
-                            ? String(localized: "He enviado la alternativa al iPhone.")
-                            : String(localized: "No he podido contactar con el iPhone.")
+                            ? String(localized: "Alternativa enviada al iPhone.")
+                            : String(localized: "No se pudo contactar con el iPhone.")
                     } label: {
                         Label("Ruta alternativa", systemImage: "arrow.triangle.turn.up.right.circle")
                     }
@@ -424,8 +424,8 @@ private struct WatchMonitoringCard: View {
             Button {
                 let requested = WatchFavoritesSyncBridge.shared.requestRoute(to: session.stationId)
                 routeStatus = requested
-                    ? String(localized: "He enviado la ruta al iPhone.")
-                    : String(localized: "No he podido contactar con el iPhone.")
+                    ? String(localized: "Ruta enviada al iPhone.")
+                    : String(localized: "No se pudo contactar con el iPhone.")
             } label: {
                 Label("Ruta en iPhone", systemImage: "iphone")
             }
