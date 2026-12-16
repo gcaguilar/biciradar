@@ -17,12 +17,17 @@ import com.gcaguilar.biciradar.mobileui.navigation.AssistantLaunchRequest
 import com.gcaguilar.biciradar.mobileui.navigation.MobileLaunchRequest
 
 internal object AndroidAssistantShortcuts {
+  /** Set on dynamic shortcut intents so their own id is reported, not an action id. */
+  const val EXTRA_SHORTCUT_ID = "com.gcaguilar.biciradar.extra.SHORTCUT_ID"
+
   fun reportUsed(
     context: Context,
     launchRequest: MobileLaunchRequest?,
     assistantLaunchRequest: AssistantLaunchRequest?,
+    launchedShortcutId: String? = null,
   ) {
-    val shortcutId = shortcutIdFor(launchRequest, assistantLaunchRequest) ?: return
+    val shortcutId =
+      launchedShortcutId ?: shortcutIdFor(launchRequest, assistantLaunchRequest) ?: return
     ShortcutManagerCompat.reportShortcutUsed(context, shortcutId)
   }
 }

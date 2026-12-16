@@ -131,7 +131,12 @@ class MainActivity : ComponentActivity() {
     runCatching { WebAuthProvider.resume(intent) }
 
     applyLaunchPayload(intent)
-    AndroidAssistantShortcuts.reportUsed(this, launchRequest, assistantLaunchRequest)
+    AndroidAssistantShortcuts.reportUsed(
+      this,
+      launchRequest,
+      assistantLaunchRequest,
+      intent.getStringExtra(AndroidAssistantShortcuts.EXTRA_SHORTCUT_ID),
+    )
 
     setContent {
       val stationMapRenderer = remember { loadAndroidStationMapRenderer() }
@@ -182,7 +187,12 @@ class MainActivity : ComponentActivity() {
     setIntent(intent)
     runCatching { WebAuthProvider.resume(intent) }
     applyLaunchPayload(intent)
-    AndroidAssistantShortcuts.reportUsed(this, launchRequest, assistantLaunchRequest)
+    AndroidAssistantShortcuts.reportUsed(
+      this,
+      launchRequest,
+      assistantLaunchRequest,
+      intent.getStringExtra(AndroidAssistantShortcuts.EXTRA_SHORTCUT_ID),
+    )
   }
 
   /**

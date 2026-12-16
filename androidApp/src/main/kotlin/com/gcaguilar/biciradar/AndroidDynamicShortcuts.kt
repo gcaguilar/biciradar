@@ -48,7 +48,9 @@ internal object AndroidDynamicShortcuts {
     uri: Uri,
     rank: Int,
   ): ShortcutInfoCompat {
-    val intent = Intent(Intent.ACTION_VIEW, uri, context, MainActivity::class.java)
+    val intent =
+      Intent(Intent.ACTION_VIEW, uri, context, MainActivity::class.java)
+        .putExtra(AndroidAssistantShortcuts.EXTRA_SHORTCUT_ID, id)
     return ShortcutInfoCompat
       .Builder(context, id)
       .setShortLabel(shortLabel)
