@@ -116,43 +116,30 @@ private class PlaystoreReviewPrompter(
     openStoreUri("market://details?id=${context.packageName}&showAllReviews=true")
   }
 
+  /**
+   * Explicit user action (Profile → Rate app). The in-app review dialog is quota-limited by
+   * Google Play and gives no signal when it is suppressed, so the button would silently do
+   * nothing. Open the Play listing's review section instead.
+   */
   override suspend fun requestInAppReviewOrStoreFallback() {
-    val activity = activityProvider()
-    if (activity == null) {
-      openStoreWriteReview()
-      return
-    }
-    val manager = ReviewManagerFactory.create(context)
-    val info =
-      withContext(Dispatchers.IO) {
-        runCatching { Tasks.await(manager.requestReviewFlow()) }.getOrNull()
-      }
-    if (info == null) {
-      openStoreWriteReview()
-      return
-    }
-    val launched =
-      withContext(Dispatchers.Main) {
-        runCatching { manager.launchReviewFlow(activity, info) }.isSuccess
-      }
-    if (!launched) openStoreWriteReview()
+    openStoreWriteReview()
   }
 
   private fun openStoreUri(uriString: String) {
-    val intent =
+    val market =
       Intent(Intent.ACTION_VIEW, Uri.parse(uriString)).apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         setPackage("com.android.vending")
       }
-    val fallback =
+    val web =
       Intent(
         Intent.ACTION_VIEW,
         Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}"),
-      ).apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-      }
-    val target = if (intent.resolveActivity(context.packageManager) != null) intent else fallback
-    context.startActivity(target)
+      ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+    // resolveActivity() is unreliable under Android 11+ package visibility (no <queries>), so
+    // just try to start and fall back on failure.
+    runCatching { context.startActivity(market) }
+      .recoverCatching { context.startActivity(web) }
   }
 }
 
@@ -242,8 +229,8 @@ private class PlaystoreAppUpdatePrompter(
       ).apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       }
-    val target = if (intent.resolveActivity(context.packageManager) != null) intent else fallback
-    context.startActivity(target)
+    runCatching { context.startActivity(intent) }
+      .recoverCatching { context.startActivity(fallback) }
   }
 
   private companion object {

@@ -109,8 +109,9 @@ internal class AndroidReviewPrompter(
       ).apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       }
-    val target = if (intent.resolveActivity(context.packageManager) != null) intent else fallback
-    context.startActivity(target)
+    // resolveActivity() is unreliable under Android 11+ package visibility; try, then fall back.
+    runCatching { context.startActivity(intent) }
+      .recoverCatching { context.startActivity(fallback) }
   }
 }
 
