@@ -17,7 +17,7 @@
     <string name="retry">Saiatu berriro</string>
     <string name="mapNoStationsOnScreen">Oraindik ez dugu geltokirik pantailan</string>
     <string name="mapNoStations">Ez dago bilaketa horretarako geltokirik</string>
-    <string name="mapLocationFallbackDescription">Aplikazioak Zaragozako erdigunea erabiliko du kokapena beranduegi badator edo eskuragarri ez badago.</string>
+    <string name="mapLocationFallbackDescription">Aplikazioak zure hiriko erdigunea erabiliko du kokapena beranduegi badator edo eskuragarri ez badago.</string>
     <string name="mapTryAnotherQuery">Saiatu beste izen, helbide edo geltoki zenbaki batekin.</string>
     <string name="loadStations">Kargatu geltokiak</string>
     <string name="mapLegendBikesAndSlots">Bizikentak eta lekuak</string>
@@ -207,12 +207,12 @@
     <string name="changelogUiImprovementsDescription">Pantailak, txartelak eta egoerak findu ditugu eguneroko nabigazioa argiagoa eta arinagoa izan dadin.</string>
     <string name="changelogPerformanceImprovementsTitle">Errendimendu hobea</string>
     <string name="changelogPerformanceImprovementsDescription">Itxaronaldiak murriztu eta erantzun orokorra hobetu dugu geltokiak kargatzean eta aplikazioan mugitzean.</string>
-    <string name="changelogLocalCacheTitle">Tokiko cache adimenduna</string>
+    <string name="changelogLocalCacheTitle">Irekiera azkarragoa</string>
     <string name="changelogLocalCacheDescription">Orain geltokien datuak aldi baterako gordetzen dira zure gailuan sare gutxiago erabiltzeko eta azkarrago irekitzeko.</string>
     <string name="changelogDataSourcesTitle">Bizikleta publikoaren sare gehiago</string>
     <string name="changelogDataSourcesDescription">Datu iturri publiko berriak eta bizikleta partekatuaren sistema bateragarri gehiago gehitu ditugu.</string>
     <string name="changelogSavedPlaceAlertsTitle">Alertak Etxea, Lana eta gogokoetan</string>
-    <string name="changelogSavedPlaceAlertsDescription">Tokiko jakinarazpenak ezarri bizikletak edo leku askeko baldintza bat betetzen denean. Kudeatu Gogokoetatik, geltokiaren xehetasunetik eta Ezarpenetatik; biciradar://alerts esteka.</string>
+    <string name="changelogSavedPlaceAlertsDescription">Tokiko jakinarazpenak ezarri bizikletak edo leku askeko baldintza bat betetzen denean. Kudeatu Gogokoetatik, geltokiaren xehetasunetik eta Ezarpenetatik.</string>
     <string name="changelogEnvironmentalLayersTitle">Ingurumen geruzak mapan</string>
     <string name="changelogEnvironmentalLayersDescription">Aktibatu airearen kalitatearen eta polenaren geruzak legenda argi batekin eta datu-iturriaren xehetasunetara sarbide azkarrarekin.</string>
     <string name="changelogOnboardingAccessTitle">Onboardingerako sarbidea ezarpenetatik</string>
@@ -224,7 +224,7 @@
     <string name="changelogFavoritesRedesignTitle">Gogokoen diseinu berria</string>
     <string name="changelogFavoritesRedesignDescription">Gogokoen pantaila berria geltokien bilaketarekin eta bilaketa-emaitzak gordetzean kategoriekin.</string>
     <string name="changelogStabilityFixesTitle">Egonkortasun-konponketak</string>
-    <string name="changelogStabilityFixesDescription">Konponduta hondatutako gogokoak, datu-base migrazioak eta konpilazio-erroreak.</string>
+    <string name="changelogStabilityFixesDescription">Gogokoei eta aplikazioari eguneratzean eragin ziezaizkieten akatsak konpondu dira.</string>
     <string name="changelogNearbyScrollTitle">Gertu pantaila arinagoa</string>
     <string name="changelogNearbyScrollDescription">Gertu pantaila orain bloke bakar gisa mugitzen da, ekintza azkarrak, abisuak eta geltokiak scroll berean erakutsiz.</string>
     <string name="changelogFeedbackFavoritesTitle">Feedbacka eta gogokoak argiago</string>
@@ -238,7 +238,7 @@
     <string name="changelogHomeQuickActionsTitle">Etxeko pantailako ekintza azkarrak</string>
     <string name="changelogHomeQuickActionsDescription">iPhone-n, eduki sakatuta Bici Radar-en ikonoa zure gogoko geltokietara eta beste ekintza batzuetara azkar sartzeko, aplikazioa ireki gabe.</string>
     <string name="changelogReliabilityPolishTitle">Egonkortasun eta erosotasun gehiago</string>
-    <string name="changelogReliabilityPolishDescription">Onboarding-a, aplikazioko iritziak eta ertzen eta teklatuaren kudeaketa hobetu ditugu esperientzia leunagoa izateko.</string>
+    <string name="changelogReliabilityPolishDescription">Hasierako harrera, aplikazioko balorazioak eta pantailak teklatuarekin eta mugikorraren ertzetan duen itxura hobetu ditugu.</string>
     <string name="changelogAccountLoginFixTitle">Saioa hasteko konponketa</string>
     <string name="changelogAccountLoginFixDescription">Zure kontuarekin saioa hasteak berriro funtzionatzen du eta errutinak eta abisuak gailuen artean sinkronizatzen ditu.</string>
     <string name="changelogAccountRoutinesTitle">Kontua eta zaintza-errutinak</string>
@@ -247,7 +247,7 @@
     <string name="changelogPushAlertsDescription">Gogoko geltokien eta errutinen abisuak push jakinarazpen gisa iristen dira, aplikazioa itxita dagoenean eta erlojuan ere.</string>
     <string name="changelogTripDestinationsTitle">Gogoko helmugak bidaia-moduan</string>
     <string name="changelogTripDestinationsDescription">Aukeratu gogoko geltoki bat bidaiaren helmuga gisa eta ezkutatu jada behar ez dituzun blokeak. Zaintza hasi ezin bada, orain ikusiko duzu, kontaketa hutsaren ordez.</string>
-    <string name="changelogPlatformUpdateTitle">Android 17 eta mendekotasun eguneratuak</string>
+    <string name="changelogPlatformUpdateTitle">Android 17rekin bateragarria</string>
     <string name="changelogRoutinesMonitoringTitle">Errutina eta zaintza argiagoak</string>
     <string name="changelogRoutinesMonitoringDescription">Kudeatu errutinak Ezarpenetatik eta gelditu zaintza bakoitza besteak moztu gabe. Jakinarazpenak ukatzen badira, orain arrazoia ikusiko duzu.</string>
     <string name="changelogAccountDeletionTitle">Ezabatu zure kontua</string>
@@ -268,7 +268,7 @@
     <string name="changelogMonitoringReliabilityDescription">Saioa aplikazioa irekitzean berreskuratzen da, lasterbideek eta widgetak benetan zaintzen dute eta jakinarazpenetik gelditzeak geltoki hori baino ez du amaitzen.</string>
     <string name="changelogTripFlowTitle">Bidaia-modua mapatik</string>
     <string name="changelogTripFlowDescription">Aukeratu geltoki bat mapan bidaia-moduan sartzeko, aldatu helmuga nahi duzunean eta sortu errutina bat bidaiatik.</string>
-    <string name="changelogPlatformUpdateDescription">Android 17 (API 37) bateragarria da mobilarentzako eta erlojuarentzako, Compose Multiplatform, Kotlin eta gainerako liburutegiak eguneratuta. Gainera, aplikazioko estekak bere domeinuetarako soilik irekitzen dira.</string>
+    <string name="changelogPlatformUpdateDescription">Aplikazioak Android 17rekin funtzionatzen du mugikorrean eta erlojuan. Gainera, estekek BiciRadar-enak direnean soilik irekitzen dute aplikazioa.</string>
     <string name="destinationPlaceholder">Idatzi helbide edo leku bat</string>
     <string name="clear">Garbitu</string>
     <string name="cancelMap">Utzi mapa</string>
@@ -314,9 +314,9 @@
     <string name="mapNearestFallbackSummary">Hurbilena %1$s-ra dago · %2$s bizikleta · %3$s libre</string>
     <string name="mapStationDistanceSummary">%1$s · %2$s bizikleta · %3$s libre</string>
     <string name="radiusActive">%1$s m aktibo</string>
-    <string name="vigilandoEstacionBizi">Bizi geltokia zaintzen...</string>
-    <string name="biziViaje">Bizi Bidaia</string>
-    <string name="biziViajeActivo">Bizi Bidaia (aktibo)</string>
+    <string name="vigilandoEstacionBizi">Geltokia zaintzen...</string>
+    <string name="biziViaje">BiciRadar Bidaia</string>
+    <string name="biziViajeActivo">BiciRadar Bidaia (aktibo)</string>
     <string name="notificacionPersistenteViaje">Jakinarazpen iraunkorra bidaia monitorizatzen den bitartean</string>
     <string name="mapFilterOnlyEbikes">Elektrikoak bakarrik</string>
     <string name="mapFilterOnlyRegularBikes">Mekanikoak bakarrik</string>
@@ -336,7 +336,7 @@
     <string name="selectedCity">Hautatutako hiria</string>
     <string name="citySelectionSubtitle">Aukeratu zure hiria geltoki egokiak erakusteko.</string>
     <string name="usagePattern">Erabilera eredua</string>
-    <string name="noUsagePatternData">Ez dago erabilera ereduaren daturik eskuragarri.</string>
+    <string name="noUsagePatternData">Oraindik ez dago erabilera ereduaren daturik. Egun batzuen erabileraren ondoren agertuko da.</string>
     <string name="noDataForDayType">Ez dago daturik egun mota honetarako.</string>
     <string name="averageBikesHour">Batez besteko bizikletak orduko</string>
     <string name="mostBikes">Bizikleta gehien</string>
@@ -389,12 +389,12 @@
     <string name="feedbackNudgeAction">Bidali iritzia</string>
     <string name="dataFreshnessUpdatedMinutes">Duela %1$d min eguneratua</string>
     <string name="dataFreshnessStale">Konexiorik gabe. Duela %1$d min-ko datuak</string>
-    <string name="dataFreshnessExpired">Datu zaharkituak. Ireki aplikazioa freskatzeko</string>
+    <string name="dataFreshnessExpired">Datu zaharkituak. Sakatu freskatzeko</string>
     <string name="dataFreshnessUnavailable">Daturik ez</string>
     <string name="savedPlaceAlertsTitle">Geltokien alertak</string>
     <string name="savedPlaceAlertsProfileAction">Kudeatu alertak</string>
     <string name="savedPlaceAlertsStationDetailHint">Aukeratu noiz jakinarazi geltoki honetan esleitutako roletarako.</string>
-    <string name="savedPlaceAlertsProfileSubtitle">Tokiko jakinarazpenak Etxea, Lana eta gogokoetarako.</string>
+    <string name="savedPlaceAlertsProfileSubtitle">Alertak Etxea, Lana eta gogokoetarako. Kontu bat behar duzu.</string>
     <string name="savedPlaceAlertsEmpty">Oraindik ez dago alertarik. Sakatu kanpaia Gogokoetan gordetako geltoki batean.</string>
     <string name="savedPlaceAlertsConditionTitle">Aukeratu baldintza</string>
     <string name="savedPlaceAlertsRemove">Kendu alerta</string>
@@ -522,7 +522,7 @@
     <string name="accountSignInAction">Hasi saioa</string>
     <string name="accountSignOutAction">Amaitu saioa</string>
     <string name="accountSignInError">Ezin izan dugu saioa hasi. Egiaztatu konexioa eta saiatu berriro.</string>
-    <string name="accountLocalOnlyDescription">BiciRadar tokiko moduan erabiltzen ari zara. Zure datuak gailu honetan bakarrik gordetzen dira.</string>
+    <string name="accountLocalOnlyDescription">BiciRadar tokiko moduan erabiltzen ari zara. Zure datuak gailu honetan bakarrik gordetzen dira. Alertek eta errutinek kontu bat behar dute.</string>
     <string name="nearbyLocationPermissionSettingsAction">Ireki ezarpenak</string>
     <string name="nearbyLocationPermissionCompactBody">Aktibatu kokapena distantziaren arabera ordenatzeko.</string>
     <string name="permissionsTitle">Baimenak</string>

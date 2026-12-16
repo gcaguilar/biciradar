@@ -17,7 +17,7 @@
     <string name="retry">Torna-ho a provar</string>
     <string name="mapNoStationsOnScreen">Encara no tenim estacions en pantalla</string>
     <string name="mapNoStations">No hi ha estacions per a aquesta cerca</string>
-    <string name="mapLocationFallbackDescription">L\'app tornarà a usar el centre de Saragossa si la ubicació triga massa o no està disponible.</string>
+    <string name="mapLocationFallbackDescription">L\'app tornarà a usar el centre de la teva ciutat si la ubicació triga massa o no està disponible.</string>
     <string name="mapTryAnotherQuery">Prova amb un altre nom, adreça o número d\'estació.</string>
     <string name="loadStations">Carrega estacions</string>
     <string name="mapLegendBikesAndSlots">Bicis i ancoratges</string>
@@ -207,12 +207,12 @@
     <string name="changelogUiImprovementsDescription">Hem refinat pantalles, targetes i estats perquè la navegació diària sigui més clara i fluida.</string>
     <string name="changelogPerformanceImprovementsTitle">Més rendiment</string>
     <string name="changelogPerformanceImprovementsDescription">Hem reduït esperes i millorat la resposta general en carregar estacions i moure\'t per l\'app.</string>
-    <string name="changelogLocalCacheTitle">Cau local intel·ligent</string>
+    <string name="changelogLocalCacheTitle">Obertura més ràpida</string>
     <string name="changelogLocalCacheDescription">Ara guardem temporalment les dades de les estacions al teu dispositiu per gastar menys xarxa i obrir més ràpid.</string>
     <string name="changelogDataSourcesTitle">Més xarxes de bici pública</string>
     <string name="changelogDataSourcesDescription">Afegim noves fonts públiques de dades i més sistemes de bicicleta compartida compatibles.</string>
     <string name="changelogSavedPlaceAlertsTitle">Alertes a Casa, Feina i favorits</string>
-    <string name="changelogSavedPlaceAlertsDescription">Configura avisos locals quan hi hagi bicis o forats segons la condició que triïs. Gestiona-ho des de Favorits, el detall de l'estació i els Ajustos; enllaç biciradar://alerts.</string>
+    <string name="changelogSavedPlaceAlertsDescription">Configura avisos locals quan hi hagi bicis o forats segons la condició que triïs. Gestiona-ho des de Favorits, el detall de l'estació i els Ajustos.</string>
     <string name="changelogEnvironmentalLayersTitle">Capes ambientals al mapa</string>
     <string name="changelogEnvironmentalLayersDescription">Activa les vistes de qualitat de l'aire i pol·len amb una llegenda clara i accés ràpid al detall de la font de dades.</string>
     <string name="changelogOnboardingAccessTitle">Accés a l'onboarding des d'ajustos</string>
@@ -224,7 +224,7 @@
     <string name="changelogFavoritesRedesignTitle">Preferits redissenyats</string>
     <string name="changelogFavoritesRedesignDescription">Nova pantalla de preferits amb cerca d\'estacions i categories en desar resultats de cerca.</string>
     <string name="changelogStabilityFixesTitle">Correccions d\'estabilitat</string>
-    <string name="changelogStabilityFixesDescription">Corregits errors amb preferits corruptes, migracions de base de dades i problemes de compilació.</string>
+    <string name="changelogStabilityFixesDescription">Corregits errors que podien afectar els teus preferits i l'app en actualitzar-se.</string>
     <string name="changelogNearbyScrollTitle">Pantalla A prop més fluida</string>
     <string name="changelogNearbyScrollDescription">La pantalla A prop ara es desplaça com un sol bloc, amb accions ràpides, avisos i estacions dins del mateix scroll.</string>
     <string name="changelogFeedbackFavoritesTitle">Feedback i preferits més clars</string>
@@ -238,7 +238,7 @@
     <string name="changelogHomeQuickActionsTitle">Accions ràpides a la pantalla d'inici</string>
     <string name="changelogHomeQuickActionsDescription">A l'iPhone, mantén premuda la icona de Bici Radar per accedir ràpidament a les teves estacions preferides i a altres accions sense obrir l'app.</string>
     <string name="changelogReliabilityPolishTitle">Més estabilitat i comoditat</string>
-    <string name="changelogReliabilityPolishDescription">Hem millorat l'onboarding, les ressenyes a l'app i la gestió de les vores i el teclat per a una experiència més fluida.</string>
+    <string name="changelogReliabilityPolishDescription">Hem millorat la benvinguda inicial, les valoracions a l'app i com es veu la pantalla amb el teclat i a les vores del mòbil.</string>
     <string name="changelogAccountLoginFixTitle">Inici de sessió corregit</string>
     <string name="changelogAccountLoginFixDescription">L'inici de sessió amb el teu compte torna a funcionar i sincronitza rutines i avisos entre dispositius.</string>
     <string name="changelogAccountRoutinesTitle">Compte i rutines de vigilància</string>
@@ -247,7 +247,7 @@
     <string name="changelogPushAlertsDescription">Els avisos de les teves estacions preferides i de les rutines arriben com a notificacions push, també amb la app tancada i al rellotge.</string>
     <string name="changelogTripDestinationsTitle">Destinacions preferides al mode de desplaçament</string>
     <string name="changelogTripDestinationsDescription">Tria una estació preferida com a destinació del desplaçament i amaga els blocs que ja no necessites. Si la vigilància no pot començar, ara ho veuràs en lloc d'una compte enrere buida.</string>
-    <string name="changelogPlatformUpdateTitle">Android 17 i dependències actualitzades</string>
+    <string name="changelogPlatformUpdateTitle">Compatible amb Android 17</string>
     <string name="changelogRoutinesMonitoringTitle">Rutines i vigilància més clares</string>
     <string name="changelogRoutinesMonitoringDescription">Gestiona les rutines des dels Ajustos i atura cada vigilància sense tallar les altres. Si es denegen les notificacions, ara veuràs el motiu.</string>
     <string name="changelogAccountDeletionTitle">Elimina el teu compte</string>
@@ -268,7 +268,7 @@
     <string name="changelogMonitoringReliabilityDescription">La sessió es restaura en obrir l'app, els accessos directes i el giny vigilen de debò i aturar des de la notificació només acaba aquella estació.</string>
     <string name="changelogTripFlowTitle">Mode de desplaçament des del mapa</string>
     <string name="changelogTripFlowDescription">Tria una estació al mapa per entrar en el mode de desplaçament, canvia de destinació quan vulguis i crea una rutina des del desplaçament.</string>
-    <string name="changelogPlatformUpdateDescription">Compatible amb Android 17 (API 37) al mòbil i al rellotge, amb Compose Multiplatform, Kotlin i la resta de llibreries actualitzades. A més, els enllaços de l'aplicació només s'obren per als seus propis dominis.</string>
+    <string name="changelogPlatformUpdateDescription">L'app ja funciona amb Android 17 al mòbil i al rellotge. A més, els enllaços només obren l'app quan són de BiciRadar.</string>
     <string name="destinationPlaceholder">Escriu una adreça o lloc</string>
     <string name="clear">Esborra</string>
     <string name="cancelMap">Cancel·la el mapa</string>
@@ -314,9 +314,9 @@
     <string name="mapNearestFallbackSummary">La més propera és a %1$s · %2$s bicis · %3$s lliures</string>
     <string name="mapStationDistanceSummary">%1$s · %2$s bicis · %3$s lliures</string>
     <string name="radiusActive">%1$s m actiu</string>
-    <string name="vigilandoEstacionBizi">Vigilant estació Bizi...</string>
-    <string name="biziViaje">Bizi Viatge</string>
-    <string name="biziViajeActivo">Bizi Viatge (actiu)</string>
+    <string name="vigilandoEstacionBizi">Vigilant estació...</string>
+    <string name="biziViaje">BiciRadar Viatge</string>
+    <string name="biziViajeActivo">BiciRadar Viatge (actiu)</string>
     <string name="notificacionPersistenteViaje">Notificació persistent durant la monitorització del viatge</string>
     <string name="mapFilterOnlyEbikes">Només elèctriques</string>
     <string name="mapFilterOnlyRegularBikes">Només mecàniques</string>
@@ -336,7 +336,7 @@
     <string name="selectedCity">Ciutat seleccionada</string>
     <string name="citySelectionSubtitle">Tria la teva ciutat per mostrar les estacions correctes.</string>
     <string name="usagePattern">Patró d\'ús</string>
-    <string name="noUsagePatternData">No hi ha dades de patró d\'ús disponibles.</string>
+    <string name="noUsagePatternData">Encara no hi ha dades de patró d\'ús. Apareixeran després d\'uns dies d\'ús.</string>
     <string name="noDataForDayType">No hi ha dades per a aquest tipus de dia.</string>
     <string name="averageBikesHour">Mitjana de bicis per hora</string>
     <string name="mostBikes">Més bicis</string>
@@ -389,12 +389,12 @@
     <string name="feedbackNudgeAction">Enviar comentaris</string>
     <string name="dataFreshnessUpdatedMinutes">Actualitzat fa %1$d min</string>
     <string name="dataFreshnessStale">Sense connexió. Dades de fa %1$d min</string>
-    <string name="dataFreshnessExpired">Dades desactualitzades. Obre l\'app per refrescar</string>
+    <string name="dataFreshnessExpired">Dades desactualitzades. Toca per refrescar</string>
     <string name="dataFreshnessUnavailable">Sense dades</string>
     <string name="savedPlaceAlertsTitle">Alertes d\'estacions</string>
     <string name="savedPlaceAlertsProfileAction">Gestionar alertes</string>
     <string name="savedPlaceAlertsStationDetailHint">Trieu quan avisar-vos pels rols que tingueu assignats en aquesta estació.</string>
-    <string name="savedPlaceAlertsProfileSubtitle">Avisos locals per a Casa, Feina i favorits.</string>
+    <string name="savedPlaceAlertsProfileSubtitle">Alertes per a Casa, Feina i favorits. Necessites un compte.</string>
     <string name="savedPlaceAlertsEmpty">Encara no hi ha alertes. Toca la campana a Favorits en una estació desada.</string>
     <string name="savedPlaceAlertsConditionTitle">Trieu la condició</string>
     <string name="savedPlaceAlertsRemove">Treure alerta</string>
@@ -522,7 +522,7 @@
     <string name="accountSignInAction">Inicia sessió</string>
     <string name="accountSignOutAction">Tanca la sessió</string>
     <string name="accountSignInError">No hem pogut iniciar sessió. Comprova la connexió i torna-ho a provar.</string>
-    <string name="accountLocalOnlyDescription">Estàs fent servir BiciRadar en mode local. Les teves dades es guarden només en aquest dispositiu.</string>
+    <string name="accountLocalOnlyDescription">Estàs fent servir BiciRadar en mode local. Les teves dades es guarden només en aquest dispositiu. Les alertes i les rutines necessiten un compte.</string>
     <string name="nearbyLocationPermissionSettingsAction">Obrir ajustos</string>
     <string name="nearbyLocationPermissionCompactBody">Activa la ubicació per ordenar per distància.</string>
     <string name="permissionsTitle">Permisos</string>

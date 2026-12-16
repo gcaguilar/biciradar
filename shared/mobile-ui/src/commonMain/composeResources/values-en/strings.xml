@@ -17,7 +17,7 @@
     <string name="retry">Try again</string>
     <string name="mapNoStationsOnScreen">We don't have stations on screen yet</string>
     <string name="mapNoStations">No stations for that search</string>
-    <string name="mapLocationFallbackDescription">The app will fall back to downtown Zaragoza if location takes too long or is unavailable.</string>
+    <string name="mapLocationFallbackDescription">The app will fall back to your city center if location takes too long or is unavailable.</string>
     <string name="mapTryAnotherQuery">Try another station name, address, or station number.</string>
     <string name="loadStations">Load stations</string>
     <string name="mapLegendBikesAndSlots">Bikes and slots</string>
@@ -240,12 +240,12 @@
     <string name="changelogUiImprovementsDescription">Refined screens, cards, and status states so everyday navigation feels clearer and smoother.</string>
     <string name="changelogPerformanceImprovementsTitle">Performance improvements</string>
     <string name="changelogPerformanceImprovementsDescription">Reduced waiting times and improved overall responsiveness when loading stations and moving around the app.</string>
-    <string name="changelogLocalCacheTitle">Smarter local cache</string>
+    <string name="changelogLocalCacheTitle">Faster opening</string>
     <string name="changelogLocalCacheDescription">Station data is now cached temporarily on your device to reduce network usage and open faster.</string>
     <string name="changelogDataSourcesTitle">More public bike networks</string>
     <string name="changelogDataSourcesDescription">Added new public data sources and more supported bike sharing systems.</string>
     <string name="changelogSavedPlaceAlertsTitle">Alerts for Home, Work, and favorites</string>
-    <string name="changelogSavedPlaceAlertsDescription">Set local notifications when bikes or docks match a condition you pick. Manage from Favorites, station detail, and Settings; open with biciradar://alerts.</string>
+    <string name="changelogSavedPlaceAlertsDescription">Set local notifications when bikes or docks match a condition you pick. Manage them from Favorites, station detail, and Settings.</string>
     <string name="changelogEnvironmentalLayersTitle">Environmental map layers</string>
     <string name="changelogEnvironmentalLayersDescription">Turn on air-quality and pollen overlays with a clear legend and quick access to data-source details.</string>
     <string name="changelogOnboardingAccessTitle">Onboarding access from settings</string>
@@ -257,7 +257,7 @@
     <string name="changelogFavoritesRedesignTitle">Favorites redesigned</string>
     <string name="changelogFavoritesRedesignDescription">New favorites screen with station search and categories when saving search results.</string>
     <string name="changelogStabilityFixesTitle">Stability fixes</string>
-    <string name="changelogStabilityFixesDescription">Fixed crashes with corrupt favorites, database migration errors, and compilation issues.</string>
+    <string name="changelogStabilityFixesDescription">Fixed problems that could affect your favorites and the app after updating.</string>
     <string name="changelogNearbyScrollTitle">Smoother Nearby screen</string>
     <string name="changelogNearbyScrollDescription">The Nearby screen now scrolls as a single surface, so quick actions, notices, and stations move together.</string>
     <string name="changelogFeedbackFavoritesTitle">Clearer feedback and favorites flow</string>
@@ -271,7 +271,7 @@
     <string name="changelogHomeQuickActionsTitle">Home Screen quick actions</string>
     <string name="changelogHomeQuickActionsDescription">On iPhone, press and hold the Bici Radar icon to jump quickly to your favorite stations and other actions without opening the app.</string>
     <string name="changelogReliabilityPolishTitle">More stability and comfort</string>
-    <string name="changelogReliabilityPolishDescription">We improved onboarding, in-app reviews and how the app handles screen edges and the keyboard for a smoother experience.</string>
+    <string name="changelogReliabilityPolishDescription">We improved the welcome flow, in-app ratings and how the screen looks with the keyboard and at the phone's edges.</string>
     <string name="changelogAccountLoginFixTitle">Fixed sign-in</string>
     <string name="changelogAccountLoginFixDescription">Signing in to your account works again and syncs routines and alerts across devices.</string>
     <string name="changelogAccountRoutinesTitle">Account and monitoring routines</string>
@@ -280,7 +280,7 @@
     <string name="changelogPushAlertsDescription">Alerts for your favorite stations and routines now arrive as push notifications, even with the app closed and on your watch.</string>
     <string name="changelogTripDestinationsTitle">Favorite destinations in trip mode</string>
     <string name="changelogTripDestinationsDescription">Pick a favorite station as your trip destination and hide the blocks you no longer need. If watching cannot start, you now see it instead of an empty countdown.</string>
-    <string name="changelogPlatformUpdateTitle">Android 17 and updated dependencies</string>
+    <string name="changelogPlatformUpdateTitle">Ready for Android 17</string>
     <string name="changelogRoutinesMonitoringTitle">Clearer routines and monitoring</string>
     <string name="changelogRoutinesMonitoringDescription">Manage routines from Settings and stop each monitoring session without cutting the others. If notifications are denied, you now see why.</string>
     <string name="changelogAccountDeletionTitle">Delete your account</string>
@@ -301,7 +301,7 @@
     <string name="changelogMonitoringReliabilityDescription">Your session is restored on launch, shortcuts and the widget really watch the station, and stopping from the notification only ends that station.</string>
     <string name="changelogTripFlowTitle">Trip mode from the map</string>
     <string name="changelogTripFlowDescription">Pick a station on the map to enter trip mode, change the destination whenever you want and create a routine from the trip.</string>
-    <string name="changelogPlatformUpdateDescription">Compatible with Android 17 (API 37) on phone and watch, with Compose Multiplatform, Kotlin and the rest of the libraries updated. App links now only open for the app's own domains.</string>
+    <string name="changelogPlatformUpdateDescription">The app now works with Android 17 on phone and watch. Also, links only open the app when they belong to BiciRadar.</string>
     <string name="destinationPlaceholder">Type an address or place</string>
     <string name="clear">Clear</string>
     <string name="cancelMap">Cancel map</string>
@@ -347,9 +347,9 @@
     <string name="mapNearestFallbackSummary">The nearest one is %1$s away · %2$s bikes · %3$s free</string>
     <string name="mapStationDistanceSummary">%1$s · %2$s bikes · %3$s free</string>
     <string name="radiusActive">%1$s m active</string>
-    <string name="vigilandoEstacionBizi">Monitoring Bizi station...</string>
-    <string name="biziViaje">Bizi Trip</string>
-    <string name="biziViajeActivo">Bizi Trip (active)</string>
+    <string name="vigilandoEstacionBizi">Monitoring station...</string>
+    <string name="biziViaje">BiciRadar Trip</string>
+    <string name="biziViajeActivo">BiciRadar Trip (active)</string>
     <string name="notificacionPersistenteViaje">Persistent notification while trip monitoring is active</string>
     <string name="mapFilterOnlyEbikes">E-bikes only</string>
     <string name="mapFilterOnlyRegularBikes">Regular bikes only</string>
@@ -371,7 +371,7 @@
     <string name="citySelectionSearchPlaceholder">Search city</string>
     <string name="citySelectionSearchNoResults">No cities match your search</string>
     <string name="usagePattern">Usage pattern</string>
-    <string name="noUsagePatternData">No usage pattern data available.</string>
+    <string name="noUsagePatternData">No usage pattern data yet. It appears after a few days of use.</string>
     <string name="noDataForDayType">No data for this day type.</string>
     <string name="averageBikesHour">Average bikes per hour</string>
     <string name="mostBikes">Most bikes</string>
@@ -424,12 +424,12 @@
     <string name="feedbackNudgeAction">Send feedback</string>
     <string name="dataFreshnessUpdatedMinutes">Updated %1$d min ago</string>
     <string name="dataFreshnessStale">Offline. Showing data from %1$d min ago</string>
-    <string name="dataFreshnessExpired">Data is outdated. Open the app to refresh</string>
+    <string name="dataFreshnessExpired">Data is outdated. Tap to refresh</string>
     <string name="dataFreshnessUnavailable">No data available</string>
     <string name="savedPlaceAlertsTitle">Station alerts</string>
     <string name="savedPlaceAlertsProfileAction">Manage alerts</string>
     <string name="savedPlaceAlertsStationDetailHint">Choose when to notify you for the roles you assigned at this station.</string>
-    <string name="savedPlaceAlertsProfileSubtitle">Local notifications for Home, Work, and favorites.</string>
+    <string name="savedPlaceAlertsProfileSubtitle">Alerts for Home, Work, and favorites. You need an account.</string>
     <string name="savedPlaceAlertsEmpty">No alerts yet. Tap the bell on a saved station in Favorites.</string>
     <string name="savedPlaceAlertsConditionTitle">Choose condition</string>
     <string name="savedPlaceAlertsRemove">Remove alert</string>
@@ -522,7 +522,7 @@
     <string name="accountSignInAction">Sign in</string>
     <string name="accountSignOutAction">Sign out</string>
     <string name="accountSignInError">We couldn\'t sign you in. Check your connection and try again.</string>
-    <string name="accountLocalOnlyDescription">You\'re using BiciRadar in local mode. Your data is stored only on this device.</string>
+    <string name="accountLocalOnlyDescription">You\'re using BiciRadar in local mode. Your data is stored only on this device. Alerts and routines need an account.</string>
     <string name="nearbyLocationPermissionSettingsAction">Open settings</string>
     <string name="nearbyLocationPermissionCompactBody">Turn on location to sort by distance.</string>
     <string name="permissionsTitle">Permissions</string>

@@ -17,7 +17,7 @@
     <string name="retry">Reintentar</string>
     <string name="mapNoStationsOnScreen">Aínda non temos estacións en pantalla</string>
     <string name="mapNoStations">Non hai estacións para esa busca</string>
-    <string name="mapLocationFallbackDescription">A app volverá usar o centro de Zaragoza se a localización tarda demasiado ou non está dispoñible.</string>
+    <string name="mapLocationFallbackDescription">A app volverá usar o centro da túa cidade se a localización tarda demasiado ou non está dispoñible.</string>
     <string name="mapTryAnotherQuery">Proba con outro nome, enderezo ou número de estación.</string>
     <string name="loadStations">Cargar estacións</string>
     <string name="mapLegendBikesAndSlots">Bicis e ocos</string>
@@ -132,7 +132,7 @@
     <string name="iPhoneRouteAppFallback">Se Google Maps non está instalado, Bici Radar usará Apple Maps como alternativa.</string>
     <string name="feedbackAndSuggestions">Comentarios e suxestións</string>
     <string name="feedbackDescription">Algo non funciona ben ou tes unha idea? Usa o formulario para enviar a túa opinión.</string>
-    <string name="openFeedbackForm">Abrir formulario de feedback</string>
+    <string name="openFeedbackForm">Abrir formulario de comentarios</string>
     <string name="privacyAndData">Privacidade e datos</string>
     <string name="privacyDescription">Consulta como xestiona Bici Radar a localización, os datos de uso e os accesos do dispositivo.</string>
     <string name="openPrivacyPolicy">Abrir política de privacidade</string>
@@ -148,7 +148,7 @@
     <string name="distance">Distancia</string>
     <string name="source">Fonte</string>
     <string name="saveThisStation">Gardar esta estación</string>
-    <string name="saveThisStationDescription">Márcaa como favorito ou fíxaa como Casa ou Traballo para recuperala máis rápido desde Favoritas e cos atallos de voz.</string>
+    <string name="saveThisStationDescription">Márcaa como favorita ou fíxaa como Casa ou Traballo para recuperala máis rápido desde Favoritas e cos atallos de voz.</string>
     <string name="favorite">Favorita</string>
     <string name="stationMarkedHomeAndWork">Neste momento esta estación está marcada como Casa e Traballo.</string>
     <string name="stationMarkedHome">Neste momento esta estación está marcada como Casa.</string>
@@ -157,7 +157,7 @@
     <string name="bikes">Bicis</string>
     <string name="slots">Ocos</string>
     <string name="openRoute">Abrir ruta</string>
-    <string name="removeFromFavorites">Quitar dos favoritos</string>
+    <string name="removeFromFavorites">Quitar das favoritas</string>
     <string name="tripSubtitle">Atopa onde deixar a bici preto do teu destino e vixía a estación ata chegar.</string>
     <string name="tripStationFull">Estación chea</string>
     <string name="tripStationNoLongerHasSlots">"%1$s" xa non ten prazas libres.</string>
@@ -198,7 +198,7 @@
     <string name="guideRouteToStationExampleWork">Lévame ao traballo con Bici Radar</string>
     <string name="tripNoStationWithFreeSlotsNearby">Non se atopou ningunha estación con prazas libres preto.</string>
     <string name="meters">%1$s m</string>
-    <string name="saveToFavorites">Gardar nos favoritos</string>
+    <string name="saveToFavorites">Gardar nas favoritas</string>
     <string name="deleteFavorite">Eliminar favorita</string>
     <string name="mapUnavailableGoogleApiKey">Mapa non dispoñible. Configura unha chave de API de Google Maps.</string>
     <string name="mapStationBikesFree">%1$s bicis · %2$s libres</string>
@@ -241,12 +241,12 @@
     <string name="changelogUiImprovementsDescription">Refinamos pantallas, tarxetas e estados para que a navegación diaria sexa máis clara e fluída.</string>
     <string name="changelogPerformanceImprovementsTitle">Máis rendemento</string>
     <string name="changelogPerformanceImprovementsDescription">Reducimos as esperas e melloramos a resposta xeral ao cargar estacións e moverte pola app.</string>
-    <string name="changelogLocalCacheTitle">Caché local intelixente</string>
+    <string name="changelogLocalCacheTitle">Apertura máis rápida</string>
     <string name="changelogLocalCacheDescription">Agora gardamos temporalmente os datos de estacións no teu dispositivo para gastar menos rede e abrir máis rápido.</string>
     <string name="changelogDataSourcesTitle">Máis redes de bici pública</string>
     <string name="changelogDataSourcesDescription">Engadimos novas fontes públicas de datos e máis sistemas de bicicleta compartida compatibles.</string>
     <string name="changelogSavedPlaceAlertsTitle">Alertas en Casa, Traballo e favoritas</string>
-    <string name="changelogSavedPlaceAlertsDescription">Configura avisos locais cando haxa bicis ou ocos segundo a condición que elixas. Xestión desde Favoritas, detalle de estación e Axustes; ligazón biciradar://alerts.</string>
+    <string name="changelogSavedPlaceAlertsDescription">Configura avisos locais cando haxa bicis ou ocos segundo a condición que elixas. Xestión desde Favoritas, detalle de estación e Axustes.</string>
     <string name="changelogEnvironmentalLayersTitle">Capas ambientais no mapa</string>
     <string name="changelogEnvironmentalLayersDescription">Activa vistas de calidade do aire e pole cunha lenda clara e acceso rápido ao detalle da fonte de datos.</string>
     <string name="changelogOnboardingAccessTitle">Acceso ao onboarding desde os axustes</string>
@@ -258,7 +258,7 @@
     <string name="changelogFavoritesRedesignTitle">Favoritas redeseñadas</string>
     <string name="changelogFavoritesRedesignDescription">Nova pantalla de favoritas con busca de estacións e categorías ao gardar resultados.</string>
     <string name="changelogStabilityFixesTitle">Correccións de estabilidade</string>
-    <string name="changelogStabilityFixesDescription">Corrixidos fallos con favoritos corruptos, migracións de base de datos e erros de compilación.</string>
+    <string name="changelogStabilityFixesDescription">Corrixidos fallos que podían afectar ás túas favoritas e á app ao actualizarse.</string>
     <string name="changelogNearbyScrollTitle">Pantalla Preto máis fluída</string>
     <string name="changelogNearbyScrollDescription">A pantalla Preto agora desprázase como un bloque completo, con accións rápidas, avisos e estacións nun mesmo scroll.</string>
     <string name="changelogFeedbackFavoritesTitle">Feedback e favoritas máis claros</string>
@@ -272,8 +272,8 @@
     <string name="changelogHomeQuickActionsTitle">Accións rápidas na pantalla de inicio</string>
     <string name="changelogHomeQuickActionsDescription">No iPhone, mantén premida a icona de Bici Radar para acceder rapidamente ás túas estacións favoritas e a outras accións sen abrir a app.</string>
     <string name="changelogReliabilityPolishTitle">Máis estabilidade e comodidade</string>
-    <string name="changelogReliabilityPolishDescription">Melloramos o onboarding, as avaliacións na app e o manexo dos bordos e do teclado para unha experiencia máis fluída.</string>
-    <string name="changelogAccountLoginFixTitle">Inicio de sesión corregido</string>
+    <string name="changelogReliabilityPolishDescription">Melloramos a benvida inicial, as valoracións na app e como se ve a pantalla co teclado e nos bordos do móbil.</string>
+    <string name="changelogAccountLoginFixTitle">Inicio de sesión corrixido</string>
     <string name="changelogAccountLoginFixDescription">O inicio de sesión coa túa conta volve funcionar e sincroniza rutinas e avisos entre dispositivos.</string>
     <string name="changelogAccountRoutinesTitle">Conta e rutinas de vixilancia</string>
     <string name="changelogAccountRoutinesDescription">Inicia sesión para vixiar as túas estacións con rutinas programadas: escolle días, hora e estacións, e a vixilancia comeza 10 minutos antes. As túas rutinas sincronízanse entre dispositivos.</string>
@@ -281,7 +281,7 @@
     <string name="changelogPushAlertsDescription">Os avisos das túas estacións favoritas e das rutinas chegan como notificacións push, tamén coa app pechada e no reloxo.</string>
     <string name="changelogTripDestinationsTitle">Destinos favoritos no modo viaxe</string>
     <string name="changelogTripDestinationsDescription">Escolle unha estación favorita como destino da viaxe e oculta os bloques que xa non necesitas. Se a vixilancia non pode comezar, agora veralo no canto dunha conta atrás baleira.</string>
-    <string name="changelogPlatformUpdateTitle">Android 17 e dependencias actualizadas</string>
+    <string name="changelogPlatformUpdateTitle">Compatible con Android 17</string>
     <string name="changelogRoutinesMonitoringTitle">Rutinas e vixilancia máis claras</string>
     <string name="changelogRoutinesMonitoringDescription">Xestiona as rutinas desde Axustes e detén cada vixilancia sen cortar as demais. Se se denegan as notificacións, agora verás o motivo.</string>
     <string name="changelogAccountDeletionTitle">Elimina a túa conta</string>
@@ -302,7 +302,7 @@
     <string name="changelogMonitoringReliabilityDescription">A sesión restáurase ao abrir a app, os atallos e o widget vixían de verdade e deter desde a notificación só remata esa estación.</string>
     <string name="changelogTripFlowTitle">Modo de viaxe desde o mapa</string>
     <string name="changelogTripFlowDescription">Escolle unha estación no mapa para entrar no modo de viaxe, cambia de destino cando queiras e crea unha rutina desde a viaxe.</string>
-    <string name="changelogPlatformUpdateDescription">Compatible con Android 17 (API 37) no móbil e no reloxo, con Compose Multiplatform, Kotlin e o resto de librarías actualizadas. Ademais, as ligazóns da app só se abren para os seus propios dominios.</string>
+    <string name="changelogPlatformUpdateDescription">A app xa funciona con Android 17 no móbil e no reloxo. Ademais, as ligazóns só abren a app cando son de BiciRadar.</string>
     <string name="destinationPlaceholder">Escribe un enderezo ou lugar</string>
     <string name="clear">Borrar</string>
     <string name="cancelMap">Cancelar mapa</string>
@@ -343,9 +343,9 @@
     <string name="mapNearestFallbackSummary">A máis próxima está a %1$s · %2$s bicis · %3$s libres</string>
     <string name="mapStationDistanceSummary">%1$s · %2$s bicis · %3$s libres</string>
     <string name="radiusActive">%1$s m activo</string>
-    <string name="vigilandoEstacionBizi">Vixiando estación Bizi...</string>
-    <string name="biziViaje">Bizi Viaxe</string>
-    <string name="biziViajeActivo">Bizi Viaxe (activo)</string>
+    <string name="vigilandoEstacionBizi">Vixiando estación...</string>
+    <string name="biziViaje">BiciRadar Viaxe</string>
+    <string name="biziViajeActivo">BiciRadar Viaxe (activo)</string>
     <string name="notificacionPersistenteViaje">Notificación persistente durante a monitorización da viaxe</string>
     <string name="mapFilterOnlyEbikes">Só eléctricas</string>
     <string name="mapFilterOnlyRegularBikes">Só mecánicas</string>
@@ -367,7 +367,7 @@
     <string name="citySelectionSearchPlaceholder">Buscar cidade</string>
     <string name="citySelectionSearchNoResults">Non hai cidades que coincidan</string>
     <string name="usagePattern">Patrón de uso</string>
-    <string name="noUsagePatternData">Non hai datos de patrón de uso dispoñibles.</string>
+    <string name="noUsagePatternData">Aínda non hai datos de patrón de uso. Aparecerán tras uns días de uso.</string>
     <string name="noDataForDayType">Non hai datos para este tipo de día.</string>
     <string name="averageBikesHour">Media de bicis por hora</string>
     <string name="mostBikes">Máis bicis</string>
@@ -417,15 +417,15 @@
     <string name="updateDismiss">Agora non</string>
     <string name="feedbackNudgeTitle">Tes unha idea ou ves un fallo?</string>
     <string name="feedbackNudgeBody">O teu feedback axúdanos a mellorar a app.</string>
-    <string name="feedbackNudgeAction">Enviar feedback</string>
+    <string name="feedbackNudgeAction">Enviar comentarios</string>
     <string name="dataFreshnessUpdatedMinutes">Actualizado hai %1$d min</string>
     <string name="dataFreshnessStale">Sen conexión. Mostrando datos de hai %1$d min</string>
-    <string name="dataFreshnessExpired">Datos desactualizados. Abre a app para actualizar</string>
+    <string name="dataFreshnessExpired">Datos desactualizados. Toca para refrescar</string>
     <string name="dataFreshnessUnavailable">Non hai datos dispoñibles</string>
     <string name="savedPlaceAlertsTitle">Alertas de estacións</string>
     <string name="savedPlaceAlertsProfileAction">Xestionar alertas</string>
     <string name="savedPlaceAlertsStationDetailHint">Elixe cando avisarte para os roles que teñas asignados nesta estación.</string>
-    <string name="savedPlaceAlertsProfileSubtitle">Avisos locais para Casa, Traballo e favoritas.</string>
+    <string name="savedPlaceAlertsProfileSubtitle">Alertas para Casa, Traballo e favoritas. Necesitas unha conta.</string>
     <string name="savedPlaceAlertsEmpty">Aínda non hai alertas. Pulsa a campá en Favoritas nunha estación gardada.</string>
     <string name="savedPlaceAlertsConditionTitle">Elixir condición</string>
     <string name="savedPlaceAlertsRemove">Quitar alerta</string>
@@ -471,7 +471,7 @@
     <string name="routineStepsCount">%1$d estacións</string>
     <string name="routineMonitoringNote">Empeza 10 min antes da hora indicada.</string>
     <string name="routineDeleteConfirmTitle">Eliminar rutina</string>
-    <string name="routineDeleteConfirmMessage">¿Eliminar «%1$s»?</string>
+    <string name="routineDeleteConfirmMessage">Eliminar «%1$s»?</string>
     <string name="routineNameLabel">Nome (opcional)</string>
     <string name="routineDaysLabel">Días</string>
     <string name="routineTimeLabel">Hora</string>
@@ -524,7 +524,7 @@
     <string name="accountSignInAction">Iniciar sesión</string>
     <string name="accountSignOutAction">Pechar sesión</string>
     <string name="accountSignInError">Non puidemos iniciar sesión. Comproba a conexión e téntao de novo.</string>
-    <string name="accountLocalOnlyDescription">Estás usando BiciRadar en modo local. Os teus datos gárdanse só neste dispositivo.</string>
+    <string name="accountLocalOnlyDescription">Estás usando BiciRadar en modo local. Os teus datos gárdanse só neste dispositivo. As alertas e as rutinas necesitan unha conta.</string>
     <string name="nearbyLocationPermissionSettingsAction">Abrir axustes</string>
     <string name="nearbyLocationPermissionCompactBody">Activa a localización para ordenar por distancia.</string>
     <string name="permissionsTitle">Permisos</string>
