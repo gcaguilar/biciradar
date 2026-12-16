@@ -56,6 +56,11 @@ card shows "No usage pattern data available." instead of an invented value.
 A few operators don't publish how many free docks each station has, so those
 cities always show the empty card; BiciRadar never estimates the missing counts.
 
+When there is data for the exact current hour and day type, the station detail
+also shows a one-line expectation ("At this time there are usually ~3 bikes and
+~5 free docks"). It is hidden when there is no history for that hour, and shows
+only bikes when the operator doesn't publish free docks.
+
 ## Routines (recurring monitoring from the Trip tab)
 
 The **Trip** tab has a **Routines** section to monitor your stations on a
@@ -94,8 +99,10 @@ Because monitoring is server-side:
 ## Trip monitoring
 
 Trip monitoring requires a BiciRadar account, because the watch runs on the
-server. If you are not signed in, the Trip tab asks you to **sign in or create
-an account** before you can start monitoring.
+server. You can pick a destination and a station without being signed in; the
+monitoring card explains that watching needs an account and offers **sign in or
+create an account**. After signing in, your destination, station and duration
+are kept and you tap **Start monitoring** once.
 
 When you start a trip, the app asks the backend to watch your destination
 station for the chosen duration (5/10/15/20 min) and cancels the watch early
