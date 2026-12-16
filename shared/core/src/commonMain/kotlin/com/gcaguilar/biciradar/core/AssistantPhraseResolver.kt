@@ -84,6 +84,9 @@ class DefaultAssistantPhraseResolver : AssistantPhraseResolver {
       put("donde puedo sacar una bici", ActionIds.NEAREST_STATION_WITH_BIKES_ACTION)
       put("hay bicis cerca", ActionIds.NEAREST_STATION_WITH_BIKES_ACTION)
       put("quiero coger una bici", ActionIds.NEAREST_STATION_WITH_BIKES_ACTION)
+      put("donde cojo una bici", ActionIds.NEAREST_STATION_WITH_BIKES_ACTION)
+      put("donde saco una bici", ActionIds.NEAREST_STATION_WITH_BIKES_ACTION)
+      put("donde puedo coger bici", ActionIds.NEAREST_STATION_WITH_BIKES_ACTION)
 
       put(ActionIds.NEAREST_STATION_WITH_SLOTS_ACTION, ActionIds.NEAREST_STATION_WITH_SLOTS_ACTION)
       put("estacion cercana con huecos", ActionIds.NEAREST_STATION_WITH_SLOTS_ACTION)
@@ -96,6 +99,11 @@ class DefaultAssistantPhraseResolver : AssistantPhraseResolver {
       put("donde puedo anclar la bici", ActionIds.NEAREST_STATION_WITH_SLOTS_ACTION)
       put("hay huecos cerca", ActionIds.NEAREST_STATION_WITH_SLOTS_ACTION)
       put("quiero dejar la bici", ActionIds.NEAREST_STATION_WITH_SLOTS_ACTION)
+      put("donde dejo la bici", ActionIds.NEAREST_STATION_WITH_SLOTS_ACTION)
+      put("donde aparco la bici", ActionIds.NEAREST_STATION_WITH_SLOTS_ACTION)
+      put("donde anclo la bici", ActionIds.NEAREST_STATION_WITH_SLOTS_ACTION)
+      put("hay sitio cerca", ActionIds.NEAREST_STATION_WITH_SLOTS_ACTION)
+      put("hay sitio para dejar la bici", ActionIds.NEAREST_STATION_WITH_SLOTS_ACTION)
 
       put(ActionIds.OPEN_ASSISTANT_ACTION, ActionIds.OPEN_ASSISTANT_ACTION)
       put(ActionIds.HOME_ACTION, ActionIds.HOME_ACTION)
@@ -141,6 +149,9 @@ class DefaultAssistantPhraseResolver : AssistantPhraseResolver {
           "como esta la estacion ",
           "estado de ",
           "que tal esta ",
+          "que tal ",
+          "como va ",
+          "como anda ",
         ),
       ActionIds.STATION_BIKE_COUNT_ACTION to
         listOf(
@@ -162,6 +173,9 @@ class DefaultAssistantPhraseResolver : AssistantPhraseResolver {
           "huecos en ",
           "huecos libres en ",
           "hay huecos en ",
+          "hay sitio en ",
+          "hay sitio libre en ",
+          "queda sitio en ",
           "cuantos anclajes libres hay en ",
         ),
       ActionIds.ROUTE_TO_STATION_ACTION to
@@ -192,7 +206,10 @@ class DefaultAssistantPhraseResolver : AssistantPhraseResolver {
     )
 
   override fun resolvePhrase(raw: String?): PhraseResolution? {
-    val normalized = normalize(raw) ?: return null
+    val normalized =
+      normalize(raw)
+        ?.let(::stripAssistantAppName)
+        ?.takeIf { it.isNotEmpty() } ?: return null
 
     canonicalAction(normalized)?.let { action ->
       return PhraseResolution(action = action)
@@ -208,14 +225,15 @@ class DefaultAssistantPhraseResolver : AssistantPhraseResolver {
     return null
   }
 
-  private fun normalize(value: String?): String? {
-    val withoutDiacritics = value?.let(::stripDiacritics)
-    return withoutDiacritics
+  private fun normalize(value: String?): String? =
+    value
       ?.lowercase()
+      ?.let(::stripDiacritics)
+      ?.replace(PUNCTUATION_REGEX, " ")
+      ?.replace(TRAILING_DOTS_REGEX, "")
       ?.replace(WHITESPACE_REGEX, " ")
       ?.trim()
       ?.takeIf { it.isNotEmpty() }
-  }
 
   private fun stripDiacritics(input: String): String {
     val result = StringBuilder(input.length)
@@ -244,12 +262,10 @@ class DefaultAssistantPhraseResolver : AssistantPhraseResolver {
     return canonicalMap[normalized]
   }
 
+  /** Removes "BiciRadar" / "Bici Radar" and its connectors ("con", "en", "usando"...). */
   private fun stripAssistantAppName(value: String): String =
     value
-      .replace("\\b(con|en|de) bici radar\\b".toRegex(), "")
-      .replace("\\b(con|en|de) biciradar\\b".toRegex(), "")
-      .replace("\\bbici radar\\b".toRegex(), "")
-      .replace("\\bbiciradar\\b".toRegex(), "")
+      .replace(APP_NAME_REGEX, " ")
       .replace(WHITESPACE_REGEX, " ")
       .trim()
 
@@ -265,31 +281,45 @@ class DefaultAssistantPhraseResolver : AssistantPhraseResolver {
             .takeIf { normalized.startsWith(prefix) }
             ?.trim()
         }?.let(::cleanStationQuery)
-        ?.takeUnless(::isGenericStationPlaceholder)
+        ?.takeUnless { it.isEmpty() || isGenericStationPlaceholder(it) }
 
     return stationQuery
   }
 
-  private fun isGenericStationPlaceholder(value: String): Boolean =
-    value in setOf("estacion", "la estacion", "una estacion", "mi estacion")
+  private fun isGenericStationPlaceholder(value: String): Boolean = value in GENERIC_PLACEHOLDERS
 
-  private fun cleanStationQuery(value: String): String =
-    value
-      .replace("^(la |el )?(estacion|parada|bizi)( numero| n)? ".toRegex(), "")
-      .replace("^(por favor )".toRegex(), "")
-      .replace("^(dime |quiero saber |necesito saber )".toRegex(), "")
-      .replace("^(la |el )".toRegex(), "")
-      .replace("\\bpor favor\\b".toRegex(), "")
-      .replace("\\bahora mismo\\b".toRegex(), "")
-      .replace("\\bporfa\\b".toRegex(), "")
-      .replace("\\b(con|en|de) (bici radar|biciradar)\\b".toRegex(), "")
-      .replace("\\bbici radar\\b".toRegex(), "")
-      .replace("\\bbiciradar\\b".toRegex(), "")
-      .replace(WHITESPACE_REGEX, " ")
-      .trim()
+  private fun cleanStationQuery(value: String): String {
+    var result =
+      value
+        .replace(APP_NAME_REGEX, " ")
+        .replace("\\b(por favor|ahora mismo|porfa)\\b".toRegex(), " ")
+        .replace(WHITESPACE_REGEX, " ")
+        .trim()
+    if (result in GENERIC_PLACEHOLDERS) return ""
+    result = result.replace("^((dime|quiero saber|necesito saber) )+".toRegex(), "")
+    // "mi estacion de casa", "la estacion del pilar", "estacion numero 12"
+    val withoutNoun = result.replace(STATION_NOUN_PREFIX_REGEX, "")
+    result =
+      if (withoutNoun != result) {
+        withoutNoun
+      } else {
+        // "la de casa", "el de trabajo"
+        result
+          .replace("^(la|el) de ((la|el) )?".toRegex(), "")
+          .replace("^(la|el) ".toRegex(), "")
+      }
+    return result.trim()
+  }
 
   companion object {
     private val DIACRITICS_REGEX = "\\p{Mn}+".toRegex()
     private val WHITESPACE_REGEX = "\\s+".toRegex()
+    private val STATION_NOUN_PREFIX_REGEX =
+      "^((la|el|mi|tu) )?(estacion|parada|bizi)( numero| n)? (de(l)? ((la|el|mi) )?)?".toRegex()
+    private val PUNCTUATION_REGEX = "[¿?¡!,;]".toRegex()
+    private val TRAILING_DOTS_REGEX = "\\.+$".toRegex()
+    private val APP_NAME_REGEX =
+      "(\\b(con|en|de|usando|desde|mediante|a traves de) )?\\bbici ?radar\\b".toRegex()
+    private val GENERIC_PLACEHOLDERS = setOf("estacion", "la estacion", "una estacion", "mi estacion")
   }
 }

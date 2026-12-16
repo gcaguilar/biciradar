@@ -714,7 +714,7 @@ private fun ProfileInfoRow(
 
 private fun MobileUiPlatform.profileAssistantName(): String =
   when (this) {
-    MobileUiPlatform.Android -> "Gemini"
+    MobileUiPlatform.Android -> "Google Assistant"
     MobileUiPlatform.IOS -> "Siri"
     MobileUiPlatform.Desktop -> "Asistente"
   }

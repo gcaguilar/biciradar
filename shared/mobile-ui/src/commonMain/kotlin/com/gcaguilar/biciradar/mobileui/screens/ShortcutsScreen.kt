@@ -36,14 +36,16 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.back
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favorites
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.guideFavoritesDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.guideFavoritesExampleOpen
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.guideFavoritesExampleWork
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.guideFavoritesExampleShort
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.guideNearestStationDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.guideNearestStationExampleClosest
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.guideNearestStationExampleNearest
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.guideNearestWithBikesOrSlots
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.guideNearestWithBikesOrSlotsDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.guideNearestWithBikesOrSlotsExampleBikes
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.guideNearestWithBikesOrSlotsExampleBikesAlt
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.guideNearestWithBikesOrSlotsExampleSlots
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.guideNearestWithBikesOrSlotsExampleSlotsAlt
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.guideRouteToStation
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.guideRouteToStationDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.guideRouteToStationExamplePlazaEspana
@@ -216,7 +218,7 @@ internal fun ShortcutsScreen(
 
 private fun MobileUiPlatform.assistantDisplayName(): String =
   when (this) {
-    MobileUiPlatform.Android -> "Gemini"
+    MobileUiPlatform.Android -> "Google Assistant"
     MobileUiPlatform.IOS -> "Siri"
     MobileUiPlatform.Desktop -> "Asistente"
   }
@@ -240,7 +242,9 @@ private fun shortcutGuidesFor(mobilePlatform: MobileUiPlatform): List<ShortcutGu
       examples =
         listOf(
           stringResource(Res.string.guideNearestWithBikesOrSlotsExampleBikes),
+          stringResource(Res.string.guideNearestWithBikesOrSlotsExampleBikesAlt),
           stringResource(Res.string.guideNearestWithBikesOrSlotsExampleSlots),
+          stringResource(Res.string.guideNearestWithBikesOrSlotsExampleSlotsAlt),
         ),
       icon = Icons.AutoMirrored.Filled.DirectionsBike,
     ),
@@ -261,7 +265,7 @@ private fun shortcutGuidesFor(mobilePlatform: MobileUiPlatform): List<ShortcutGu
       examples =
         listOf(
           stringResource(Res.string.guideFavoritesExampleOpen),
-          stringResource(Res.string.guideFavoritesExampleWork),
+          stringResource(Res.string.guideFavoritesExampleShort),
         ),
       icon = Icons.Filled.Favorite,
     ),

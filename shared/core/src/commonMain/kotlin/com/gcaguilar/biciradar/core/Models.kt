@@ -141,8 +141,12 @@ sealed interface AssistantAction {
   ) : AssistantAction
 }
 
+/**
+ * Result of resolving an [AssistantAction]. It carries structured data ([answer]) instead of
+ * prose so each platform can phrase, pluralise and localise it in the user's language.
+ */
 data class AssistantResolution(
-  val spokenResponse: String,
+  val answer: AssistantAnswer,
   val highlightedStationId: String? = null,
 )
 

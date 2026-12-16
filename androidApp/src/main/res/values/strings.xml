@@ -45,7 +45,16 @@
     <string name="notification_channel_widget_refresh_title">Actualización de widgets</string>
     <string name="notification_channel_widget_refresh_description">Servicio en segundo plano que mantiene los widgets actualizados</string>
     <string name="widget_refresh_service_notification">Actualizando widgets…</string>
-
-    <!-- AppFunctions -->
-    <string name="appfunctions_display_description">Consulta la disponibilidad de estaciones de bici pública, vigila estaciones y gestiona tus favoritas</string>
+    <string name="shortcut_dynamic_nearby_short">Cerca</string>
+    <string name="shortcut_dynamic_nearby_long">Ver estaciones cercanas</string>
+    <string name="shortcut_dynamic_home_short">Casa</string>
+    <string name="shortcut_dynamic_home_long">Casa: %1$s</string>
+    <string name="shortcut_dynamic_work_short">Trabajo</string>
+    <string name="shortcut_dynamic_work_long">Trabajo: %1$s</string>
+    <string name="shortcut_dynamic_favorite_short">Favorita</string>
+    <string name="shortcut_dynamic_favorite_long">%1$s</string>
+    <string name="shortcut_dynamic_monitor_short">Vigilar</string>
+    <string name="shortcut_dynamic_monitor_long">Vigilar %1$s</string>
+    <string name="shortcut_dynamic_favorites_short">Favoritas</string>
+    <string name="shortcut_dynamic_favorites_long">Abrir favoritas</string>
 </resources>

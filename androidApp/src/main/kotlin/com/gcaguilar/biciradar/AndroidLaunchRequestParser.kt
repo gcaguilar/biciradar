@@ -20,7 +20,6 @@ import com.gcaguilar.biciradar.core.ActionIds.STATION_SLOT_COUNT_ACTION
 import com.gcaguilar.biciradar.core.ActionIds.STATION_STATUS_ACTION
 import com.gcaguilar.biciradar.core.DefaultAssistantPhraseResolver
 import com.gcaguilar.biciradar.core.PhraseResolution
-import com.gcaguilar.biciradar.core.SearchTextNormalizer
 import com.gcaguilar.biciradar.mobileui.navigation.AssistantLaunchRequest
 import com.gcaguilar.biciradar.mobileui.navigation.MobileLaunchRequest
 
@@ -233,30 +232,6 @@ private fun canonicalDeepLinkAction(host: String?): String? =
     "assistant" -> ActionIds.OPEN_ASSISTANT_ACTION
     else -> null
   }
-
-// Delegated to shared — kept for backward compatibility with existing callers
-private fun canonicalAction(rawValue: String?): String? = sharedPhraseResolver.canonicalAction(rawValue)
-
-private fun parseAssistantPhrase(rawValue: String?): PhraseResolution? = sharedPhraseResolver.resolvePhrase(rawValue)
-
-// Delegated to shared — kept for backward compatibility with existing callers
-private fun extractParameterizedAction(
-  normalized: String,
-  prefixes: List<String>,
-  action: String,
-): PhraseResolution? {
-  val stationQuery =
-    prefixes
-      .firstNotNullOfOrNull { prefix ->
-        normalized
-          .removePrefix(prefix)
-          .takeIf { normalized.startsWith(prefix) }
-          ?.trim()
-      }?.let { SearchTextNormalizer.normalizeStationSearchQuery(it) }
-      ?.takeIf { it.isNotEmpty() }
-
-  return stationQuery?.let { PhraseResolution(action = action, stationQuery = it) }
-}
 
 private fun <T> buildAssistantLaunchRequest(
   stationId: String?,

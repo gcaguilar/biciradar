@@ -45,7 +45,16 @@
     <string name="notification_channel_widget_refresh_title">Actualització de widgets</string>
     <string name="notification_channel_widget_refresh_description">Servei en segon pla que manté els widgets actualitzats</string>
     <string name="widget_refresh_service_notification">Actualitzant widgets…</string>
-
-    <!-- AppFunctions -->
-    <string name="appfunctions_display_description">Consulta la disponibilitat d\'estacions de bici pública, vigila estacions i gestiona les teves preferides</string>
+    <string name="shortcut_dynamic_nearby_short">A prop</string>
+    <string name="shortcut_dynamic_nearby_long">Veure estacions properes</string>
+    <string name="shortcut_dynamic_home_short">Casa</string>
+    <string name="shortcut_dynamic_home_long">Casa: %1$s</string>
+    <string name="shortcut_dynamic_work_short">Feina</string>
+    <string name="shortcut_dynamic_work_long">Feina: %1$s</string>
+    <string name="shortcut_dynamic_favorite_short">Favorita</string>
+    <string name="shortcut_dynamic_favorite_long">%1$s</string>
+    <string name="shortcut_dynamic_monitor_short">Vigilar</string>
+    <string name="shortcut_dynamic_monitor_long">Vigilar %1$s</string>
+    <string name="shortcut_dynamic_favorites_short">Favorites</string>
+    <string name="shortcut_dynamic_favorites_long">Obrir favorites</string>
 </resources>

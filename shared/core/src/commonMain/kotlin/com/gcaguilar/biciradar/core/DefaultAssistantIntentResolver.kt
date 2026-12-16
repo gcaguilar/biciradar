@@ -1,7 +1,16 @@
 package com.gcaguilar.biciradar.core
 
-// TODO: Migrate to Compose Resources when available
-class DefaultAssistantIntentResolver : AssistantIntentResolver {
+import com.gcaguilar.biciradar.core.geo.currentTimeMs
+
+/**
+ * Resolves assistant actions into structured, language-neutral [AssistantAnswer]s.
+ * Wording and localisation belong to each platform (Swift string tables, Compose resources).
+ */
+class DefaultAssistantIntentResolver internal constructor(
+  private val nowEpochMs: () -> Long,
+) : AssistantIntentResolver {
+  constructor() : this({ currentTimeMs() })
+
   override suspend fun resolve(
     action: AssistantAction,
     stationsState: StationsState,
@@ -10,131 +19,128 @@ class DefaultAssistantIntentResolver : AssistantIntentResolver {
   ): AssistantResolution =
     when (action) {
       AssistantAction.FavoriteStations -> {
-        AssistantResolution(
-          spokenResponse = "You have ${favoriteIds.size} favorite stations",
-        )
+        favoritesResolution(stationsState, favoriteIds)
       }
 
       AssistantAction.NearestStation -> {
-        nearestStationResolution(
+        nearestResolution(
+          stationsState = stationsState,
           selection = selectNearbyStation(stationsState.stations, searchRadiusMeters),
-          emptyMessage = "No nearby stations found",
-          withinRadiusFormatter = { station ->
-            "Nearest station: ${station.name}. ${station.bikesAvailable} bikes available, ${station.slotsFree} slots free"
-          },
-          fallbackFormatter = { station, radiusMeters ->
-            "No stations within ${radiusMeters}m. Nearest is ${station.distanceMeters}m away: ${station.name}. ${station.bikesAvailable} bikes available, ${station.slotsFree} slots free"
-          },
+          requiresBikes = false,
+          requiresSlots = false,
         )
       }
 
       AssistantAction.NearestStationWithBikes -> {
-        nearestStationResolution(
+        nearestResolution(
+          stationsState = stationsState,
           selection = selectNearbyStationWithBikes(stationsState.stations, searchRadiusMeters),
-          emptyMessage = "No nearby stations with bikes",
-          withinRadiusFormatter = { station ->
-            "Nearest station with bikes: ${station.name}. ${station.bikesAvailable} bikes available, ${station.slotsFree} slots free"
-          },
-          fallbackFormatter = { station, radiusMeters ->
-            "No stations with bikes within ${radiusMeters}m. Nearest is ${station.distanceMeters}m away: ${station.name}. ${station.bikesAvailable} bikes available, ${station.slotsFree} slots free"
-          },
+          requiresBikes = true,
+          requiresSlots = false,
         )
       }
 
       AssistantAction.NearestStationWithSlots -> {
-        nearestStationResolution(
+        nearestResolution(
+          stationsState = stationsState,
           selection = selectNearbyStationWithSlots(stationsState.stations, searchRadiusMeters),
-          emptyMessage = "No nearby stations with free slots",
-          withinRadiusFormatter = { station ->
-            "Nearest station with slots: ${station.name}. ${station.bikesAvailable} bikes available, ${station.slotsFree} slots free"
-          },
-          fallbackFormatter = { station, radiusMeters ->
-            "No stations with slots within ${radiusMeters}m. Nearest is ${station.distanceMeters}m away: ${station.name}. ${station.bikesAvailable} bikes available, ${station.slotsFree} slots free"
-          },
+          requiresBikes = false,
+          requiresSlots = true,
         )
       }
 
       is AssistantAction.RouteToStation -> {
-        val station = stationsState.stations.firstOrNull { it.id == action.stationId }
-        if (station != null) {
-          AssistantResolution(
-            spokenResponse = "Opening route to ${station.name}",
-            highlightedStationId = station.id,
-          )
-        } else {
-          AssistantResolution(
-            spokenResponse = "Station not found",
-          )
+        stationResolution(stationsState, action.stationId) { station, _ ->
+          AssistantAnswer.RouteOpening(station.name)
         }
       }
 
       is AssistantAction.StationBikeCount -> {
-        val station = stationsState.stations.firstOrNull { it.id == action.stationId }
-        if (station != null) {
-          AssistantResolution(
-            spokenResponse = "${station.name} has ${station.bikesAvailable} bikes available",
-            highlightedStationId = station.id,
-          )
-        } else {
-          AssistantResolution(
-            spokenResponse = "Station not found",
-          )
+        stationResolution(stationsState, action.stationId) { _, availability ->
+          AssistantAnswer.Bikes(availability)
         }
       }
 
       is AssistantAction.StationSlotCount -> {
-        val station = stationsState.stations.firstOrNull { it.id == action.stationId }
-        if (station != null) {
-          AssistantResolution(
-            spokenResponse = "${station.name} has ${station.slotsFree} free slots",
-            highlightedStationId = station.id,
-          )
-        } else {
-          AssistantResolution(
-            spokenResponse = "Station not found",
-          )
+        stationResolution(stationsState, action.stationId) { _, availability ->
+          AssistantAnswer.Slots(availability)
         }
       }
 
       is AssistantAction.StationStatus -> {
-        val station = stationsState.stations.firstOrNull { it.id == action.stationId }
-        if (station != null) {
-          AssistantResolution(
-            spokenResponse =
-              "${station.name}: ${station.bikesAvailable} bikes available, ${station.slotsFree} slots free",
-            highlightedStationId = station.id,
-          )
-        } else {
-          AssistantResolution(
-            spokenResponse = "Station not found",
-          )
+        stationResolution(stationsState, action.stationId) { _, availability ->
+          AssistantAnswer.Status(availability)
         }
       }
     }
 
-  private fun formatStationList(
-    stations: List<Station>,
-    limit: Int,
-  ): List<Pair<String, String>> =
-    stations
-      .take(limit)
-      .map { station ->
-        station.name to "${station.bikesAvailable} bikes, ${station.slotsFree} slots"
+  private fun favoritesResolution(
+    stationsState: StationsState,
+    favoriteIds: Set<String>,
+  ): AssistantResolution {
+    if (favoriteIds.isEmpty()) return AssistantResolution(AssistantAnswer.NoFavorites)
+    val names =
+      stationsState.stations
+        .filter { it.id in favoriteIds }
+        .take(MAX_SPOKEN_FAVORITES)
+        .map { it.name }
+    return AssistantResolution(
+      AssistantAnswer.Favorites(totalCount = favoriteIds.size, names = names),
+    )
+  }
+
+  private fun stationResolution(
+    stationsState: StationsState,
+    stationId: String,
+    build: (Station, AssistantAvailability) -> AssistantAnswer,
+  ): AssistantResolution {
+    val station = stationsState.stations.firstOrNull { it.id == stationId }
+    return when {
+      station != null -> {
+        AssistantResolution(
+          answer = build(station, assistantAvailabilityOf(station, stationsState, nowEpochMs())),
+          highlightedStationId = station.id,
+        )
       }
 
-  private fun nearestStationResolution(
+      stationsState.stations.isEmpty() -> {
+        AssistantResolution(AssistantAnswer.DataUnavailable)
+      }
+
+      else -> {
+        AssistantResolution(AssistantAnswer.StationNotFound)
+      }
+    }
+  }
+
+  private fun nearestResolution(
+    stationsState: StationsState,
     selection: NearbyStationSelection,
-    emptyMessage: String,
-    withinRadiusFormatter: (Station) -> String,
-    fallbackFormatter: (Station, Int) -> String,
-  ): AssistantResolution =
-    AssistantResolution(
-      spokenResponse =
-        when {
-          selection.withinRadiusStation != null -> withinRadiusFormatter(selection.withinRadiusStation)
-          selection.fallbackStation != null -> fallbackFormatter(selection.fallbackStation, selection.radiusMeters)
-          else -> emptyMessage
-        },
-      highlightedStationId = selection.highlightedStation?.id,
+    requiresBikes: Boolean,
+    requiresSlots: Boolean,
+  ): AssistantResolution {
+    if (stationsState.stations.isEmpty()) return AssistantResolution(AssistantAnswer.DataUnavailable)
+    // Without a real location the distances are measured from the city centre: do not pass them
+    // off as "nearest to you".
+    if (stationsState.userLocation == null) return AssistantResolution(AssistantAnswer.NoLocation)
+    val station = selection.highlightedStation
+    if (station == null) {
+      return AssistantResolution(AssistantAnswer.NoNearest(requiresBikes, requiresSlots))
+    }
+    return AssistantResolution(
+      answer =
+        AssistantAnswer.Nearest(
+          availability = assistantAvailabilityOf(station, stationsState, nowEpochMs()),
+          requiresBikes = requiresBikes,
+          requiresSlots = requiresSlots,
+          outsideRadius = selection.usesFallback,
+          radiusMeters = selection.radiusMeters,
+        ),
+      highlightedStationId = station.id,
     )
+  }
+
+  private companion object {
+    const val MAX_SPOKEN_FAVORITES = 3
+  }
 }

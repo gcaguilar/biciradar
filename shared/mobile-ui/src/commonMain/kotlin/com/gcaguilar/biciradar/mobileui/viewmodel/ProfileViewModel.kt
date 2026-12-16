@@ -43,7 +43,7 @@ data class ProfileUiState(
   val canSelectGoogleMapsInIos: Boolean = true,
   val themePreference: ThemePreference = ThemePreference.System,
   val selectedCity: City = City.ZARAGOZA,
-  val latestAnswer: String = "Ask about stations, favorites, or routes",
+  val latestAnswer: String = "",
   val assistantSuggestions: List<AssistantAction> = emptyList(),
   val shortcutGuides: List<ShortcutGuide> = emptyList(),
   val showProfileSetupCard: Boolean = false,
@@ -147,7 +147,7 @@ internal class ProfileViewModel(
     ): ProfileViewModel
   }
 
-  private val latestAnswer = MutableStateFlow("Ask about stations, favorites, or routes")
+  private val latestAnswer = MutableStateFlow("")
   private val assistantSuggestions = MutableStateFlow<List<AssistantAction>>(emptyList())
   private val shortcutGuides = MutableStateFlow<List<ShortcutGuide>>(emptyList())
   private val citySearchQuery = MutableStateFlow("")

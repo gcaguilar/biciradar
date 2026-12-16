@@ -697,28 +697,28 @@ class CoreRepositoryTest {
       val nearest =
         resolver.resolve(
           action = AssistantAction.NearestStation,
-          stationsState = StationsState(stations = stations, isLoading = false),
+          stationsState = stationsStateWithLocation(stations),
           favoriteIds = setOf("station-1", "station-2"),
           searchRadiusMeters = DEFAULT_SEARCH_RADIUS_METERS,
         )
       val nearestWithBikes =
         resolver.resolve(
           action = AssistantAction.NearestStationWithBikes,
-          stationsState = StationsState(stations = stations, isLoading = false),
+          stationsState = stationsStateWithLocation(stations),
           favoriteIds = setOf("station-1", "station-2"),
           searchRadiusMeters = DEFAULT_SEARCH_RADIUS_METERS,
         )
       val nearestWithSlots =
         resolver.resolve(
           action = AssistantAction.NearestStationWithSlots,
-          stationsState = StationsState(stations = stations, isLoading = false),
+          stationsState = stationsStateWithLocation(stations),
           favoriteIds = setOf("station-1", "station-2"),
           searchRadiusMeters = DEFAULT_SEARCH_RADIUS_METERS,
         )
       val favorites =
         resolver.resolve(
           action = AssistantAction.FavoriteStations,
-          stationsState = StationsState(stations = stations, isLoading = false),
+          stationsState = stationsStateWithLocation(stations),
           favoriteIds = setOf("station-1", "station-2"),
           searchRadiusMeters = DEFAULT_SEARCH_RADIUS_METERS,
         )
@@ -726,16 +726,21 @@ class CoreRepositoryTest {
       assertEquals("station-2", nearest.highlightedStationId)
       assertEquals("station-1", nearestWithBikes.highlightedStationId)
       assertEquals("station-2", nearestWithSlots.highlightedStationId)
-      assertEquals("Nearest station: Plaza Aragón. 0 bikes available, 9 slots free", nearest.spokenResponse)
+      val nearestAnswer = nearest.answer as AssistantAnswer.Nearest
+      assertEquals("Plaza Aragón", nearestAnswer.availability.stationName)
+      assertEquals(0, nearestAnswer.availability.bikesAvailable)
+      assertEquals(9, nearestAnswer.availability.slotsFree)
+      assertEquals(false, nearestAnswer.outsideRadius)
+      assertEquals(false, nearestAnswer.requiresBikes)
+      val withBikes = nearestWithBikes.answer as AssistantAnswer.Nearest
+      assertEquals("Plaza Espana", withBikes.availability.stationName)
+      assertEquals(true, withBikes.requiresBikes)
+      val withSlots = nearestWithSlots.answer as AssistantAnswer.Nearest
+      assertEquals(true, withSlots.requiresSlots)
       assertEquals(
-        "Nearest station with bikes: Plaza Espana. 7 bikes available, 4 slots free",
-        nearestWithBikes.spokenResponse,
+        AssistantAnswer.Favorites(totalCount = 2, names = listOf("Plaza Aragón", "Plaza Espana")),
+        favorites.answer,
       )
-      assertEquals(
-        "Nearest station with slots: Plaza Aragón. 0 bikes available, 9 slots free",
-        nearestWithSlots.spokenResponse,
-      )
-      assertEquals("You have 2 favorite stations", favorites.spokenResponse)
     }
 
   @Test
@@ -750,7 +755,7 @@ class CoreRepositoryTest {
         )
 
       assertNull(resolution.highlightedStationId)
-      assertEquals("Station not found", resolution.spokenResponse)
+      assertEquals(AssistantAnswer.DataUnavailable, resolution.answer)
     }
 
   @Test
@@ -786,8 +791,8 @@ class CoreRepositoryTest {
 
       assertEquals("station-42", bikes.highlightedStationId)
       assertEquals("station-42", slots.highlightedStationId)
-      assertEquals("Plaza Espana has 6 bikes available", bikes.spokenResponse)
-      assertEquals("Plaza Espana has 8 free slots", slots.spokenResponse)
+      assertEquals(6, (bikes.answer as AssistantAnswer.Bikes).availability.bikesAvailable)
+      assertEquals(8, (slots.answer as AssistantAnswer.Slots).availability.slotsFree)
     }
 
   @Test
@@ -809,16 +814,16 @@ class CoreRepositoryTest {
       val resolution =
         DefaultAssistantIntentResolver().resolve(
           action = AssistantAction.NearestStationWithBikes,
-          stationsState = StationsState(stations = stations, isLoading = false),
+          stationsState = stationsStateWithLocation(stations),
           favoriteIds = emptySet(),
           searchRadiusMeters = 500,
         )
 
       assertEquals("station-7", resolution.highlightedStationId)
-      assertEquals(
-        "No stations with bikes within 500m. Nearest is 720m away: Plaza Aragón. 3 bikes available, 5 slots free",
-        resolution.spokenResponse,
-      )
+      val answer = resolution.answer as AssistantAnswer.Nearest
+      assertEquals(true, answer.outsideRadius)
+      assertEquals(500, answer.radiusMeters)
+      assertEquals(720, answer.availability.distanceMeters)
     }
 
   @Test
@@ -925,3 +930,6 @@ private class RecordingWatchSyncBridge(
 
   override suspend fun latestFavorites(): FavoritesSyncSnapshot? = remoteSnapshot
 }
+
+private fun stationsStateWithLocation(stations: List<Station>) =
+  StationsState(stations = stations, isLoading = false, userLocation = GeoPoint(41.6488, -0.8891))

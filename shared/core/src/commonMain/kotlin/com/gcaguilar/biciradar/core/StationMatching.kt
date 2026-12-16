@@ -17,15 +17,14 @@ fun findStationMatchingQueryOrPinnedAlias(
   homeStationId: String?,
   workStationId: String?,
 ): Station? {
-  val pinnedStationId =
-    pinnedAliasStationId(
-      query = query,
-      homeStationId = homeStationId,
-      workStationId = workStationId,
-    )
-  return pinnedStationId?.let { id ->
-    stations.firstOrNull { station -> station.id == id }
-  } ?: findStationMatchingQuery(stations, query)
+  val alias = pinnedAlias(query)
+  if (alias != null) {
+    // "casa" / "trabajo" mean the pinned station only: when it is not set there is no answer,
+    // never a random station whose name happens to contain the word.
+    val pinnedStationId = if (alias == PinnedAlias.Home) homeStationId else workStationId
+    return pinnedStationId?.let { id -> stations.firstOrNull { station -> station.id == id } }
+  }
+  return findStationMatchingQuery(stations, query)
 }
 
 fun filterStationsByQuery(
@@ -41,14 +40,12 @@ fun filterStationsByQuery(
 private fun normalizeStationSearchQuery(value: String?): String =
   SearchTextNormalizer.normalizeStationSearchQuery(value)
 
-private fun pinnedAliasStationId(
-  query: String?,
-  homeStationId: String?,
-  workStationId: String?,
-): String? =
+private enum class PinnedAlias { Home, Work }
+
+private fun pinnedAlias(query: String?): PinnedAlias? =
   when (normalizeStationSearchQuery(query)) {
-    "casa", "mi casa", "home" -> homeStationId
-    "trabajo", "mi trabajo", "work", "oficina", "mi oficina" -> workStationId
+    "casa", "mi casa", "home" -> PinnedAlias.Home
+    "trabajo", "mi trabajo", "work", "oficina", "mi oficina" -> PinnedAlias.Work
     else -> null
   }
 

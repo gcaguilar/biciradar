@@ -3,6 +3,7 @@ package com.gcaguilar.biciradar.mobileui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gcaguilar.biciradar.core.AssistantAction
+import com.gcaguilar.biciradar.core.AssistantAnswer
 import com.gcaguilar.biciradar.core.AssistantIntentResolver
 import com.gcaguilar.biciradar.core.FavoritesRepository
 import com.gcaguilar.biciradar.core.SettingsRepository
@@ -20,7 +21,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 internal data class ShortcutsUiState(
-  val latestAnswer: String? = null,
+  val latestAnswer: AssistantAnswer? = null,
   val searchRadiusMeters: Int = 0,
 )
 
@@ -37,7 +38,7 @@ internal class ShortcutsViewModel(
   private val favoritesRepository: FavoritesRepository,
   private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
-  private val latestAnswer = MutableStateFlow<String?>(null)
+  private val latestAnswer = MutableStateFlow<AssistantAnswer?>(null)
   val uiState: StateFlow<ShortcutsUiState> =
     combine(
       latestAnswer,
@@ -66,7 +67,7 @@ internal class ShortcutsViewModel(
           searchRadiusMeters = settingsRepository.currentSearchRadiusMeters(),
         )
       if (runtimeState.value.resolveRequestVersion == requestVersion) {
-        latestAnswer.update { resolution.spokenResponse }
+        latestAnswer.update { resolution.answer }
       }
     }
   }

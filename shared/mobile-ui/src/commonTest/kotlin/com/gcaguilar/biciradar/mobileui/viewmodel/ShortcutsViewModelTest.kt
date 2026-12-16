@@ -1,6 +1,7 @@
 package com.gcaguilar.biciradar.mobileui.viewmodel
 
 import com.gcaguilar.biciradar.core.AssistantAction
+import com.gcaguilar.biciradar.core.AssistantAnswer
 import com.gcaguilar.biciradar.core.AssistantIntentResolver
 import com.gcaguilar.biciradar.core.AssistantResolution
 import com.gcaguilar.biciradar.core.City
@@ -74,7 +75,10 @@ class ShortcutsViewModelTest {
 
       advanceUntilIdle()
 
-      assertEquals("resolved:1:1:900", viewModel.uiState.value.latestAnswer)
+      assertEquals(
+        AssistantAnswer.Favorites(totalCount = 1, names = listOf("1:900")),
+        viewModel.uiState.value.latestAnswer,
+      )
       assertEquals(900, viewModel.uiState.value.searchRadiusMeters)
     }
 
@@ -112,17 +116,17 @@ class ShortcutsViewModelTest {
 
       resolver.completeRequest(
         index = 1,
-        resolution = AssistantResolution(spokenResponse = "newest-response"),
+        resolution = AssistantResolution(AssistantAnswer.RouteOpening("newest-response")),
       )
       advanceUntilIdle()
-      assertEquals("newest-response", viewModel.uiState.value.latestAnswer)
+      assertEquals(AssistantAnswer.RouteOpening("newest-response"), viewModel.uiState.value.latestAnswer)
 
       resolver.completeRequest(
         index = 0,
-        resolution = AssistantResolution(spokenResponse = "stale-response"),
+        resolution = AssistantResolution(AssistantAnswer.RouteOpening("stale-response")),
       )
       advanceUntilIdle()
-      assertEquals("newest-response", viewModel.uiState.value.latestAnswer)
+      assertEquals(AssistantAnswer.RouteOpening("newest-response"), viewModel.uiState.value.latestAnswer)
     }
 }
 
@@ -134,7 +138,10 @@ private class RecordingAssistantIntentResolver : AssistantIntentResolver {
     searchRadiusMeters: Int,
   ): AssistantResolution =
     AssistantResolution(
-      spokenResponse = "resolved:${stationsState.stations.size}:${favoriteIds.size}:$searchRadiusMeters",
+      AssistantAnswer.Favorites(
+        totalCount = favoriteIds.size,
+        names = listOf("${stationsState.stations.size}:$searchRadiusMeters"),
+      ),
     )
 }
 

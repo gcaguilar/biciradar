@@ -30,6 +30,7 @@ import com.gcaguilar.biciradar.mobileui.screens.StationDetailScreen
 import com.gcaguilar.biciradar.mobileui.screens.TripDestinationSearchScreen
 import com.gcaguilar.biciradar.mobileui.screens.TripMapPickerScreen
 import com.gcaguilar.biciradar.mobileui.screens.TripScreen
+import com.gcaguilar.biciradar.mobileui.screens.rememberAssistantAnswerText
 import com.gcaguilar.biciradar.mobileui.viewmodel.RoutineEditorEvent
 import com.gcaguilar.biciradar.mobileui.viewmodel.RoutineEditorViewModel
 import com.gcaguilar.biciradar.mobileui.viewmodel.RoutineListViewModel
@@ -570,7 +571,7 @@ internal object BiziMobileAppContent {
       mobilePlatform = mobilePlatform,
       paddingValues = paddingValues,
       searchRadiusMeters = uiState.searchRadiusMeters,
-      latestAnswer = uiState.latestAnswer,
+      latestAnswer = rememberAssistantAnswerText(uiState.latestAnswer),
       onBack = onBack,
     )
   }

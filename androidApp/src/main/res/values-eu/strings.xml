@@ -45,7 +45,16 @@
     <string name="notification_channel_widget_refresh_title">Widgeten eguneraketa</string>
     <string name="notification_channel_widget_refresh_description">Atzeko planoan dagoen zerbitzua widgetak eguneratuta mantentzen ditu</string>
     <string name="widget_refresh_service_notification">Widgetak eguneratzen…</string>
-
-    <!-- AppFunctions -->
-    <string name="appfunctions_display_description">Egiaztatu bizikleta publikoko geltokien erabilgarritasuna, zaindu geltokiak eta kudeatu gogokoak</string>
+    <string name="shortcut_dynamic_nearby_short">Gertu</string>
+    <string name="shortcut_dynamic_nearby_long">Ikusi gertuko geltokiak</string>
+    <string name="shortcut_dynamic_home_short">Etxea</string>
+    <string name="shortcut_dynamic_home_long">Etxea: %1$s</string>
+    <string name="shortcut_dynamic_work_short">Lana</string>
+    <string name="shortcut_dynamic_work_long">Lana: %1$s</string>
+    <string name="shortcut_dynamic_favorite_short">Gogokoa</string>
+    <string name="shortcut_dynamic_favorite_long">%1$s</string>
+    <string name="shortcut_dynamic_monitor_short">Zaindu</string>
+    <string name="shortcut_dynamic_monitor_long">Zaindu %1$s</string>
+    <string name="shortcut_dynamic_favorites_short">Gogokoak</string>
+    <string name="shortcut_dynamic_favorites_long">Ireki gogokoak</string>
 </resources>

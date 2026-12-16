@@ -1,6 +1,7 @@
 package com.gcaguilar.biciradar.mobileui
 
 import com.gcaguilar.biciradar.core.AssistantAction
+import com.gcaguilar.biciradar.core.AssistantAvailability
 import com.gcaguilar.biciradar.core.AssistantResolution
 import com.gcaguilar.biciradar.core.BackendFeatureDeps
 import com.gcaguilar.biciradar.core.City
@@ -123,6 +124,9 @@ class BiziAppleFacade private constructor(
    */
   suspend fun assistantResponse(action: AssistantAction): AssistantResolution =
     session.resolveAssistantIntent.execute(action = action)
+
+  /** Disponibilidad de [station] con la fiabilidad (offline / antigüedad) del estado actual. */
+  fun availabilityOf(station: Station): AssistantAvailability = session.resolveAssistantIntent.availabilityOf(station)
 
   /**
    * Busca la estación que mejor coincide con [query] y lanza la navegación hacia ella.

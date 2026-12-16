@@ -26,8 +26,11 @@ internal object AndroidDynamicShortcuts {
         shortcut(
           context = context,
           id = spec.id,
-          shortLabel = spec.shortLabel,
-          longLabel = spec.longLabel,
+          shortLabel = context.getString(spec.shortLabelRes),
+          longLabel =
+            spec.longLabelArg
+              ?.let { context.getString(spec.longLabelRes, it) }
+              ?: context.getString(spec.longLabelRes),
           iconRes = spec.iconRes,
           uri = Uri.parse(spec.uri),
           rank = spec.rank,

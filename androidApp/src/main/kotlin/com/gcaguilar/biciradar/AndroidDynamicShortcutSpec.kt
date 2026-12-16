@@ -1,11 +1,14 @@
 package com.gcaguilar.biciradar
 
+import androidx.annotation.StringRes
 import com.gcaguilar.biciradar.core.SurfaceSnapshotBundle
 
 internal data class AndroidDynamicShortcutSpec(
   val id: String,
-  val shortLabel: String,
-  val longLabel: String,
+  @StringRes val shortLabelRes: Int,
+  @StringRes val longLabelRes: Int,
+  /** Optional `%1$s` argument for [longLabelRes] (a station name). */
+  val longLabelArg: String?,
   val iconRes: Int,
   val uri: String,
   val rank: Int,
@@ -26,16 +29,18 @@ internal fun dynamicShortcutSpecs(
 
       fun addShortcut(
         id: String,
-        shortLabel: String,
-        longLabel: String,
+        @StringRes shortLabelRes: Int,
+        @StringRes longLabelRes: Int,
+        longLabelArg: String?,
         iconRes: Int,
         uri: String,
       ) {
         add(
           AndroidDynamicShortcutSpec(
             id = id,
-            shortLabel = shortLabel,
-            longLabel = longLabel,
+            shortLabelRes = shortLabelRes,
+            longLabelRes = longLabelRes,
+            longLabelArg = longLabelArg,
             iconRes = iconRes,
             uri = uri,
             rank = size,
@@ -45,8 +50,9 @@ internal fun dynamicShortcutSpecs(
 
       fun addStationShortcut(
         id: String,
-        shortLabel: String,
-        longLabel: String,
+        @StringRes shortLabelRes: Int,
+        @StringRes longLabelRes: Int,
+        longLabelArg: String?,
         iconRes: Int,
         stationId: String?,
       ) {
@@ -55,8 +61,9 @@ internal fun dynamicShortcutSpecs(
         if (!seenStationUris.add(uri)) return
         addShortcut(
           id = id,
-          shortLabel = shortLabel,
-          longLabel = longLabel,
+          shortLabelRes = shortLabelRes,
+          longLabelRes = longLabelRes,
+          longLabelArg = longLabelArg,
           iconRes = iconRes,
           uri = uri,
         )
@@ -64,45 +71,51 @@ internal fun dynamicShortcutSpecs(
 
       addShortcut(
         id = "surface_nearby",
-        shortLabel = "Cerca",
-        longLabel = "Ver estaciones cercanas",
+        shortLabelRes = R.string.shortcut_dynamic_nearby_short,
+        longLabelRes = R.string.shortcut_dynamic_nearby_long,
+        longLabelArg = null,
         iconRes = android.R.drawable.ic_menu_mylocation,
         uri = "biciradar://home",
       )
       addStationShortcut(
         id = "surface_home_station",
-        shortLabel = "Casa",
-        longLabel = home?.nameFull?.let { "Casa: $it" } ?: "",
+        shortLabelRes = R.string.shortcut_dynamic_home_short,
+        longLabelRes = R.string.shortcut_dynamic_home_long,
+        longLabelArg = home?.nameFull,
         iconRes = android.R.drawable.ic_menu_myplaces,
         stationId = home?.id,
       )
       addStationShortcut(
         id = "surface_work_station",
-        shortLabel = "Trabajo",
-        longLabel = work?.nameFull?.let { "Trabajo: $it" } ?: "",
+        shortLabelRes = R.string.shortcut_dynamic_work_short,
+        longLabelRes = R.string.shortcut_dynamic_work_long,
+        longLabelArg = work?.nameFull,
         iconRes = android.R.drawable.ic_menu_manage,
         stationId = work?.id,
       )
       addStationShortcut(
         id = "surface_favorite_station",
-        shortLabel = "Favorita",
-        longLabel = favorite?.nameFull ?: "",
+        shortLabelRes = R.string.shortcut_dynamic_favorite_short,
+        longLabelRes = R.string.shortcut_dynamic_favorite_long,
+        longLabelArg = favorite?.nameFull,
         iconRes = android.R.drawable.ic_menu_compass,
         stationId = favorite?.id,
       )
       if (favorite != null) {
         addShortcut(
           id = "surface_monitor_favorite",
-          shortLabel = "Monitorizar",
-          longLabel = "Monitorizar ${favorite.nameShort}",
+          shortLabelRes = R.string.shortcut_dynamic_monitor_short,
+          longLabelRes = R.string.shortcut_dynamic_monitor_long,
+          longLabelArg = favorite.nameShort,
           iconRes = android.R.drawable.ic_menu_recent_history,
           uri = "biciradar://monitor/${favorite.id}",
         )
       }
       addShortcut(
         id = "surface_favorites",
-        shortLabel = "Favoritas",
-        longLabel = "Abrir favoritas",
+        shortLabelRes = R.string.shortcut_dynamic_favorites_short,
+        longLabelRes = R.string.shortcut_dynamic_favorites_long,
+        longLabelArg = null,
         iconRes = android.R.drawable.ic_menu_agenda,
         uri = "biciradar://favorites",
       )

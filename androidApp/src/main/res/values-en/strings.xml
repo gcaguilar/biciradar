@@ -45,7 +45,16 @@
     <string name="notification_channel_widget_refresh_title">Widget updates</string>
     <string name="notification_channel_widget_refresh_description">Background service keeping widgets updated</string>
     <string name="widget_refresh_service_notification">Updating widgets…</string>
-
-    <!-- AppFunctions -->
-    <string name="appfunctions_display_description">Check public bike station availability, monitor stations and manage your favorites</string>
+    <string name="shortcut_dynamic_nearby_short">Nearby</string>
+    <string name="shortcut_dynamic_nearby_long">See nearby stations</string>
+    <string name="shortcut_dynamic_home_short">Home</string>
+    <string name="shortcut_dynamic_home_long">Home: %1$s</string>
+    <string name="shortcut_dynamic_work_short">Work</string>
+    <string name="shortcut_dynamic_work_long">Work: %1$s</string>
+    <string name="shortcut_dynamic_favorite_short">Favorite</string>
+    <string name="shortcut_dynamic_favorite_long">%1$s</string>
+    <string name="shortcut_dynamic_monitor_short">Watch</string>
+    <string name="shortcut_dynamic_monitor_long">Watch %1$s</string>
+    <string name="shortcut_dynamic_favorites_short">Favorites</string>
+    <string name="shortcut_dynamic_favorites_long">Open favorites</string>
 </resources>

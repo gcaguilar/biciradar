@@ -1,5 +1,6 @@
 package com.gcaguilar.biciradar.core
 
+import com.gcaguilar.biciradar.core.geo.currentTimeMs
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -33,4 +34,12 @@ class ResolveAssistantIntent(
       searchRadiusMeters = settingsRepository.currentSearchRadiusMeters(),
     )
   }
+
+  /** Availability of [station] qualified with the freshness of the current stations state. */
+  fun availabilityOf(station: Station): AssistantAvailability =
+    assistantAvailabilityOf(
+      station = station,
+      stationsState = stationsRepository.state.value,
+      nowEpochMs = currentTimeMs(),
+    )
 }
