@@ -108,6 +108,7 @@ private fun CommuteContent(
       colors = colors,
       context = context,
       targetUri = homeState.stationId?.let { "biciradar://station/$it" } ?: "biciradar://favorites",
+      refreshable = homeState.stationId == null && snapshot.isDataFresh == false,
     )
 
     Spacer(modifier = GlanceModifier.height(8.dp))
@@ -119,6 +120,7 @@ private fun CommuteContent(
       colors = colors,
       context = context,
       targetUri = workState.stationId?.let { "biciradar://station/$it" } ?: "biciradar://favorites",
+      refreshable = workState.stationId == null && snapshot.isDataFresh == false,
     )
   }
 }
@@ -131,6 +133,7 @@ private fun CommutePlaceRow(
   colors: androidx.glance.color.ColorProviders,
   context: Context,
   targetUri: String,
+  refreshable: Boolean,
 ) {
   Column(
     modifier =
@@ -139,10 +142,14 @@ private fun CommutePlaceRow(
         .background(colors.surface)
         .padding(10.dp)
         .clickable(
-          actionStartActivity(
-            Intent(Intent.ACTION_VIEW, Uri.parse(targetUri))
-              .setClassName(context, MainActivity::class.java.name),
-          ),
+          if (refreshable) {
+            refreshWidgetsAction()
+          } else {
+            actionStartActivity(
+              Intent(Intent.ACTION_VIEW, Uri.parse(targetUri))
+                .setClassName(context, MainActivity::class.java.name),
+            )
+          },
         ),
   ) {
     Text(

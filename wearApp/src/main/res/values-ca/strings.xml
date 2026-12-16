@@ -64,6 +64,8 @@
     <string name="wear_feedback_open_phone">Obre BiciRadar al mòbil per activar aquesta ruta</string>
     <string name="wear_feedback_route_failed">No s\'ha pogut obrir la ruta al telèfon</string>
     <string name="wear_tile_no_nearby">No hi ha estacions properes.\nObre l\'app</string>
+    <string name="wear_tile_no_nearby_refresh">No hi ha estacions properes.\nToca per actualitzar</string>
+    <string name="wear_tile_tap_to_refresh">Toca per actualitzar</string>
     <string name="wear_tile_metrics">Bicis: %1$d · Ancoratges: %2$d</string>
     <string name="wear_cd_bikes">%1$d bicis</string>
     <string name="wear_cd_docks">%1$d ancoratges</string>

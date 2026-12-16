@@ -6,6 +6,7 @@ import android.content.Intent
 import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.DimensionBuilders.expand
 import androidx.wear.protolayout.LayoutElementBuilders
+import androidx.wear.protolayout.ModifiersBuilders
 import androidx.wear.protolayout.TimelineBuilders
 import androidx.wear.protolayout.material3.MaterialScope
 import androidx.wear.protolayout.material3.appCard
@@ -31,6 +32,9 @@ class FavoriteStationTileService :
     }
 
     val graph = WearAppGraph.graph
+    if (requestParams.currentState.lastClickableId == CLICKABLE_REFRESH) {
+      refreshWearStationData(graph)
+    }
     graph.syncFavoritesFromPeer.execute()
     val snapshot = graph.getCachedStationSnapshot.execute()
     val fallbackStation =
@@ -55,11 +59,16 @@ class FavoriteStationTileService :
         mainSlot = {
           appCard(
             onClick =
-              protoLayoutScope.clickable(
-                pendingIntent = openStationPendingIntent(tileState.stationId),
-                id = CLICKABLE_OPEN_FAVORITE,
-                fallbackAction = openAppAction(tileState.stationId),
-              ),
+              if (tileState.refreshable) {
+                // Tapping re-requests the tile; tileResponse forces a data refresh.
+                refreshClickable()
+              } else {
+                protoLayoutScope.clickable(
+                  pendingIntent = openStationPendingIntent(tileState.stationId),
+                  id = CLICKABLE_OPEN_FAVORITE,
+                  fallbackAction = openAppAction(tileState.stationId),
+                )
+              },
             modifier = LayoutModifier.contentDescription(tileContentDescription(tileState)),
             height = expand(),
             title = { text(tileState.title.layoutString) },
@@ -89,6 +98,13 @@ class FavoriteStationTileService :
           ).build(),
       ).build()
   }
+
+  private fun refreshClickable(): ModifiersBuilders.Clickable =
+    ModifiersBuilders.Clickable
+      .Builder()
+      .setId(CLICKABLE_REFRESH)
+      .setOnClick(ActionBuilders.LoadAction.Builder().build())
+      .build()
 
   private fun openAppAction(stationId: String?): ActionBuilders.Action {
     val activityBuilder =
@@ -147,6 +163,7 @@ class FavoriteStationTileService :
 
   companion object {
     private const val CLICKABLE_OPEN_FAVORITE = "open_favorite"
+    private const val CLICKABLE_REFRESH = "refresh"
     private const val PENDING_INTENT_REQUEST_CODE = 2000
     private const val EMPTY_TILE_RESOURCES_VERSION = "empty"
     private const val TILE_FRESHNESS_INTERVAL_MILLIS = 60_000L

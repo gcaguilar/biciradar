@@ -64,6 +64,8 @@
     <string name="wear_feedback_open_phone">Open BiciRadar on your phone to start this route</string>
     <string name="wear_feedback_route_failed">Couldn\'t open the route on the phone</string>
     <string name="wear_tile_no_nearby">No nearby stations.\nOpen the app</string>
+    <string name="wear_tile_no_nearby_refresh">No nearby stations.\nTap to refresh</string>
+    <string name="wear_tile_tap_to_refresh">Tap to refresh</string>
     <string name="wear_tile_metrics">Bikes: %1$d · Slots: %2$d</string>
     <string name="wear_cd_bikes">%1$d bikes</string>
     <string name="wear_cd_docks">%1$d slots</string>

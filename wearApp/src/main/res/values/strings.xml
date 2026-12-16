@@ -64,6 +64,8 @@
     <string name="wear_feedback_open_phone">Abre BiciRadar en el móvil para activar esta ruta</string>
     <string name="wear_feedback_route_failed">No se pudo abrir la ruta en el teléfono</string>
     <string name="wear_tile_no_nearby">Sin estaciones cercanas.\nAbre la app</string>
+    <string name="wear_tile_no_nearby_refresh">Sin estaciones cercanas.\nToca para actualizar</string>
+    <string name="wear_tile_tap_to_refresh">Toca para actualizar</string>
     <string name="wear_tile_metrics">Bicis: %1$d · Huecos: %2$d</string>
     <string name="wear_cd_bikes">%1$d bicis</string>
     <string name="wear_cd_docks">%1$d huecos</string>

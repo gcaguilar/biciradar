@@ -11,7 +11,7 @@
     <string name="shortcut_show_station">Find station</string>
     <string name="widget_favorite_description">Quick status for your favorite station</string>
     <string name="widget_favorite_empty_title">Bici Radar</string>
-    <string name="widget_open_app_to_refresh">Open the app to refresh</string>
+    <string name="widget_open_app_to_refresh">Tap to refresh</string>
     <string name="widget_configure_favorite">Set a favorite station</string>
     <string name="widget_no_location_permission">Location permission required</string>
     <string name="widget_data_unavailable">Data unavailable</string>

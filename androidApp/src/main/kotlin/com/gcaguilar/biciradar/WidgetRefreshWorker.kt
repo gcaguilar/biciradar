@@ -12,7 +12,6 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import kotlinx.coroutines.runBlocking
 import java.util.concurrent.TimeUnit
 
 class WidgetRefreshWorker(
@@ -105,14 +104,12 @@ class WidgetRefreshWorker(
       }
     }
 
-    private fun updateAllWidgets(context: Context) {
-      runBlocking {
-        FavoriteStationWidget().updateAll(context)
-        NearbyStationsWidget().updateAll(context)
-        QuickActionsWidget().updateAll(context)
-        CommuteWidget().updateAll(context)
-        AllFavoritesWidget().updateAll(context)
-      }
+    internal suspend fun updateAllWidgets(context: Context) {
+      FavoriteStationWidget().updateAll(context)
+      NearbyStationsWidget().updateAll(context)
+      QuickActionsWidget().updateAll(context)
+      CommuteWidget().updateAll(context)
+      AllFavoritesWidget().updateAll(context)
     }
 
     private val providers =

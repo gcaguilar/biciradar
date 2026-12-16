@@ -55,6 +55,8 @@ private fun NearbyStationsContent(
 ) {
   val stations = snapshot.nearbyStations.take(3)
   val colors = GlanceTheme.colors
+  val emptyState = nearbyWidgetEmptyState(snapshot)
+  val refreshable = stations.isEmpty() && emptyState.isRefreshable()
 
   Column(
     modifier =
@@ -63,10 +65,14 @@ private fun NearbyStationsContent(
         .background(colors.surface)
         .padding(14.dp)
         .clickable(
-          actionStartActivity(
-            Intent(Intent.ACTION_VIEW, Uri.parse("biciradar://home"))
-              .setClassName(context, MainActivity::class.java.name),
-          ),
+          if (refreshable) {
+            refreshWidgetsAction()
+          } else {
+            actionStartActivity(
+              Intent(Intent.ACTION_VIEW, Uri.parse("biciradar://home"))
+                .setClassName(context, MainActivity::class.java.name),
+            )
+          },
         ),
   ) {
     Text(
@@ -84,7 +90,7 @@ private fun NearbyStationsContent(
       Spacer(modifier = GlanceModifier.height(12.dp))
       val emptyMessage =
         widgetEmptyMessage(
-          state = nearbyWidgetEmptyState(snapshot),
+          state = emptyState,
           configureFavorite = context.getString(R.string.widget_configure_favorite),
           noLocationPermission = context.getString(R.string.widget_no_location_permission),
           openAppToRefresh = context.getString(R.string.widget_open_app_to_refresh),

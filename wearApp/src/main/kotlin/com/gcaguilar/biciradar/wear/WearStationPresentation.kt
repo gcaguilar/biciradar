@@ -58,6 +58,8 @@ internal data class WearFavoriteTileState(
   val label: String? = null,
   val updatedText: String? = null,
   val stationId: String? = null,
+  /** True when tapping the tile can recover the state by itself (forced data refresh). */
+  val refreshable: Boolean = false,
 )
 
 internal data class WearMonitoringSurfaceState(
@@ -158,8 +160,17 @@ internal fun wearFavoriteTileState(
       )
     }
 
+    WearFavoriteSurfaceKind.OpenAppToRefresh -> {
+      WearFavoriteTileState(
+        title = surface.title,
+        body = text.get(R.string.wear_tile_tap_to_refresh),
+        label = snapshot?.state?.cityName,
+        stationId = surface.stationId,
+        refreshable = true,
+      )
+    }
+
     WearFavoriteSurfaceKind.ConfigureFavorite,
-    WearFavoriteSurfaceKind.OpenAppToRefresh,
     WearFavoriteSurfaceKind.DataUnavailable,
     -> {
       WearFavoriteTileState(
@@ -226,3 +237,21 @@ private fun Station.toWearSavedPlaceSurfaceState(
     bikesAvailable = bikesAvailable,
     docksAvailable = slotsFree,
   )
+
+/**
+ * User-initiated refresh used by tile tap-to-refresh. Failures keep the cached snapshot, so
+ * the tile still renders its explicit stale/empty state instead of fabricated availability.
+ */
+internal suspend fun refreshWearStationData(graph: com.gcaguilar.biciradar.core.SharedGraph) {
+  try {
+    kotlinx.coroutines.withTimeoutOrNull(TILE_REFRESH_TIMEOUT_MS) {
+      graph.refreshStationDataIfNeeded.execute(forceRefresh = true)
+    }
+  } catch (cancellation: kotlinx.coroutines.CancellationException) {
+    throw cancellation
+  } catch (_: Exception) {
+    // Keep the cached snapshot; the tile renders its explicit stale state.
+  }
+}
+
+private const val TILE_REFRESH_TIMEOUT_MS = 8_000L

@@ -6,6 +6,7 @@ import android.content.Intent
 import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.DimensionBuilders.expand
 import androidx.wear.protolayout.LayoutElementBuilders
+import androidx.wear.protolayout.ModifiersBuilders
 import androidx.wear.protolayout.TimelineBuilders
 import androidx.wear.protolayout.material3.MaterialScope
 import androidx.wear.protolayout.material3.appCard
@@ -34,6 +35,9 @@ class NearbyStationsTileService :
     }
 
     val graph = WearAppGraph.graph
+    if (requestParams.currentState.lastClickableId == CLICKABLE_REFRESH) {
+      refreshWearStationData(graph)
+    }
     graph.syncFavoritesFromPeer.execute()
     val snapshot = graph.getCachedStationSnapshot.execute()
     val nearbyStation = graph.getNearestStations.execute(limit = 1).firstOrNull()
@@ -41,7 +45,17 @@ class NearbyStationsTileService :
 
     val mainContent: LayoutElementBuilders.LayoutElement =
       if (nearbyStation == null) {
-        text(wearText.get(R.string.wear_tile_no_nearby).layoutString)
+        if (snapshot?.state?.hasLocationPermission == false) {
+          // Missing location permission is a real blocker: only the app can ask for it.
+          text(wearText.get(R.string.wear_tile_no_nearby).layoutString)
+        } else {
+          appCard(
+            onClick =
+              refreshClickable(),
+            height = expand(),
+            title = { text(wearText.get(R.string.wear_tile_no_nearby_refresh).layoutString) },
+          )
+        }
       } else {
         appCard(
           onClick =
@@ -92,6 +106,13 @@ class NearbyStationsTileService :
           ).build(),
       ).build()
   }
+
+  private fun refreshClickable(): ModifiersBuilders.Clickable =
+    ModifiersBuilders.Clickable
+      .Builder()
+      .setId(CLICKABLE_REFRESH)
+      .setOnClick(ActionBuilders.LoadAction.Builder().build())
+      .build()
 
   private fun openAppAction(stationId: String): ActionBuilders.Action {
     val activityBuilder =
@@ -146,6 +167,8 @@ class NearbyStationsTileService :
     }
 
   companion object {
+    private const val CLICKABLE_REFRESH = "refresh"
+
     fun requestUpdate(context: Context) {
       runCatching {
         TileService.getUpdater(context.applicationContext).requestUpdate(NearbyStationsTileService::class.java)

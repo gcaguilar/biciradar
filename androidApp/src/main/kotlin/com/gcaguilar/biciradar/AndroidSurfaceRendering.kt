@@ -141,6 +141,10 @@ internal enum class AndroidWidgetEmptyState {
   DataUnavailable,
 }
 
+/** Stale or unavailable data can be recovered by a tap; permission and setup states need the app. */
+internal fun AndroidWidgetEmptyState.isRefreshable(): Boolean =
+  this == AndroidWidgetEmptyState.OpenAppToRefresh || this == AndroidWidgetEmptyState.DataUnavailable
+
 internal data class AndroidQuickActionsState(
   val monitorUri: String,
   val requiresConfiguration: Boolean,

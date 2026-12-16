@@ -57,6 +57,8 @@ private fun FavoriteStationContent(
 ) {
   val favorite = snapshot.favoriteStation
   val colors = GlanceTheme.colors
+  val emptyState = widgetEmptyState(snapshot)
+  val refreshable = favorite == null && emptyState.isRefreshable()
 
   Column(
     modifier =
@@ -65,12 +67,16 @@ private fun FavoriteStationContent(
         .background(colors.surface)
         .padding(14.dp)
         .clickable(
-          actionStartActivity(
-            Intent(
-              Intent.ACTION_VIEW,
-              Uri.parse(favorite?.let { "biciradar://station/${it.id}" } ?: "biciradar://favorites"),
-            ).setClassName(context, MainActivity::class.java.name),
-          ),
+          if (refreshable) {
+            refreshWidgetsAction()
+          } else {
+            actionStartActivity(
+              Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse(favorite?.let { "biciradar://station/${it.id}" } ?: "biciradar://favorites"),
+              ).setClassName(context, MainActivity::class.java.name),
+            )
+          },
         ),
   ) {
     if (favorite == null) {
@@ -88,7 +94,7 @@ private fun FavoriteStationContent(
       Text(
         text =
           widgetEmptyMessage(
-            state = widgetEmptyState(snapshot),
+            state = emptyState,
             configureFavorite = context.getString(R.string.widget_configure_favorite),
             noLocationPermission = context.getString(R.string.widget_no_location_permission),
             openAppToRefresh = context.getString(R.string.widget_open_app_to_refresh),
@@ -119,11 +125,13 @@ private fun FavoriteStationContent(
           )
         }
       }
-      Spacer(modifier = GlanceModifier.height(8.dp))
-      Text(
-        text = context.getString(R.string.widget_open_app_to_refresh),
-        style = TextStyle(color = colors.onSurfaceVariant, fontSize = 11.sp),
-      )
+      if (refreshable) {
+        Spacer(modifier = GlanceModifier.height(8.dp))
+        Text(
+          text = context.getString(R.string.widget_open_app_to_refresh),
+          style = TextStyle(color = colors.onSurfaceVariant, fontSize = 11.sp),
+        )
+      }
     } else {
       Text(
         text = favorite.name,
