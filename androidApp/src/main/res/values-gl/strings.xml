@@ -19,20 +19,20 @@
     <string name="widget_nearby_description">Estado rápido das estacións próximas</string>
     <string name="widget_all_favorites_title">As miñas favoritas</string>
     <string name="widget_all_favorites_description">Estado de todas as túas estacións favoritas</string>
-    <string name="widget_quick_actions_description">Acceso rápido ao mapa, favoritas e monitorización</string>
+    <string name="widget_quick_actions_description">Acceso rápido ao mapa, favoritas e vixilancia</string>
     <string name="widget_commute_title">Casa e traballo</string>
     <string name="widget_commute_description">Acceso rápido ás túas estacións de casa e traballo</string>
     <string name="widget_saved_place_home">Casa</string>
     <string name="widget_saved_place_work">Traballo</string>
     <string name="widget_saved_place_missing_title">Sen configurar</string>
     <string name="widget_configure_saved_places">Escolle as túas estacións</string>
-    <string name="widget_action_monitor">Monitorizar</string>
+    <string name="widget_action_monitor">Vixiar</string>
     <string name="widget_action_configure">Configurar</string>
     <string name="widget_action_notifications">Permiso</string>
     
     <!-- Notification Actions -->
     <string name="notification_action_stop">Deter</string>
-    <string name="notification_action_add_favorite">Favorito</string>
+    <string name="notification_action_add_favorite">Gardar</string>
     <string name="notification_action_remove_favorite">Quitar</string>
     <string name="notification_action_share">Compartir</string>
     <string name="notification_action_map">Mapa</string>
@@ -40,8 +40,8 @@
     <string name="notification_monitoring_multiple_title">Vixiando %1$d estacións</string>
     
     <!-- Notification Channel -->
-    <string name="notification_channel_monitoring_title">Monitorización de estacións</string>
-    <string name="notification_channel_monitoring_description">Notificacións persistentes durante a monitorización de ocos nas estacións</string>
+    <string name="notification_channel_monitoring_title">Vixilancia de estacións</string>
+    <string name="notification_channel_monitoring_description">Notificacións persistentes durante a vixilancia de ocos nas estacións</string>
     <string name="notification_channel_widget_refresh_title">Actualización de widgets</string>
     <string name="notification_channel_widget_refresh_description">Servizo en segundo plano que mantén os widgets actualizados</string>
     <string name="widget_refresh_service_notification">Actualizando widgets…</string>

@@ -114,7 +114,7 @@ struct WatchDashboardView: View {
                 }
 
                 if let monitoringSession = syncBridge.monitoringSession, monitoringSession.isActive {
-                    Section("Monitorización") {
+                    Section("Vigilancia") {
                         WatchMonitoringCard(session: monitoringSession)
                     }
                 }
@@ -350,7 +350,7 @@ private struct WatchScreenshotMonitoringView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Monitorización") {
+                Section("Vigilancia") {
                     WatchMonitoringCard(session: sampleWatchMonitoringSession)
                 }
                 Section("Cerca de ti") {
