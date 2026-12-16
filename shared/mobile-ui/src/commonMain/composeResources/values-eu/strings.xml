@@ -6,6 +6,7 @@
     <string name="favorites">Gogokoak</string>
     <string name="trip">Bidaia</string>
     <string name="settings">Ezarpenak</string>
+    <string name="preferencesTitle">Hobespenak</string>
     <string name="mapFilterBikesAndSlots">Bizikletak + Lekuak</string>
     <string name="mapFilterOnlyBikes">Biziketak bakarrik</string>
     <string name="mapFilterOnlySlots">Lekuak bakarrik</string>

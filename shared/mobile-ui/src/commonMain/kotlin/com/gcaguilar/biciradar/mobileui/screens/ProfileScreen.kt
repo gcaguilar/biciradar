@@ -1,9 +1,11 @@
 package com.gcaguilar.biciradar.mobileui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material3.AlertDialog
@@ -23,6 +26,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -99,6 +104,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.permissionsLocation
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.permissionsNotificationsLabel
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.permissionsOpenSettings
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.permissionsTitle
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.preferencesTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.privacyAndData
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.privacyDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.profileSetupCardAction
@@ -117,6 +123,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.shortcutsReviewComm
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.system
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripRoutinesDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.viewWhatsNew
+import com.gcaguilar.biciradar.mobileui.BiziCard
 import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
@@ -281,15 +288,121 @@ internal fun ProfileScreen(
         }
       }
       item {
-        BiziSectionCard(
+        SettingsGroupCard(title = stringResource(Res.string.preferencesTitle)) {
+          SettingsBlock(
+            label = stringResource(Res.string.selectedCity),
+            description = stringResource(Res.string.citySelectionSubtitle),
+          ) {
+            CitySelector(
+              selectedCity = state.selectedCity,
+              searchQuery = state.citySearchQuery,
+              filteredCities = state.filteredCities,
+              onCitySelected = onCitySelected,
+              onSearchQueryChange = onCitySearchQueryChange,
+              onClearSearchQuery = onClearCitySearchQuery,
+            )
+          }
+          SettingsDivider()
+          SettingsBlock(
+            label = stringResource(Res.string.nearbyStationRadius),
+            description = stringResource(Res.string.nearbyStationRadiusDescription),
+          ) {
+            SearchRadiusSelector(
+              selectedRadiusMeters = state.searchRadiusMeters,
+              onSearchRadiusSelected = onSearchRadiusSelected,
+            )
+          }
+          SettingsDivider()
+          SettingsBlock(
+            label = stringResource(Res.string.appearance),
+            description = stringResource(Res.string.appearanceDescription),
+          ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(BiziSpacing.xLarge)) {
+              RadiusSelectionButton(
+                modifier = Modifier.weight(1f).testTag("profile_theme_system"),
+                selected = state.themePreference == ThemePreference.System,
+                label = stringResource(Res.string.system),
+                onClick = { onThemePreferenceSelected(ThemePreference.System) },
+              )
+              RadiusSelectionButton(
+                modifier = Modifier.weight(1f).testTag("profile_theme_light"),
+                selected = state.themePreference == ThemePreference.Light,
+                label = stringResource(Res.string.light),
+                onClick = { onThemePreferenceSelected(ThemePreference.Light) },
+              )
+              RadiusSelectionButton(
+                modifier = Modifier.weight(1f).testTag("profile_theme_dark"),
+                selected = state.themePreference == ThemePreference.Dark,
+                label = stringResource(Res.string.dark),
+                onClick = { onThemePreferenceSelected(ThemePreference.Dark) },
+              )
+            }
+          }
+          if (mobilePlatform == MobileUiPlatform.IOS && state.canSelectGoogleMapsInIos) {
+            SettingsDivider()
+            SettingsBlock(
+              label = stringResource(Res.string.iPhoneRouteApp),
+              description = stringResource(Res.string.iPhoneRouteAppDescription),
+            ) {
+              Row(horizontalArrangement = Arrangement.spacedBy(BiziSpacing.xLarge)) {
+                RadiusSelectionButton(
+                  modifier = Modifier.weight(1f).testTag("profile_route_app_apple_maps"),
+                  selected = state.preferredMapApp == PreferredMapApp.AppleMaps,
+                  label = "Apple Maps",
+                  onClick = { onPreferredMapAppSelected(PreferredMapApp.AppleMaps) },
+                )
+                RadiusSelectionButton(
+                  modifier = Modifier.weight(1f).testTag("profile_route_app_google_maps"),
+                  selected = state.preferredMapApp == PreferredMapApp.GoogleMaps,
+                  label = "Google Maps",
+                  onClick = { onPreferredMapAppSelected(PreferredMapApp.GoogleMaps) },
+                )
+              }
+              Text(
+                stringResource(Res.string.iPhoneRouteAppFallback),
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalBiziColors.current.muted,
+              )
+            }
+          }
+        }
+      }
+      item {
+        // Canonical home for alerts and routines. Contextual entry points (station bell,
+        // Favorites, Trip tab) navigate to the same screens.
+        SettingsGroupCard(
+          title = stringResource(Res.string.alertsRoutinesTitle),
+          modifier = Modifier.testTag(BiziTestTags.ProfileAlertsRoutinesSection),
+        ) {
+          SettingsActionRow(
+            title = stringResource(Res.string.savedPlaceAlertsProfileAction),
+            description = stringResource(Res.string.savedPlaceAlertsProfileSubtitle),
+            onClick = onOpenAlerts,
+            testTag = BiziTestTags.ProfileAlertsAction,
+          )
+          SettingsActionRow(
+            title = stringResource(Res.string.routinesManage),
+            description = stringResource(Res.string.tripRoutinesDescription),
+            onClick = onOpenRoutines,
+            testTag = BiziTestTags.ProfileRoutinesAction,
+          )
+          SettingsActionRow(
+            title = stringResource(Res.string.shortcuts),
+            description = stringResource(Res.string.shortcutsReviewCommands, mobilePlatform.profileAssistantName()),
+            onClick = onOpenShortcuts,
+            testTag = BiziTestTags.ProfileShortcutsAction,
+          )
+        }
+      }
+      item {
+        SettingsGroupCard(
           title = stringResource(Res.string.permissionsTitle),
-          actionLabel = stringResource(Res.string.permissionsOpenSettings),
-          onAction = onOpenAppSettings,
-          actionTestTag = BiziTestTags.ProfileOpenSettings,
-          contentSpacing = BiziSpacing.medium,
           modifier = Modifier.testTag(BiziTestTags.ProfilePermissionsSection),
         ) {
-          Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.medium)) {
+          Column(
+            modifier = Modifier.padding(horizontal = BiziSpacing.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(BiziSpacing.medium),
+          ) {
             PermissionStatusRow(
               label = stringResource(Res.string.permissionsLocationLabel),
               status = state.locationPermissionStatus,
@@ -301,208 +414,63 @@ internal fun ProfileScreen(
               statusTestTag = BiziTestTags.ProfileNotificationsPermissionStatus,
             )
           }
-        }
-      }
-      item {
-        BiziSectionCard(
-          title = stringResource(Res.string.shortcuts),
-          description = stringResource(Res.string.shortcutsReviewCommands, mobilePlatform.profileAssistantName()),
-          actionLabel = stringResource(Res.string.openShortcutsGuide),
-          onAction = onOpenShortcuts,
-          actionTestTag = BiziTestTags.ProfileShortcutsAction,
-        )
-      }
-      item {
-        // Canonical home for alerts and routines. Contextual entry points (station bell,
-        // Favorites, Trip tab) navigate to the same screens.
-        val authenticated = state.authState == AuthState.Authenticated
-        BiziSectionCard(
-          title = stringResource(Res.string.alertsRoutinesTitle),
-          description =
-            stringResource(
-              if (authenticated) {
-                Res.string.accountSignedInDescription
-              } else {
-                Res.string.accountLocalOnlyDescription
-              },
-            ),
-          modifier = Modifier.testTag(BiziTestTags.ProfileAlertsRoutinesSection),
-          contentSpacing = BiziSpacing.medium,
-        ) {
-          Text(
-            text = stringResource(Res.string.savedPlaceAlertsProfileSubtitle),
-            style = MaterialTheme.typography.bodySmall,
-            color = LocalBiziColors.current.muted,
-          )
-          TextButton(
-            onClick = onOpenAlerts,
-            modifier = Modifier.testTag(BiziTestTags.ProfileAlertsAction),
-          ) {
-            Text(stringResource(Res.string.savedPlaceAlertsProfileAction))
-          }
-          Text(
-            text = stringResource(Res.string.tripRoutinesDescription),
-            style = MaterialTheme.typography.bodySmall,
-            color = LocalBiziColors.current.muted,
-          )
-          TextButton(
-            onClick = onOpenRoutines,
-            modifier = Modifier.testTag(BiziTestTags.ProfileRoutinesAction),
-          ) {
-            Text(stringResource(Res.string.routinesManage))
-          }
-        }
-      }
-      item {
-        BiziSectionCard(
-          title = stringResource(Res.string.viewWhatsNew),
-          actionLabel = stringResource(Res.string.viewWhatsNew),
-          onAction = onShowChangelog,
-          actionTestTag = BiziTestTags.ProfileChangelogAction,
-        )
-      }
-      item {
-        BiziSectionCard(
-          title = stringResource(Res.string.nearbyStationRadius),
-          description = stringResource(Res.string.nearbyStationRadiusDescription),
-          contentSpacing = BiziSpacing.xxLarge,
-        ) {
-          SearchRadiusSelector(
-            selectedRadiusMeters = state.searchRadiusMeters,
-            onSearchRadiusSelected = onSearchRadiusSelected,
+          SettingsActionRow(
+            title = stringResource(Res.string.permissionsOpenSettings),
+            onClick = onOpenAppSettings,
+            testTag = BiziTestTags.ProfileOpenSettings,
           )
         }
-      }
-      item {
-        BiziSectionCard(
-          title = stringResource(Res.string.selectedCity),
-          description = stringResource(Res.string.citySelectionSubtitle),
-          contentSpacing = BiziSpacing.xxLarge,
-        ) {
-          CitySelector(
-            selectedCity = state.selectedCity,
-            searchQuery = state.citySearchQuery,
-            filteredCities = state.filteredCities,
-            onCitySelected = onCitySelected,
-            onSearchQueryChange = onCitySearchQueryChange,
-            onClearSearchQuery = onClearCitySearchQuery,
-          )
-        }
-      }
-      item {
-        BiziSectionCard(
-          title = stringResource(Res.string.appearance),
-          description = stringResource(Res.string.appearanceDescription),
-          contentSpacing = BiziSpacing.xxLarge,
-        ) {
-          Row(horizontalArrangement = Arrangement.spacedBy(BiziSpacing.xLarge)) {
-            RadiusSelectionButton(
-              modifier = Modifier.weight(1f).testTag("profile_theme_system"),
-              selected = state.themePreference == ThemePreference.System,
-              label = stringResource(Res.string.system),
-              onClick = { onThemePreferenceSelected(ThemePreference.System) },
-            )
-            RadiusSelectionButton(
-              modifier = Modifier.weight(1f).testTag("profile_theme_light"),
-              selected = state.themePreference == ThemePreference.Light,
-              label = stringResource(Res.string.light),
-              onClick = { onThemePreferenceSelected(ThemePreference.Light) },
-            )
-            RadiusSelectionButton(
-              modifier = Modifier.weight(1f).testTag("profile_theme_dark"),
-              selected = state.themePreference == ThemePreference.Dark,
-              label = stringResource(Res.string.dark),
-              onClick = { onThemePreferenceSelected(ThemePreference.Dark) },
-            )
-          }
-        }
-      }
-      if (mobilePlatform == MobileUiPlatform.IOS && state.canSelectGoogleMapsInIos) {
-        item {
-          BiziSectionCard(
-            title = stringResource(Res.string.iPhoneRouteApp),
-            description = stringResource(Res.string.iPhoneRouteAppDescription),
-            contentSpacing = BiziSpacing.xxLarge,
-          ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(BiziSpacing.xLarge)) {
-              RadiusSelectionButton(
-                modifier = Modifier.weight(1f).testTag("profile_route_app_apple_maps"),
-                selected = state.preferredMapApp == PreferredMapApp.AppleMaps,
-                label = "Apple Maps",
-                onClick = { onPreferredMapAppSelected(PreferredMapApp.AppleMaps) },
-              )
-              RadiusSelectionButton(
-                modifier = Modifier.weight(1f).testTag("profile_route_app_google_maps"),
-                selected = state.preferredMapApp == PreferredMapApp.GoogleMaps,
-                label = "Google Maps",
-                onClick = { onPreferredMapAppSelected(PreferredMapApp.GoogleMaps) },
-              )
-            }
-            Text(
-              stringResource(Res.string.iPhoneRouteAppFallback),
-              style = MaterialTheme.typography.bodySmall,
-              color = LocalBiziColors.current.muted,
-            )
-          }
-        }
-      }
-      item {
-        BiziSectionCard(
-          title = stringResource(Res.string.rateApp),
-          actionLabel = stringResource(Res.string.rateApp),
-          onAction = onRateApp,
-          actionTestTag = "profile_rate_action",
-        )
-      }
-      item {
-        BiziSectionCard(
-          title = stringResource(Res.string.feedbackAndSuggestions),
-          description = stringResource(Res.string.feedbackDescription),
-          actionLabel = stringResource(Res.string.openFeedbackForm),
-          onAction = onOpenFeedback,
-          actionTestTag = "profile_feedback_action",
-        )
-      }
-      item {
-        BiziSectionCard(
-          title = stringResource(Res.string.clearUsageTitle),
-          description = stringResource(Res.string.clearUsageDescription),
-          actionLabel = stringResource(Res.string.clearUsageTitle),
-          onAction = { confirmClearUsage = true },
-          actionTestTag = BiziTestTags.ProfileClearUsageData,
-        )
       }
       item {
         val uriHandler = LocalUriHandler.current
-        BiziSectionCard(
-          title = stringResource(Res.string.privacyAndData),
-          description = stringResource(Res.string.privacyDescription),
-          actionLabel = stringResource(Res.string.openPrivacyPolicy),
-          onAction = { uriHandler.openUri("https://gcaguilar.github.io/biciradar-privacy-policy/") },
-          actionTestTag = "profile_privacy_action",
-        )
-        Spacer(modifier = Modifier.height(BiziSpacing.xLarge))
-        BiziSectionCard(
-          title = stringResource(Res.string.dataSourceTitle),
-          description = stringResource(Res.string.dataSourceDescription),
-          onClick = { showDataSourcesDialog = true },
-          modifier = Modifier.testTag(BiziTestTags.ProfileDataSourceCard),
-        ) {
-          Text(
-            text = stringResource(Res.string.dataSourceDetailsAction),
-            style = MaterialTheme.typography.bodySmall,
-            color = LocalBiziColors.current.blue,
-            fontWeight = FontWeight.SemiBold,
+        SettingsGroupCard(title = stringResource(Res.string.privacyAndData)) {
+          SettingsActionRow(
+            title = stringResource(Res.string.openPrivacyPolicy),
+            description = stringResource(Res.string.privacyDescription),
+            onClick = { uriHandler.openUri("https://gcaguilar.github.io/biciradar-privacy-policy/") },
+            testTag = "profile_privacy_action",
+          )
+          SettingsActionRow(
+            title = stringResource(Res.string.dataSourceTitle),
+            description = stringResource(Res.string.dataSourceDescription),
+            onClick = { showDataSourcesDialog = true },
+            testTag = BiziTestTags.ProfileDataSourceCard,
+          )
+          SettingsActionRow(
+            title = stringResource(Res.string.clearUsageTitle),
+            description = stringResource(Res.string.clearUsageDescription),
+            onClick = { confirmClearUsage = true },
+            testTag = BiziTestTags.ProfileClearUsageData,
+            destructive = true,
           )
         }
       }
       item {
-        BiziSectionCard(
+        SettingsGroupCard(
           title = stringResource(Res.string.aboutAppTitle),
-          contentSpacing = BiziSpacing.medium,
           modifier = Modifier.testTag(BiziTestTags.ProfileAboutSection),
         ) {
-          Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.medium)) {
+          SettingsActionRow(
+            title = stringResource(Res.string.viewWhatsNew),
+            onClick = onShowChangelog,
+            testTag = BiziTestTags.ProfileChangelogAction,
+          )
+          SettingsActionRow(
+            title = stringResource(Res.string.rateApp),
+            onClick = onRateApp,
+            testTag = "profile_rate_action",
+          )
+          SettingsActionRow(
+            title = stringResource(Res.string.feedbackAndSuggestions),
+            description = stringResource(Res.string.feedbackDescription),
+            onClick = onOpenFeedback,
+            testTag = "profile_feedback_action",
+          )
+          SettingsDivider()
+          Column(
+            modifier = Modifier.padding(horizontal = BiziSpacing.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(BiziSpacing.medium),
+          ) {
             ProfileInfoRow(
               label = stringResource(Res.string.appVersionLabel),
               value = state.appVersion.ifBlank { "—" },
@@ -641,6 +609,94 @@ internal fun ProfileScreen(
           Text(stringResource(Res.string.retry))
         }
       },
+    )
+  }
+}
+
+@Composable
+private fun SettingsGroupCard(
+  title: String,
+  modifier: Modifier = Modifier,
+  content: @Composable ColumnScope.() -> Unit,
+) {
+  BiziCard(modifier = modifier.fillMaxWidth()) {
+    Column(
+      modifier = Modifier.fillMaxWidth().padding(vertical = BiziSpacing.medium),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.small),
+    ) {
+      Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = LocalBiziColors.current.red,
+        modifier = Modifier.padding(horizontal = BiziSpacing.cardPadding, vertical = BiziSpacing.small),
+      )
+      content()
+    }
+  }
+}
+
+@Composable
+private fun SettingsBlock(
+  label: String,
+  description: String?,
+  content: @Composable ColumnScope.() -> Unit,
+) {
+  Column(
+    modifier = Modifier.fillMaxWidth().padding(horizontal = BiziSpacing.cardPadding),
+    verticalArrangement = Arrangement.spacedBy(BiziSpacing.medium),
+  ) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+      Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+      description?.let {
+        Text(it, style = MaterialTheme.typography.bodySmall, color = LocalBiziColors.current.muted)
+      }
+    }
+    content()
+  }
+}
+
+@Composable
+private fun SettingsDivider() {
+  HorizontalDivider(
+    modifier = Modifier.padding(horizontal = BiziSpacing.cardPadding),
+    color = LocalBiziColors.current.panel,
+  )
+}
+
+@Composable
+private fun SettingsActionRow(
+  title: String,
+  onClick: () -> Unit,
+  testTag: String,
+  description: String? = null,
+  destructive: Boolean = false,
+) {
+  val colors = LocalBiziColors.current
+  Row(
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .clickable(onClick = onClick)
+        .testTag(testTag)
+        .padding(horizontal = BiziSpacing.cardPadding, vertical = BiziSpacing.medium),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(BiziSpacing.medium),
+  ) {
+    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+      Text(
+        text = title,
+        style = MaterialTheme.typography.bodyLarge,
+        color = if (destructive) MaterialTheme.colorScheme.error else colors.ink,
+      )
+      description?.let {
+        Text(it, style = MaterialTheme.typography.bodySmall, color = colors.muted)
+      }
+    }
+    Icon(
+      imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+      contentDescription = null,
+      tint = colors.muted,
     )
   }
 }

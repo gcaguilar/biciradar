@@ -6,6 +6,7 @@
     <string name="favorites">Favorites</string>
     <string name="trip">Trip</string>
     <string name="settings">Settings</string>
+    <string name="preferencesTitle">Preferences</string>
     <string name="mapFilterBikesAndSlots">Bikes + Slots</string>
     <string name="mapFilterOnlyBikes">Bikes only</string>
     <string name="mapFilterOnlySlots">Slots only</string>
