@@ -6,9 +6,11 @@ import com.gcaguilar.biciradar.core.SavedPlaceAlertRule
 import com.gcaguilar.biciradar.core.SavedPlaceAlertTarget
 import com.gcaguilar.biciradar.core.auth.AuthState
 import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccess
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsLoginState
 import com.gcaguilar.biciradar.mobileui.usecases.isSavedPlaceAlertPaused
 import com.gcaguilar.biciradar.mobileui.usecases.savedPlaceAlertsAccess
 import com.gcaguilar.biciradar.testutils.FakeSavedPlaceAlertsRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -152,5 +154,68 @@ class SavedPlaceAlertsAccessViewModelTest {
       assertEquals(1, signedIn.rules.size)
       assertEquals(SavedPlaceAlertsAccess.Available, signedIn.access)
       assertFalse(isSavedPlaceAlertPaused(signedIn.rules.single(), signedIn.access))
+    }
+
+  @Test
+  fun `sign in exposes progress and ignores a second tap while running`() =
+    runTest(dispatcher) {
+      val auth = AlertsTestAuthProvider(AuthState.Anonymous, loginResult = true)
+      val gate = CompletableDeferred<Unit>()
+      auth.loginGate = gate
+      val viewModel = SavedPlaceAlertsViewModel(RecordingAlertsRepository(), alertsAccess(auth))
+      advanceUntilIdle()
+
+      viewModel.onSignIn()
+      advanceUntilIdle()
+      assertTrue(viewModel.alertsLoginState.value.inProgress)
+
+      viewModel.onSignIn()
+      advanceUntilIdle()
+      assertEquals(1, auth.loginCalls)
+
+      gate.complete(Unit)
+      advanceUntilIdle()
+      assertEquals(SavedPlaceAlertsLoginState(), viewModel.alertsLoginState.value)
+      assertEquals(SavedPlaceAlertsAccess.Available, viewModel.uiState.value.access)
+    }
+
+  @Test
+  fun `failed sign in exposes error and keeps prompt until retry succeeds`() =
+    runTest(dispatcher) {
+      val auth = AlertsTestAuthProvider(AuthState.Anonymous, loginResult = false)
+      val viewModel = SavedPlaceAlertsViewModel(RecordingAlertsRepository(), alertsAccess(auth))
+      advanceUntilIdle()
+
+      viewModel.onSignIn()
+      advanceUntilIdle()
+      assertEquals(SavedPlaceAlertsLoginState(inProgress = false, error = true), viewModel.alertsLoginState.value)
+      assertEquals(SavedPlaceAlertsAccess.SignInRequired, viewModel.uiState.value.access)
+
+      val gate = CompletableDeferred<Unit>()
+      auth.loginGate = gate
+      auth.loginResult = true
+      viewModel.onSignIn()
+      advanceUntilIdle()
+      assertEquals(SavedPlaceAlertsLoginState(inProgress = true, error = false), viewModel.alertsLoginState.value)
+
+      gate.complete(Unit)
+      advanceUntilIdle()
+      assertEquals(SavedPlaceAlertsLoginState(), viewModel.alertsLoginState.value)
+      assertEquals(SavedPlaceAlertsAccess.Available, viewModel.uiState.value.access)
+    }
+
+  @Test
+  fun `dismissing the prompt clears a sign in error`() =
+    runTest(dispatcher) {
+      val auth = AlertsTestAuthProvider(AuthState.Anonymous, loginResult = false)
+      val viewModel = SavedPlaceAlertsViewModel(RecordingAlertsRepository(), alertsAccess(auth))
+      advanceUntilIdle()
+      viewModel.onSignIn()
+      advanceUntilIdle()
+      assertTrue(viewModel.alertsLoginState.value.error)
+
+      viewModel.onSignInDismissed()
+
+      assertEquals(SavedPlaceAlertsLoginState(), viewModel.alertsLoginState.value)
     }
 }

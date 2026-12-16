@@ -8,6 +8,7 @@ import com.gcaguilar.biciradar.core.SavedPlaceAlertTarget
 import com.gcaguilar.biciradar.core.SavedPlaceAlertsRepository
 import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccess
 import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccessUseCase
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsLoginState
 import com.gcaguilar.biciradar.mobileui.usecases.savedPlaceAlertsAccess
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
@@ -76,6 +77,10 @@ class SavedPlaceAlertsViewModel(
       savedPlaceAlertsRepository.upsertRule(target, condition)
     }
   }
+
+  val alertsLoginState: StateFlow<SavedPlaceAlertsLoginState> get() = savedPlaceAlertsAccessUseCase.loginState
+
+  fun onSignInDismissed() = savedPlaceAlertsAccessUseCase.clearLoginError()
 
   fun onSignIn() {
     viewModelScope.launch { savedPlaceAlertsAccessUseCase.login() }

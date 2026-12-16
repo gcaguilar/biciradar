@@ -5,7 +5,11 @@ import com.gcaguilar.biciradar.core.auth.AuthProvider
 import com.gcaguilar.biciradar.core.auth.AuthState
 import com.gcaguilar.biciradar.core.backend.BackendConfig
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * Whether saved-place alerts can actually be delivered. They are pushed by the
@@ -38,6 +42,12 @@ fun isSavedPlaceAlertPaused(
   access: SavedPlaceAlertsAccess,
 ): Boolean = rule.isEnabled && access != SavedPlaceAlertsAccess.Available
 
+/** Progress and outcome of the sign-in started from the saved-place alert prompt. */
+data class SavedPlaceAlertsLoginState(
+  val inProgress: Boolean = false,
+  val error: Boolean = false,
+)
+
 /** Exposes the account state that gates saved-place alerts and the sign-in action. */
 @Inject
 class SavedPlaceAlertsAccessUseCase(
@@ -50,5 +60,39 @@ class SavedPlaceAlertsAccessUseCase(
 
   fun currentAccess(): SavedPlaceAlertsAccess = savedPlaceAlertsAccess(authState.value, isBackendConfigured)
 
-  suspend fun login(): Boolean = authProvider.login()
+  private val _loginState = MutableStateFlow(SavedPlaceAlertsLoginState())
+  val loginState: StateFlow<SavedPlaceAlertsLoginState> = _loginState.asStateFlow()
+
+  /**
+   * Signs in, exposing progress and failure through [loginState]. A call made while another
+   * sign-in is running is ignored and returns false.
+   */
+  suspend fun login(): Boolean {
+    var started = false
+    _loginState.update { current ->
+      if (current.inProgress) {
+        current
+      } else {
+        started = true
+        SavedPlaceAlertsLoginState(inProgress = true)
+      }
+    }
+    if (!started) return false
+    val success =
+      try {
+        authProvider.login()
+      } catch (cancelled: CancellationException) {
+        _loginState.value = SavedPlaceAlertsLoginState()
+        throw cancelled
+      } catch (_: Exception) {
+        false
+      }
+    _loginState.value = SavedPlaceAlertsLoginState(error = !success)
+    return success
+  }
+
+  /** Forgets a previous sign-in failure, e.g. when the prompt is dismissed. */
+  fun clearLoginError() {
+    _loginState.update { if (it.inProgress) it else SavedPlaceAlertsLoginState() }
+  }
 }

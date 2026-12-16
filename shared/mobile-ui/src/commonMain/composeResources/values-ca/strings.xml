@@ -530,4 +530,11 @@
     <string name="savedPlaceAlertsLocalTitle">Alertes no disponibles</string>
     <string name="savedPlaceAlertsLocalBody">Les alertes no estan disponibles en mode local: aquesta versió no està connectada al servei d\'alertes.</string>
     <string name="savedPlaceAlertsNotNow">Ara no</string>
+    <string name="alertsRoutinesTitle">Alertes i rutines</string>
+    <string name="clearUsageTitle">Esborra les dades d\'ús</string>
+    <string name="clearUsageDescription">Esborra el que l\'app ha après en aquest dispositiu per suggerir-te Casa/Feina (les estacions que obres). No s\'esborren els teus favorits ni els llocs desats.</string>
+    <string name="clearUsageConfirmTitle">Vols esborrar les dades d\'ús?</string>
+    <string name="clearUsageConfirmBody">S\'oblidaran les estacions que has obert per suggerir-te Casa/Feina. Els teus favorits, els llocs desats i les alertes no s\'esborren.</string>
+    <string name="clearUsageConfirmAction">Esborra</string>
+    <string name="clearUsageDone">Dades d\'ús esborrades.</string>
 </resources>

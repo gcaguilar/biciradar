@@ -532,4 +532,11 @@
     <string name="savedPlaceAlertsLocalTitle">Alertas non dispoñibles</string>
     <string name="savedPlaceAlertsLocalBody">As alertas non están dispoñibles en modo local: esta versión non está conectada ao servizo de alertas.</string>
     <string name="savedPlaceAlertsNotNow">Agora non</string>
+    <string name="alertsRoutinesTitle">Alertas e rutinas</string>
+    <string name="clearUsageTitle">Borrar datos de uso</string>
+    <string name="clearUsageDescription">Borra o que a app aprendeu neste dispositivo para suxerirche Casa/Traballo (as estacións que abres). Non se borran as túas favoritas nin os lugares gardados.</string>
+    <string name="clearUsageConfirmTitle">Borrar datos de uso?</string>
+    <string name="clearUsageConfirmBody">Esqueceranse as estacións que abriches para suxerirche Casa/Traballo. As túas favoritas, os lugares gardados e as alertas non se borran.</string>
+    <string name="clearUsageConfirmAction">Borrar</string>
+    <string name="clearUsageDone">Datos de uso borrados.</string>
 </resources>

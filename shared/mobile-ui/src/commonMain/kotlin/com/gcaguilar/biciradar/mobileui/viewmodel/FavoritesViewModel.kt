@@ -22,6 +22,7 @@ import com.gcaguilar.biciradar.mobileui.usecases.FavoritesManagementUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.RouteLaunchUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccess
 import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccessUseCase
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsLoginState
 import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.savedPlaceAlertsAccess
 import dev.zacsweers.metro.AppScope
@@ -442,6 +443,10 @@ class FavoritesViewModel(
       savedPlaceAlertsUseCase.upsertRule(target, condition)
     }
   }
+
+  val alertsLoginState: StateFlow<SavedPlaceAlertsLoginState> get() = savedPlaceAlertsAccessUseCase.loginState
+
+  fun onSignInDismissed() = savedPlaceAlertsAccessUseCase.clearLoginError()
 
   fun onSignIn() {
     viewModelScope.launch { savedPlaceAlertsAccessUseCase.login() }

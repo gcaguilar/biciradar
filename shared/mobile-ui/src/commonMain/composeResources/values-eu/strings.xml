@@ -530,4 +530,11 @@
     <string name="savedPlaceAlertsLocalTitle">Alertak ez daude erabilgarri</string>
     <string name="savedPlaceAlertsLocalBody">Alertak ez daude erabilgarri tokiko moduan: bertsio hau ez dago alerten zerbitzura konektatuta.</string>
     <string name="savedPlaceAlertsNotNow">Orain ez</string>
+    <string name="alertsRoutinesTitle">Alertak eta rutinak</string>
+    <string name="clearUsageTitle">Ezabatu erabilera-datuak</string>
+    <string name="clearUsageDescription">Gailu honetan Etxea/Lana iradokitzeko ikasitakoa ezabatzen du (irekitzen dituzun geltokiak). Zure gogokoak eta gordetako lekuak ez dira ezabatzen.</string>
+    <string name="clearUsageConfirmTitle">Erabilera-datuak ezabatu?</string>
+    <string name="clearUsageConfirmBody">Etxea/Lana iradokitzeko irekitako geltokiak ahaztuko dira. Zure gogokoak, gordetako lekuak eta alertak ez dira ezabatzen.</string>
+    <string name="clearUsageConfirmAction">Ezabatu</string>
+    <string name="clearUsageDone">Erabilera-datuak ezabatu dira.</string>
 </resources>

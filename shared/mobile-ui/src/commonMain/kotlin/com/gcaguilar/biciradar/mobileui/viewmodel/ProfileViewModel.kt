@@ -16,6 +16,7 @@ import com.gcaguilar.biciradar.core.SettingsRepository
 import com.gcaguilar.biciradar.core.ThemePreference
 import com.gcaguilar.biciradar.core.auth.AuthProvider
 import com.gcaguilar.biciradar.core.auth.AuthState
+import com.gcaguilar.biciradar.core.suggestions.HomeWorkSuggestionRepository
 import com.gcaguilar.biciradar.mobileui.normalizedForSearch
 import com.gcaguilar.biciradar.mobileui.usecases.SettingsAggregationUseCase
 import dev.zacsweers.metro.AppScope
@@ -56,6 +57,7 @@ data class ProfileUiState(
   val backendConfigured: Boolean = false,
   val accountDeletion: AccountDeletionUiState = AccountDeletionUiState.Idle,
   val appVersion: String = "",
+  val usageDataCleared: Boolean = false,
   val locationPermissionStatus: PermissionStatus = PermissionStatus.NotRequested,
   val notificationsPermissionStatus: PermissionStatus = PermissionStatus.NotRequested,
 ) {
@@ -125,6 +127,7 @@ internal class ProfileViewModel(
   private val changeCityUseCase: ChangeCityUseCase,
   private val settingsAggregationUseCase: SettingsAggregationUseCase,
   private val deleteAccountUseCase: DeleteAccountUseCase,
+  private val homeWorkSuggestions: HomeWorkSuggestionRepository,
   private val authProvider: AuthProvider,
   private val permissionPrompter: PermissionPrompter,
   private val localNotifier: LocalNotifier,
@@ -151,6 +154,7 @@ internal class ProfileViewModel(
   private val accountDeletion = MutableStateFlow(AccountDeletionUiState.Idle)
   private val accountSessionUiState = MutableStateFlow(AccountSessionUiState())
   private val permissionSnapshot = MutableStateFlow(PermissionSnapshot())
+  private val usageDataCleared = MutableStateFlow(false)
 
   private val permissionUiStatus =
     combine(settingsRepository.onboardingChecklist, permissionSnapshot) { checklist, snapshot ->
@@ -228,6 +232,8 @@ internal class ProfileViewModel(
         locationPermissionStatus = permissions.location,
         notificationsPermissionStatus = permissions.notifications,
       )
+    }.combine(usageDataCleared) { state, cleared ->
+      state.copy(usageDataCleared = cleared)
     }.stateIn(
       scope = viewModelScope,
       started = SharingStarted.Eagerly,
@@ -376,5 +382,20 @@ internal class ProfileViewModel(
 
   fun onDismissAccountDeletionResult() {
     accountDeletion.value = AccountDeletionUiState.Idle
+  }
+
+  /**
+   * Deletes only the usage learned locally to suggest Casa/Trabajo. Favorites,
+   * saved places and alerts are intentionally left untouched.
+   */
+  fun onClearUsageData() {
+    viewModelScope.launch {
+      homeWorkSuggestions.clear()
+      usageDataCleared.value = true
+    }
+  }
+
+  fun onDismissUsageDataCleared() {
+    usageDataCleared.value = false
   }
 }

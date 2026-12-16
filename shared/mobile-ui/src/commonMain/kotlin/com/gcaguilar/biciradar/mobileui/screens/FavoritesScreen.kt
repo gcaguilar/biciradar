@@ -136,6 +136,7 @@ import com.gcaguilar.biciradar.mobileui.routeIcon
 import com.gcaguilar.biciradar.mobileui.savedPlaceAlertConditionLabel
 import com.gcaguilar.biciradar.mobileui.savedPlaceAlertPausedLabel
 import com.gcaguilar.biciradar.mobileui.stationExpectation
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsLoginState
 import com.gcaguilar.biciradar.mobileui.usecases.isSavedPlaceAlertPaused
 import com.gcaguilar.biciradar.mobileui.viewmodel.FavoritesUiState
 import org.jetbrains.compose.resources.stringResource
@@ -165,6 +166,8 @@ internal fun FavoritesScreen(
   onUpsertSavedPlaceAlert: ((SavedPlaceAlertTarget, SavedPlaceAlertCondition) -> Unit)?,
   onRemoveSavedPlaceAlertForTarget: ((SavedPlaceAlertTarget) -> Unit)?,
   onSignIn: () -> Unit,
+  alertsLoginState: SavedPlaceAlertsLoginState = SavedPlaceAlertsLoginState(),
+  onSignInDismissed: () -> Unit = {},
   onAcceptHomeWorkSuggestion: () -> Unit = {},
   onDismissHomeWorkSuggestion: () -> Unit = {},
 ) {
@@ -221,6 +224,8 @@ internal fun FavoritesScreen(
       existingRule = rule,
       access = alertsAccess,
       onSignIn = onSignIn,
+      loginState = alertsLoginState,
+      onSignInDismissed = onSignInDismissed,
       onDismiss = { alertEditor = null },
       onSave = { cond ->
         onUpsertSavedPlaceAlert(target, cond)

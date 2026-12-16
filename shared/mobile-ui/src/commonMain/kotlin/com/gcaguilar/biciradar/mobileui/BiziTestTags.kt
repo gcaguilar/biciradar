@@ -62,6 +62,10 @@ internal object BiziTestTags {
   const val ProfileAccountMode = "profile_account_mode"
   const val ProfileShortcutsAction = "profile_shortcuts_action"
   const val ProfileRoutinesAction = "profile_routines_action"
+  const val ProfileAlertsAction = "profile_alerts_action"
+  const val ProfileAlertsRoutinesSection = "profile_alerts_routines_section"
+  const val ProfileClearUsageData = "profile_clear_usage_data"
+  const val ProfileClearUsageConfirm = "profile_clear_usage_confirm"
   const val ProfileChangelogAction = "profile_changelog_action"
   const val ProfileDataSourceCard = "profile_data_source_card"
 

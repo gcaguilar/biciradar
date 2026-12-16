@@ -105,6 +105,7 @@ import com.gcaguilar.biciradar.mobileui.pageBackgroundColor
 import com.gcaguilar.biciradar.mobileui.responsivePageWidth
 import com.gcaguilar.biciradar.mobileui.savedPlaceAlertPausedLabel
 import com.gcaguilar.biciradar.mobileui.stationExpectation
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsLoginState
 import com.gcaguilar.biciradar.mobileui.viewmodel.StationDetailUiState
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -122,6 +123,8 @@ internal fun StationDetailScreen(
   onRoute: () -> Unit,
   onUpsertSavedPlaceAlert: (SavedPlaceAlertTarget, SavedPlaceAlertCondition) -> Unit,
   onSignIn: () -> Unit,
+  alertsLoginState: SavedPlaceAlertsLoginState = SavedPlaceAlertsLoginState(),
+  onSignInDismissed: () -> Unit = {},
   onRemoveSavedPlaceAlertForTarget: (SavedPlaceAlertTarget) -> Unit,
   onRefresh: () -> Unit = {},
   /**
@@ -395,6 +398,8 @@ internal fun StationDetailScreen(
           existingRule = rule,
           access = state.savedPlaceAlertsAccess,
           onSignIn = onSignIn,
+          loginState = alertsLoginState,
+          onSignInDismissed = onSignInDismissed,
           onDismiss = { alertEditor = null },
           onSave = { cond ->
             onUpsertSavedPlaceAlert(target, cond)

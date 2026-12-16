@@ -530,4 +530,11 @@
     <string name="savedPlaceAlertsLocalTitle">Alerts unavailable</string>
     <string name="savedPlaceAlertsLocalBody">Alerts aren\'t available in local mode: this version isn\'t connected to the alerts service.</string>
     <string name="savedPlaceAlertsNotNow">Not now</string>
+    <string name="alertsRoutinesTitle">Alerts and routines</string>
+    <string name="clearUsageTitle">Clear usage data</string>
+    <string name="clearUsageDescription">Deletes what the app has learned on this device to suggest Home/Work (the stations you open). Your favorites and saved places are not deleted.</string>
+    <string name="clearUsageConfirmTitle">Clear usage data?</string>
+    <string name="clearUsageConfirmBody">The stations you have opened to suggest Home/Work will be forgotten. Your favorites, saved places, and alerts are not deleted.</string>
+    <string name="clearUsageConfirmAction">Clear</string>
+    <string name="clearUsageDone">Usage data cleared.</string>
 </resources>

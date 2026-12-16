@@ -402,6 +402,10 @@ internal fun BiziNavHost(
           remember(navController) {
             { navController.navigate(Screen.Routines) { launchSingleTop = true } }
           },
+        onOpenAlerts =
+          remember(navController) {
+            { navController.navigate(Screen.SavedPlaceAlerts) { launchSingleTop = true } }
+          },
         platformBindings = platformBindings,
         onShowChangelogManual = onShowChangelogManual,
       )

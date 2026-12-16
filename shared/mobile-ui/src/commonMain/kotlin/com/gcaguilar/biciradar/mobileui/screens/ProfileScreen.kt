@@ -61,6 +61,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.accountSignInError
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.accountSignOutAction
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.accountSignedInDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.accountTitle
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertsRoutinesTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.appVersionLabel
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.appearance
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.appearanceDescription
@@ -68,6 +69,12 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.cancel
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.citySelectionSearchNoResults
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.citySelectionSearchPlaceholder
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.citySelectionSubtitle
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.clearUsageConfirmAction
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.clearUsageConfirmBody
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.clearUsageConfirmTitle
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.clearUsageDescription
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.clearUsageDone
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.clearUsageTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.close
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.dark
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.dataSourceDescription
@@ -101,7 +108,8 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.profileSubtitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.rateApp
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.retry
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinesManage
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinesTitle
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsProfileAction
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsProfileSubtitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.selectedCity
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.settings
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.shortcuts
@@ -138,6 +146,9 @@ internal fun ProfileScreen(
   onOpenOnboarding: () -> Unit,
   onOpenShortcuts: () -> Unit,
   onOpenRoutines: () -> Unit,
+  onOpenAlerts: () -> Unit,
+  onClearUsageData: () -> Unit,
+  onDismissUsageDataCleared: () -> Unit,
   onOpenFeedback: () -> Unit,
   onRateApp: () -> Unit,
   onLogin: () -> Unit,
@@ -148,6 +159,7 @@ internal fun ProfileScreen(
 ) {
   var showDataSourcesDialog by remember { mutableStateOf(false) }
   var confirmAccountDeletion by remember { mutableStateOf(false) }
+  var confirmClearUsage by remember { mutableStateOf(false) }
   val accountDeletion = state.accountDeletion
   val deletingAccount = accountDeletion == AccountDeletionUiState.Deleting
   Box(
@@ -301,13 +313,45 @@ internal fun ProfileScreen(
         )
       }
       item {
+        // Canonical home for alerts and routines. Contextual entry points (station bell,
+        // Favorites, Trip tab) navigate to the same screens.
+        val authenticated = state.authState == AuthState.Authenticated
         BiziSectionCard(
-          title = stringResource(Res.string.routinesTitle),
-          description = stringResource(Res.string.tripRoutinesDescription),
-          actionLabel = stringResource(Res.string.routinesManage),
-          onAction = onOpenRoutines,
-          actionTestTag = BiziTestTags.ProfileRoutinesAction,
-        )
+          title = stringResource(Res.string.alertsRoutinesTitle),
+          description =
+            stringResource(
+              if (authenticated) {
+                Res.string.accountSignedInDescription
+              } else {
+                Res.string.accountLocalOnlyDescription
+              },
+            ),
+          modifier = Modifier.testTag(BiziTestTags.ProfileAlertsRoutinesSection),
+          contentSpacing = BiziSpacing.medium,
+        ) {
+          Text(
+            text = stringResource(Res.string.savedPlaceAlertsProfileSubtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = LocalBiziColors.current.muted,
+          )
+          TextButton(
+            onClick = onOpenAlerts,
+            modifier = Modifier.testTag(BiziTestTags.ProfileAlertsAction),
+          ) {
+            Text(stringResource(Res.string.savedPlaceAlertsProfileAction))
+          }
+          Text(
+            text = stringResource(Res.string.tripRoutinesDescription),
+            style = MaterialTheme.typography.bodySmall,
+            color = LocalBiziColors.current.muted,
+          )
+          TextButton(
+            onClick = onOpenRoutines,
+            modifier = Modifier.testTag(BiziTestTags.ProfileRoutinesAction),
+          ) {
+            Text(stringResource(Res.string.routinesManage))
+          }
+        }
       }
       item {
         BiziSectionCard(
@@ -420,6 +464,15 @@ internal fun ProfileScreen(
         )
       }
       item {
+        BiziSectionCard(
+          title = stringResource(Res.string.clearUsageTitle),
+          description = stringResource(Res.string.clearUsageDescription),
+          actionLabel = stringResource(Res.string.clearUsageTitle),
+          onAction = { confirmClearUsage = true },
+          actionTestTag = BiziTestTags.ProfileClearUsageData,
+        )
+      }
+      item {
         val uriHandler = LocalUriHandler.current
         BiziSectionCard(
           title = stringResource(Res.string.privacyAndData),
@@ -487,6 +540,44 @@ internal fun ProfileScreen(
       },
       confirmButton = {
         TextButton(onClick = { showDataSourcesDialog = false }) {
+          Text(stringResource(Res.string.close))
+        }
+      },
+    )
+  }
+
+  if (confirmClearUsage) {
+    AlertDialog(
+      onDismissRequest = { confirmClearUsage = false },
+      title = { Text(stringResource(Res.string.clearUsageConfirmTitle)) },
+      text = { Text(stringResource(Res.string.clearUsageConfirmBody)) },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            confirmClearUsage = false
+            onClearUsageData()
+          },
+          colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+          modifier = Modifier.testTag(BiziTestTags.ProfileClearUsageConfirm),
+        ) {
+          Text(stringResource(Res.string.clearUsageConfirmAction))
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { confirmClearUsage = false }) {
+          Text(stringResource(Res.string.cancel))
+        }
+      },
+    )
+  }
+
+  if (state.usageDataCleared) {
+    AlertDialog(
+      onDismissRequest = onDismissUsageDataCleared,
+      title = { Text(stringResource(Res.string.clearUsageTitle)) },
+      text = { Text(stringResource(Res.string.clearUsageDone)) },
+      confirmButton = {
+        TextButton(onClick = onDismissUsageDataCleared) {
           Text(stringResource(Res.string.close))
         }
       },

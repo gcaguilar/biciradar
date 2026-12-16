@@ -316,6 +316,7 @@ internal object BiziMobileAppContent {
     paddingValues: PaddingValues,
   ) {
     val uiState by viewModel.uiState.collectAsState()
+    val alertsLoginState by viewModel.alertsLoginState.collectAsState()
     FavoritesScreen(
       state = uiState,
       mobilePlatform = mobilePlatform,
@@ -340,6 +341,8 @@ internal object BiziMobileAppContent {
       onUpsertSavedPlaceAlert = viewModel::onUpsertSavedPlaceAlert,
       onRemoveSavedPlaceAlertForTarget = viewModel::onRemoveSavedPlaceAlertForTarget,
       onSignIn = viewModel::onSignIn,
+      alertsLoginState = alertsLoginState,
+      onSignInDismissed = viewModel::onSignInDismissed,
       onAcceptHomeWorkSuggestion = viewModel::onAcceptHomeWorkSuggestion,
       onDismissHomeWorkSuggestion = viewModel::onDismissHomeWorkSuggestion,
     )
@@ -416,6 +419,7 @@ internal object BiziMobileAppContent {
     onOpenOnboarding: () -> Unit = {},
     onOpenShortcuts: () -> Unit = {},
     onOpenRoutines: () -> Unit = {},
+    onOpenAlerts: () -> Unit = {},
     onRateApp: () -> Unit = {},
     onLogin: () -> Unit = {},
     onLogout: () -> Unit = {},
@@ -460,6 +464,9 @@ internal object BiziMobileAppContent {
     onOpenOnboarding = onOpenOnboarding,
     onOpenShortcuts = onOpenShortcuts,
     onOpenRoutines = onOpenRoutines,
+    onOpenAlerts = onOpenAlerts,
+    onClearUsageData = {},
+    onDismissUsageDataCleared = {},
     onOpenFeedback = onOpenFeedback,
     onRateApp = onRateApp,
     onLogin = onLogin,
@@ -479,6 +486,7 @@ internal object BiziMobileAppContent {
     platformBindings: PlatformBindings,
     onShowChangelogManual: () -> Unit,
     onOpenRoutines: () -> Unit = {},
+    onOpenAlerts: () -> Unit = {},
   ) {
     val scope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsState()
@@ -502,6 +510,9 @@ internal object BiziMobileAppContent {
       onOpenOnboarding = onOpenOnboarding,
       onOpenShortcuts = onOpenShortcuts,
       onOpenRoutines = onOpenRoutines,
+      onOpenAlerts = onOpenAlerts,
+      onClearUsageData = viewModel::onClearUsageData,
+      onDismissUsageDataCleared = viewModel::onDismissUsageDataCleared,
       onOpenFeedback = { platformBindings.externalLinks.openFeedbackForm() },
       onRateApp = {
         scope.launch {
@@ -524,6 +535,7 @@ internal object BiziMobileAppContent {
     onBack: () -> Unit,
   ) {
     val uiState by viewModel.uiState.collectAsState()
+    val alertsLoginState by viewModel.alertsLoginState.collectAsState()
     SavedPlaceAlertsListScreen(
       mobilePlatform = mobilePlatform,
       rules = uiState.rules,
@@ -531,6 +543,8 @@ internal object BiziMobileAppContent {
       paddingValues = paddingValues,
       onBack = onBack,
       onSignIn = viewModel::onSignIn,
+      loginState = alertsLoginState,
+      onSignInDismissed = viewModel::onSignInDismissed,
       onSetEnabled = viewModel::onSetEnabled,
       onUpsert = viewModel::onUpsert,
       onRemoveRule = viewModel::onRemoveRule,
@@ -597,6 +611,7 @@ internal object BiziMobileAppContent {
     showBackButton: Boolean = true,
   ) {
     val uiState by viewModel.uiState.collectAsState()
+    val alertsLoginState by viewModel.alertsLoginState.collectAsState()
     StationDetailScreen(
       state = uiState,
       mobilePlatform = mobilePlatform,
@@ -609,6 +624,8 @@ internal object BiziMobileAppContent {
       onUpsertSavedPlaceAlert = viewModel::onUpsertSavedPlaceAlert,
       onRemoveSavedPlaceAlertForTarget = viewModel::onRemoveSavedPlaceAlertForTarget,
       onSignIn = viewModel::onSignIn,
+      alertsLoginState = alertsLoginState,
+      onSignInDismissed = viewModel::onSignInDismissed,
       onRefresh = viewModel::onRefresh,
       showBackButton = showBackButton,
     )

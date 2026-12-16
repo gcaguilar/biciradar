@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -17,6 +18,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -30,6 +32,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,6 +81,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsTar
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.slots
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripAccountAction
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripAccountError
 import com.gcaguilar.biciradar.mobileui.biziCardBorder
 import com.gcaguilar.biciradar.mobileui.biziCardColors
 import com.gcaguilar.biciradar.mobileui.biziCardElevation
@@ -85,6 +89,7 @@ import com.gcaguilar.biciradar.mobileui.components.BiziBottomSheet
 import com.gcaguilar.biciradar.mobileui.components.BiziSwitch
 import com.gcaguilar.biciradar.mobileui.components.biziTopAppBarColors
 import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccess
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsLoginState
 import com.gcaguilar.biciradar.mobileui.usecases.isSavedPlaceAlertPaused
 import org.jetbrains.compose.resources.stringResource
 
@@ -280,7 +285,10 @@ internal fun SavedPlaceAlertAccessSheet(
   onDismiss: () -> Unit,
   onSignIn: () -> Unit,
   onRemove: () -> Unit,
+  loginState: SavedPlaceAlertsLoginState = SavedPlaceAlertsLoginState(),
+  onSignInDismissed: () -> Unit = {},
 ) {
+  DisposableEffect(Unit) { onDispose(onSignInDismissed) }
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   val signInRequired = access == SavedPlaceAlertsAccess.SignInRequired
   BiziBottomSheet(
@@ -315,10 +323,24 @@ internal fun SavedPlaceAlertAccessSheet(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       if (signInRequired) {
+        if (loginState.error) {
+          Text(
+            text = stringResource(Res.string.tripAccountError),
+            style = MaterialTheme.typography.bodySmall,
+            color = LocalBiziColors.current.red,
+          )
+        }
         Button(
           onClick = onSignIn,
+          enabled = !loginState.inProgress,
           modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.AlertAccessSignIn),
         ) {
+          if (loginState.inProgress) {
+            CircularProgressIndicator(
+              modifier = Modifier.size(18.dp).padding(end = 8.dp),
+              strokeWidth = 2.dp,
+            )
+          }
           Text(stringResource(Res.string.tripAccountAction))
         }
       }
@@ -355,6 +377,8 @@ internal fun SavedPlaceAlertEditorSheet(
   onDismiss: () -> Unit,
   onSave: (SavedPlaceAlertCondition) -> Unit,
   onRemove: () -> Unit,
+  loginState: SavedPlaceAlertsLoginState = SavedPlaceAlertsLoginState(),
+  onSignInDismissed: () -> Unit = {},
 ) {
   if (access != SavedPlaceAlertsAccess.Available) {
     SavedPlaceAlertAccessSheet(
@@ -364,6 +388,8 @@ internal fun SavedPlaceAlertEditorSheet(
       onDismiss = onDismiss,
       onSignIn = onSignIn,
       onRemove = onRemove,
+      loginState = loginState,
+      onSignInDismissed = onSignInDismissed,
     )
     return
   }
@@ -516,6 +542,8 @@ internal fun SavedPlaceAlertsListScreen(
   onSetEnabled: (String, Boolean) -> Unit,
   onUpsert: (SavedPlaceAlertTarget, SavedPlaceAlertCondition) -> Unit,
   onRemoveRule: (String) -> Unit,
+  loginState: SavedPlaceAlertsLoginState = SavedPlaceAlertsLoginState(),
+  onSignInDismissed: () -> Unit = {},
 ) {
   PlatformBackHandler(enabled = true, onBack = onBack)
   var editor: Pair<SavedPlaceAlertTarget, SavedPlaceAlertRule?>? by remember { mutableStateOf(null) }
@@ -622,6 +650,8 @@ internal fun SavedPlaceAlertsListScreen(
       existingRule = rule,
       access = access,
       onSignIn = onSignIn,
+      loginState = loginState,
+      onSignInDismissed = onSignInDismissed,
       onDismiss = { editor = null },
       onSave = { cond ->
         onUpsert(target, cond)

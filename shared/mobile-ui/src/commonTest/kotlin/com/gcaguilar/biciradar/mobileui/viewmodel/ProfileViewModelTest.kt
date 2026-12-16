@@ -63,6 +63,7 @@ class ProfileViewModelTest {
             ),
           settingsAggregationUseCase = SettingsAggregationUseCase(settingsRepository),
           deleteAccountUseCase = testDeleteAccountUseCase(),
+          homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
           authProvider = NoOpAuthProvider,
           permissionPrompter = TestPermissionPrompter(),
           localNotifier = TestLocalNotifier(),
@@ -104,6 +105,7 @@ class ProfileViewModelTest {
             ),
           settingsAggregationUseCase = SettingsAggregationUseCase(settingsRepository),
           deleteAccountUseCase = testDeleteAccountUseCase(),
+          homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
           authProvider = NoOpAuthProvider,
           permissionPrompter = TestPermissionPrompter(),
           localNotifier = TestLocalNotifier(),
@@ -120,6 +122,49 @@ class ProfileViewModelTest {
       assertEquals(1, favoritesRepository.clearAllCalls)
       assertEquals(1, stationsRepository.forceRefreshCalls)
       assertEquals(true, settingsRepository.onboardingChecklist.value.cityConfirmed)
+    }
+
+  @Test
+  fun `clearing usage data empties learned suggestions and reports it`() =
+    runTest(dispatcher) {
+      val settingsRepository = ProfileTestSettingsRepository()
+      val favoritesRepository = ProfileTestFavoritesRepository()
+      val stationsRepository = ProfileTestStationsRepository()
+      val suggestions = FakeHomeWorkSuggestionRepository()
+      val viewModel =
+        ProfileViewModel(
+          settingsRepository = settingsRepository,
+          favoritesRepository = favoritesRepository,
+          changeCityUseCase =
+            ChangeCityUseCase(
+              settingsRepository = settingsRepository,
+              favoritesRepository = favoritesRepository,
+              stationsRepository = stationsRepository,
+            ),
+          settingsAggregationUseCase = SettingsAggregationUseCase(settingsRepository),
+          deleteAccountUseCase = testDeleteAccountUseCase(),
+          homeWorkSuggestions = suggestions,
+          authProvider = NoOpAuthProvider,
+          permissionPrompter = TestPermissionPrompter(),
+          localNotifier = TestLocalNotifier(),
+          appVersion = "1.0.0",
+          canSelectGoogleMapsInIos = true,
+          authConfigured = false,
+          backendConfigured = false,
+        )
+      advanceUntilIdle()
+      assertFalse(viewModel.uiState.value.usageDataCleared)
+
+      viewModel.onClearUsageData()
+      advanceUntilIdle()
+
+      assertTrue(suggestions.cleared)
+      assertTrue(viewModel.uiState.value.usageDataCleared)
+      assertEquals(0, favoritesRepository.clearAllCalls)
+
+      viewModel.onDismissUsageDataCleared()
+      advanceUntilIdle()
+      assertFalse(viewModel.uiState.value.usageDataCleared)
     }
 
   @Test
@@ -142,6 +187,7 @@ class ProfileViewModelTest {
             ),
           settingsAggregationUseCase = SettingsAggregationUseCase(settingsRepository),
           deleteAccountUseCase = testDeleteAccountUseCase(authProvider, backend),
+          homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
           authProvider = authProvider,
           permissionPrompter = TestPermissionPrompter(),
           localNotifier = TestLocalNotifier(),
@@ -181,6 +227,7 @@ class ProfileViewModelTest {
             ),
           settingsAggregationUseCase = SettingsAggregationUseCase(settingsRepository),
           deleteAccountUseCase = testDeleteAccountUseCase(authProvider, backend),
+          homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
           authProvider = authProvider,
           permissionPrompter = TestPermissionPrompter(),
           localNotifier = TestLocalNotifier(),
@@ -457,6 +504,7 @@ private fun profileViewModel(
       ),
     settingsAggregationUseCase = SettingsAggregationUseCase(settingsRepository),
     deleteAccountUseCase = testDeleteAccountUseCase(authProvider),
+    homeWorkSuggestions = FakeHomeWorkSuggestionRepository(),
     authProvider = authProvider,
     permissionPrompter = permissionPrompter,
     localNotifier = localNotifier,

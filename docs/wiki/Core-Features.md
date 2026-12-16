@@ -68,9 +68,18 @@ only bikes when the operator doesn't publish free docks.
 The same line also appears on the Home and Work cards in Favorites, only while
 the station data is fresh and the city has history.
 
+## Where alerts and routines live
+
+There is one place to manage both: **Profile / Settings → Alerts and routines**.
+It shows whether you are signed in or using BiciRadar in local-only mode, and
+has **Manage alerts** and **Manage routines** buttons. The other entry points
+(the Favorites bell, the bell on a station, and the **Routines** card in the
+Trip tab) are shortcuts that open the same screens, so there is only one alerts
+screen and one routines screen.
+
 ## Routines (recurring monitoring from the Trip tab)
 
-The **Trip** tab has a **Routines** section to monitor your stations on a
+The **Trip** tab has a **Routines** card (a shortcut to the routines screen above) to monitor your stations on a
 schedule, so you find out before leaving that your regular station has bikes
 (or free docks).
 
@@ -161,6 +170,10 @@ To delete your account, open **Profile → Cuenta → Eliminar cuenta**. The app
 deletes the account and the data tied to it on the server (routines, alerts and
 registered devices), removes the local copy of the routines and signs you out.
 The action cannot be undone. Favorites and saved places stay on the device.
+
+To forget what the app has learned to suggest Casa/Trabajo, open **Profile →
+Clear usage data** and confirm. Only the usage learned on the device (the
+stations you opened) is deleted; your favorites, saved places and alerts are not.
 
 **Profile / Settings** also shows the current location and notification
 permission status (granted, denied, or not requested) with a shortcut to the
