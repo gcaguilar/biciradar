@@ -494,6 +494,13 @@
     <string name="routineDayFri">Dv</string>
     <string name="routineDaySat">Ds</string>
     <string name="routineDaySun">Dg</string>
+    <string name="routineDayMonFull">Dilluns</string>
+    <string name="routineDayTueFull">Dimarts</string>
+    <string name="routineDayWedFull">Dimecres</string>
+    <string name="routineDayThuFull">Dijous</string>
+    <string name="routineDayFriFull">Divendres</string>
+    <string name="routineDaySatFull">Dissabte</string>
+    <string name="routineDaySunFull">Diumenge</string>
     <string name="cancel">Cancel·la</string>
     <string name="edit">Edita</string>
     <string name="routineAccountSynced">Sincronitzat</string>

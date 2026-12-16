@@ -494,6 +494,13 @@
     <string name="routineDayFri">F</string>
     <string name="routineDaySat">S</string>
     <string name="routineDaySun">S</string>
+    <string name="routineDayMonFull">Monday</string>
+    <string name="routineDayTueFull">Tuesday</string>
+    <string name="routineDayWedFull">Wednesday</string>
+    <string name="routineDayThuFull">Thursday</string>
+    <string name="routineDayFriFull">Friday</string>
+    <string name="routineDaySatFull">Saturday</string>
+    <string name="routineDaySunFull">Sunday</string>
     <string name="cancel">Cancel</string>
     <string name="edit">Edit</string>
     <string name="routineAccountSynced">Synced</string>

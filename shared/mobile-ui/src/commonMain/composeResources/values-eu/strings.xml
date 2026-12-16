@@ -494,6 +494,13 @@
     <string name="routineDayFri">Or</string>
     <string name="routineDaySat">Lr</string>
     <string name="routineDaySun">Ig</string>
+    <string name="routineDayMonFull">Astelehena</string>
+    <string name="routineDayTueFull">Asteartea</string>
+    <string name="routineDayWedFull">Asteazkena</string>
+    <string name="routineDayThuFull">Osteguna</string>
+    <string name="routineDayFriFull">Ostirala</string>
+    <string name="routineDaySatFull">Larunbata</string>
+    <string name="routineDaySunFull">Igandea</string>
     <string name="cancel">Utzi</string>
     <string name="edit">Editatu</string>
     <string name="routineAccountSynced">Sinkronizatuta</string>

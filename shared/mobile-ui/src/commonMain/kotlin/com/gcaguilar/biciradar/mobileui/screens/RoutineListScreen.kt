@@ -38,6 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.Routine
@@ -54,12 +56,19 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineAccountLogou
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineAccountSynced
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineCreateTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayFri
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayFriFull
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayMon
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayMonFull
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDaySat
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDaySatFull
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDaySun
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDaySunFull
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayThu
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayThuFull
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayTue
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayTueFull
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayWed
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayWedFull
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDeleteConfirmMessage
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDeleteConfirmTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineEmptyDescription
@@ -252,10 +261,12 @@ private fun RoutineListCard(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
           )
+          val scheduleDescription = routineScheduleLabel(routine, fullDayNames = true)
           Text(
             text = routineScheduleLabel(routine),
             style = MaterialTheme.typography.bodySmall,
             color = colors.muted,
+            modifier = Modifier.semantics { contentDescription = scheduleDescription },
           )
           Text(
             text =
@@ -322,17 +333,59 @@ private fun RoutineListCard(
 }
 
 @Composable
-private fun routineScheduleLabel(routine: Routine): String {
+private fun routineScheduleLabel(
+  routine: Routine,
+  fullDayNames: Boolean = false,
+): String {
   val dayLabels =
     mapOf(
-      RoutineDay.MONDAY to stringResource(Res.string.routineDayMon),
-      RoutineDay.TUESDAY to stringResource(Res.string.routineDayTue),
-      RoutineDay.WEDNESDAY to stringResource(Res.string.routineDayWed),
-      RoutineDay.THURSDAY to stringResource(Res.string.routineDayThu),
-      RoutineDay.FRIDAY to stringResource(Res.string.routineDayFri),
-      RoutineDay.SATURDAY to stringResource(Res.string.routineDaySat),
-      RoutineDay.SUNDAY to stringResource(Res.string.routineDaySun),
+      RoutineDay.MONDAY to
+        if (fullDayNames) {
+          stringResource(Res.string.routineDayMonFull)
+        } else {
+          stringResource(Res.string.routineDayMon)
+        },
+      RoutineDay.TUESDAY to
+        if (fullDayNames) {
+          stringResource(Res.string.routineDayTueFull)
+        } else {
+          stringResource(Res.string.routineDayTue)
+        },
+      RoutineDay.WEDNESDAY to
+        if (fullDayNames) {
+          stringResource(Res.string.routineDayWedFull)
+        } else {
+          stringResource(Res.string.routineDayWed)
+        },
+      RoutineDay.THURSDAY to
+        if (fullDayNames) {
+          stringResource(Res.string.routineDayThuFull)
+        } else {
+          stringResource(Res.string.routineDayThu)
+        },
+      RoutineDay.FRIDAY to
+        if (fullDayNames) {
+          stringResource(Res.string.routineDayFriFull)
+        } else {
+          stringResource(Res.string.routineDayFri)
+        },
+      RoutineDay.SATURDAY to
+        if (fullDayNames) {
+          stringResource(Res.string.routineDaySatFull)
+        } else {
+          stringResource(Res.string.routineDaySat)
+        },
+      RoutineDay.SUNDAY to
+        if (fullDayNames) {
+          stringResource(Res.string.routineDaySunFull)
+        } else {
+          stringResource(Res.string.routineDaySun)
+        },
     )
-  val days = routine.daysOfWeek.sortedBy { it.isoValue }.joinToString(" ") { dayLabels[it] ?: "" }
+  val days =
+    routine.daysOfWeek.sortedBy { it.isoValue }.joinToString(if (fullDayNames) ", " else " ") {
+      dayLabels[it]
+        ?: ""
+    }
   return "$days · ${formatRoutineTime(routine.hour, routine.minute)}"
 }

@@ -42,6 +42,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.MONITORING_DURATION_OPTIONS_SECONDS
@@ -53,12 +55,19 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.back
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineAddStation
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineCreateTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayFri
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayFriFull
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayMon
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayMonFull
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDaySat
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDaySatFull
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDaySun
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDaySunFull
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayThu
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayThuFull
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayTue
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayTueFull
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayWed
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayWedFull
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDaysLabel
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDurationLabel
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDurationMinutes
@@ -199,11 +208,15 @@ internal fun RoutineEditorScreen(
               horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
               RoutineDay.entries.forEach { day ->
+                val fullDayName = routineDayFullLabel(day)
                 FilterChip(
                   selected = day in state.selectedDays,
                   onClick = { onDayToggle(day) },
                   label = { Text(routineDayLabel(day)) },
-                  modifier = Modifier.testTag(BiziTestTags.routineDay(day.name)),
+                  modifier =
+                    Modifier
+                      .testTag(BiziTestTags.routineDay(day.name))
+                      .semantics { contentDescription = fullDayName },
                 )
               }
             }
@@ -429,4 +442,16 @@ private fun routineDayLabel(day: RoutineDay): String =
     RoutineDay.FRIDAY -> stringResource(Res.string.routineDayFri)
     RoutineDay.SATURDAY -> stringResource(Res.string.routineDaySat)
     RoutineDay.SUNDAY -> stringResource(Res.string.routineDaySun)
+  }
+
+@Composable
+internal fun routineDayFullLabel(day: RoutineDay): String =
+  when (day) {
+    RoutineDay.MONDAY -> stringResource(Res.string.routineDayMonFull)
+    RoutineDay.TUESDAY -> stringResource(Res.string.routineDayTueFull)
+    RoutineDay.WEDNESDAY -> stringResource(Res.string.routineDayWedFull)
+    RoutineDay.THURSDAY -> stringResource(Res.string.routineDayThuFull)
+    RoutineDay.FRIDAY -> stringResource(Res.string.routineDayFriFull)
+    RoutineDay.SATURDAY -> stringResource(Res.string.routineDaySatFull)
+    RoutineDay.SUNDAY -> stringResource(Res.string.routineDaySunFull)
   }
