@@ -44,7 +44,6 @@ case "$TARGET" in
     xcodebuild \
       -project apple/BiciRadar.xcodeproj \
       -scheme BiciRadar \
-      -sdk iphonesimulator \
       -destination "$destination" \
       test
     ;;
