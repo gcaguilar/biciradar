@@ -73,6 +73,8 @@ schedule, so you find out before leaving that your regular station has bikes
 - Stations are added from **Favorites**, a **manual search**, or by picking a
   station **on the map**.
 - Routines can be enabled/disabled, edited and deleted from the routines list.
+- The day chips (Mon-Sun) are announced with the full day name (for example
+  "Monday") by screen readers such as TalkBack and VoiceOver.
 
 Because monitoring is server-side:
 
@@ -81,6 +83,10 @@ Because monitoring is server-side:
 - The app keeps a **local copy** of routines and works offline; changes sync
   when you are signed in. Without a backend/Auth0 configuration the app stays in
   **local-only mode** ("On this device only").
+- Alerts for **Home**, **Work** and your **favorites** are delivered by the
+  backend as push notifications, so they **require signing in**. Without an
+  account, favorites, Home/Work, widgets, the watch and the nearby list/map keep
+  working normally; only the alerts are unavailable.
 - Your **saved places and alerts** are also watched by the server, which is the
   single source of availability notifications. Widgets and watch complications
   are refreshed when you open the app and when a push arrives.
@@ -98,6 +104,18 @@ stops on its own when the time is up, so nothing is left monitoring forever even
 if the app is closed. From the trip you can also **create a routine from this
 trip**: it opens the editor with the destination station pre-filled as an
 _arrival_ step (watch free docks) and a suggested time based on how far it is.
+
+## Watch (Wear OS and Apple Watch)
+
+The watch apps have a **Monitoring** section (Spanish UI: "Vigilancia"; actions
+read "Vigilar..." / "Vigilando..."). Starting it from the watch is handled by the
+phone, so you must be signed in on the phone; otherwise the watch shows "Sign in
+on your phone to monitor".
+
+On Wear OS, buttons are plain text (no arrow or star symbols), the low
+availability status reads "Low availability" (Spanish: "Poca disponibilidad"),
+and the ongoing monitoring notification title says whether the station is being
+monitored for **bikes** or for **free docks**.
 
 ## Account and data
 
