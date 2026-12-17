@@ -89,8 +89,9 @@ extension BiziAppDelegate: UNUserNotificationCenterDelegate {
 // MARK: - MessagingDelegate
 
 extension BiziAppDelegate: MessagingDelegate {
-    func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
-        // Token created/rotated: re-register it with the backend when signed in.
+    func messaging(_ messaging: Messaging, didReceiveRegistration installationId: String?) {
+        // Installation registered/refreshed: re-register it with the backend when signed in.
+        FirebaseInstallationIdStore.shared.update(installationId)
         Task {
             try? await BiziSharedGraph.graph.subscriptionSyncService.syncNow()
         }

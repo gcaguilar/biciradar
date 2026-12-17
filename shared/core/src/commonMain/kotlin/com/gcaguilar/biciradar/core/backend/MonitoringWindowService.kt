@@ -6,6 +6,7 @@ import com.gcaguilar.biciradar.core.TripMonitoringFailure
 import com.gcaguilar.biciradar.core.auth.AuthProvider
 import com.gcaguilar.biciradar.core.auth.AuthState
 import com.gcaguilar.biciradar.core.push.DeviceTokenProvider
+import com.gcaguilar.biciradar.core.push.registrationRequest
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -76,15 +77,7 @@ class MonitoringWindowServiceImpl(
     }
     val windowId =
       runCatching {
-        apiClient.registerDevice(
-          RegisterDeviceRequest(
-            token = pushToken,
-            platform = deviceTokenProvider.platform,
-            appId = deviceTokenProvider.appId,
-            locale = deviceTokenProvider.locale,
-            pushEnvironment = deviceTokenProvider.pushEnvironment,
-          ),
-        )
+        apiClient.registerDevice(deviceTokenProvider.registrationRequest(pushToken))
         apiClient.startMonitoringWindow(
           StartMonitoringWindowRequest(
             cityId = settingsRepository.currentSelectedCity().id,

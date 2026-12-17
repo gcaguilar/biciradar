@@ -55,7 +55,10 @@ data class UsagePatternDto(
 
 @Serializable
 data class RegisterDeviceRequest(
-  val token: String,
+  /** FCM registration token (Android). Omitted when [fid] is sent. */
+  val token: String? = null,
+  /** Firebase Installation ID (iOS). Preferred by the backend when both are sent. */
+  val fid: String? = null,
   val platform: String,
   val appId: String? = null,
   val locale: String? = null,

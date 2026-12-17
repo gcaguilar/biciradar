@@ -8,6 +8,7 @@ import com.gcaguilar.biciradar.core.SettingsRepository
 import com.gcaguilar.biciradar.core.auth.AuthProvider
 import com.gcaguilar.biciradar.core.auth.AuthState
 import com.gcaguilar.biciradar.core.push.DeviceTokenProvider
+import com.gcaguilar.biciradar.core.push.registrationRequest
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -87,15 +88,7 @@ class SubscriptionSyncService(
   private suspend fun registerDevice() {
     val token = deviceTokenProvider.currentToken()?.takeIf { it.isNotBlank() } ?: return
     runCatching {
-      apiClient.registerDevice(
-        RegisterDeviceRequest(
-          token = token,
-          platform = deviceTokenProvider.platform,
-          appId = deviceTokenProvider.appId,
-          locale = deviceTokenProvider.locale,
-          pushEnvironment = deviceTokenProvider.pushEnvironment,
-        ),
-      )
+      apiClient.registerDevice(deviceTokenProvider.registrationRequest(token))
     }
   }
 }
