@@ -82,18 +82,6 @@ export const cityDefinitions: Record<CityKey, CityDefinition> = {
       eu: 'Bilbo',
     },
   },
-  murcia: {
-    key: 'murcia',
-    slug: 'murcia-murcia',
-    system: 'Murcia',
-    names: {
-      es: 'Murcia',
-      en: 'Murcia',
-      ca: 'Múrcia',
-      gl: 'Murcia',
-      eu: 'Murtzia',
-    },
-  },
   leon: {
     key: 'leon',
     slug: 'leon-leon',
@@ -188,18 +176,6 @@ export const cityDefinitions: Record<CityKey, CityDefinition> = {
       ca: 'Pamplona',
       gl: 'Pamplona',
       eu: 'Iruña',
-    },
-  },
-  castellon: {
-    key: 'castellon',
-    slug: 'castellon-castellon',
-    system: 'Castellón',
-    names: {
-      es: 'Castellón',
-      en: 'Castellón',
-      ca: 'Castelló',
-      gl: 'Castellón',
-      eu: 'Castelló',
     },
   },
   santander: {

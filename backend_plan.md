@@ -45,7 +45,7 @@ el usuario o la cercana que cumpla la condición).
 | Base de datos | **SQLite**: una BD por ciudad (estaciones, caché) + una BD principal (usuarios, rutinas, suscripciones, outbox) |
 | Caché en caliente | **En memoria** (apenas hay usuarios); sin Redis por ahora |
 | Textos de notificación | **Catálogo en el backend** (locales soportados + fallback a inglés) |
-| Catálogo de ciudades | **Fijo**, portado de la app (`City.kt`, 51 ciudades; ver §11); sin alta dinámica |
+| Catálogo de ciudades | **Fijo**, portado de la app (`City.kt`, 43 ciudades; ver §11); sin alta dinámica |
 | Despliegue | **Dockerizado**: imagen del backend + **docker compose preparado para Coolify** (§13) |
 | Alcance | **Multiciudad**: un backend atiende todas las ciudades a la vez; poller, presupuesto y BD propios por ciudad; todo se referencia como `(cityId, stationId)` |
 | Radio de la alternativa | **Lo define el usuario** (por paso), **acotado por el backend** (default, mín y máx) |
@@ -403,7 +403,7 @@ usuarios. Lo que queda del plan son las decisiones abiertas de §12.
 ## 11. Catálogo de ciudades (fijo) y URLs
 
 Catálogo **fijo** portado desde `shared/core/src/commonMain/kotlin/com/gcaguilar/biciradar/core/City.kt`
-de la app: **51 ciudades**, todas con feed GBFS 2.x (URL de descubrimiento
+de la app: **43 ciudades**, todas con feed GBFS 2.x (URL de descubrimiento
 `gbfs.json`). Sin alta dinámica: añadir una ciudad es cambiar la configuración y
 desplegar. El catálogo del backend replica `id`, `displayName`,
 `gbfsDiscoveryUrl` (más geo por defecto si hace falta para el display).
@@ -618,7 +618,7 @@ todas las ciudades, agregando las muestras GBFS que ya recibe.
 ### 14.3 Cobertura y coste
 
 - **`COVERAGE_ENABLED`** (default `false`): con `false` solo se sondean ciudades
-  con interés (comportamiento previo); con `true` se sondean las 51 ciudades
+  con interés (comportamiento previo); con `true` se sondean las 43 ciudades
   del catálogo, necesario para acumular historial donde nadie está suscrito.
 - **`MIN_POLL_INTERVAL_SECONDS`** (default 60): clamp inferior del intervalo
   efectivo por feed, sea cual sea el `ttl` que declare el espejo. Con

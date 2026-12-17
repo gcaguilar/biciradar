@@ -546,33 +546,6 @@ export const es = {
       ],
       mockup: { stationLabel: 'Bilbao', availability: '5 bicis · 3 huecos' },
     },
-    murcia: {
-      seo: {
-        title: 'Murcia en tiempo real con BiciRadar | Murcia',
-        description: 'Consulta bicis y huecos de Murcia antes de salir y descarga BiciRadar.',
-      },
-      badge: 'Murcia · Murcia',
-      title: 'Consulta Murcia en tiempo real antes de salir',
-      description: 'Mira la disponibilidad de bicis y huecos en Murcia antes de moverte.',
-      benefitsTitle: 'Beneficios locales',
-      benefits: [
-        { title: 'Decide antes de salir', description: 'Comprueba si tu estación habitual tiene bicis o huecos antes de ponerte en marcha.' },
-        { title: 'Evita desvíos innecesarios', description: 'Si esa base no te compensa, cambias de plan antes de perder tiempo en la calle.' },
-        { title: 'Consulta en un vistazo', description: 'Abre favoritos, widget o móvil y resuelve la duda en segundos.' },
-      ],
-      faqTitle: 'FAQ Murcia',
-      faq: [
-        {
-          question: '¿Qué me resuelve BiciRadar en Murcia antes de moverme?',
-          answer: 'Te ayuda a saber si tu estación habitual tiene disponibilidad y si te conviene salir ya, esperar o cambiar de base.',
-        },
-        {
-          question: '¿Puedo verlo rápido desde el móvil o el reloj?',
-          answer: 'Sí. La disponibilidad se queda a mano en favoritos, widgets y accesos rápidos para decidir sin abrir todo el flujo.',
-        },
-      ],
-      mockup: { stationLabel: 'Murcia', availability: '4 bicis · 2 huecos' },
-    },
     leon: {
       seo: {
         title: 'León en tiempo real con BiciRadar | León',
@@ -788,33 +761,6 @@ export const es = {
         },
       ],
       mockup: { stationLabel: 'Pamplona', availability: '5 bicis · 4 huecos' },
-    },
-    castellon: {
-      seo: {
-        title: 'Castellón en tiempo real con BiciRadar | Castellón',
-        description: 'Consulta bicis y huecos de Castellón antes de salir y descarga BiciRadar.',
-      },
-      badge: 'Castellón · Castellón',
-      title: 'Consulta Castellón en tiempo real antes de salir',
-      description: 'Mira la disponibilidad de bicis y huecos en Castellón antes de moverte.',
-      benefitsTitle: 'Beneficios locales',
-      benefits: [
-        { title: 'Decide antes de salir', description: 'Comprueba si tu estación habitual tiene bicis o huecos antes de ponerte en marcha.' },
-        { title: 'Evita desvíos innecesarios', description: 'Si esa base no te compensa, cambias de plan antes de perder tiempo en la calle.' },
-        { title: 'Consulta en un vistazo', description: 'Abre favoritos, widget o móvil y resuelve la duda en segundos.' },
-      ],
-      faqTitle: 'FAQ Castellón',
-      faq: [
-        {
-          question: '¿Qué me resuelve BiciRadar en Castellón antes de moverme?',
-          answer: 'Te ayuda a saber si tu estación habitual tiene disponibilidad y si te conviene salir ya, esperar o cambiar de base.',
-        },
-        {
-          question: '¿Puedo verlo rápido desde el móvil o el reloj?',
-          answer: 'Sí. La disponibilidad se queda a mano en favoritos, widgets y accesos rápidos para decidir sin abrir todo el flujo.',
-        },
-      ],
-      mockup: { stationLabel: 'Castellón', availability: '3 bicis · 2 huecos' },
     },
     santander: {
       seo: {

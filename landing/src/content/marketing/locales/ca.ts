@@ -453,24 +453,6 @@ export const ca = {
       ],
       mockup: { stationLabel: 'Bilbao', availability: '5 bicis · 3 ancoratges' },
     },
-    murcia: {
-      seo: { title: 'Múrcia en temps real amb BiciRadar | Múrcia', description: 'Consulta bicis i ancoratges a Múrcia abans de sortir i descarrega BiciRadar.' },
-      badge: 'Múrcia · Murcia',
-      title: 'Consulta Múrcia en temps real abans de sortir',
-      description: 'Consulta bicis i ancoratges disponibles a Múrcia abans de sortir.',
-      benefitsTitle: 'Beneficis locals',
-      benefits: [
-        { title: 'Decideix abans de sortir', description: 'Comprova si la teva estació habitual té bicis o ancoratges abans de posar-te en marxa.' },
-        { title: 'Evita desviaments innecessaris', description: 'Si aquella base no et compensa, canvies de pla abans de perdre temps al carrer.' },
-        { title: 'Consulta-ho d’un cop d’ull', description: 'Obre preferides, widget o mòbil i resol el dubte en segons.' },
-      ],
-      faqTitle: 'FAQ Múrcia',
-      faq: [
-        { question: 'Què em resol BiciRadar a Múrcia abans de moure’m?', answer: 'T’ajuda a saber si la teva estació habitual té disponibilitat i si et convé sortir ara, esperar o canviar de base.' },
-        { question: 'Ho puc veure ràpid des del mòbil o el rellotge?', answer: 'Sí. La disponibilitat queda a mà en preferides, widgets i accessos ràpids per decidir sense obrir tot el flux.' },
-      ],
-      mockup: { stationLabel: 'Múrcia', availability: '4 bicis · 2 ancoratges' },
-    },
     leon: {
       seo: { title: 'Lleó en temps real amb BiciRadar | Lleó', description: 'Consulta bicis i ancoratges a Lleó abans de sortir i descarrega BiciRadar.' },
       badge: 'Lleó · Lleó',
@@ -614,24 +596,6 @@ export const ca = {
         { question: 'Ho puc veure ràpid des del mòbil o el rellotge?', answer: 'Sí. La disponibilitat queda a mà en preferides, widgets i accessos ràpids per decidir sense obrir tot el flux.' },
       ],
       mockup: { stationLabel: 'Pamplona', availability: '5 bicis · 4 ancoratges' },
-    },
-    castellon: {
-      seo: { title: 'Castelló en temps real amb BiciRadar | Castelló', description: 'Consulta bicis i ancoratges a Castelló abans de sortir i descarrega BiciRadar.' },
-      badge: 'Castelló · Castelló',
-      title: 'Consulta Castelló en temps real abans de sortir',
-      description: 'Consulta bicis i ancoratges disponibles a Castelló abans de sortir.',
-      benefitsTitle: 'Beneficis locals',
-      benefits: [
-        { title: 'Decideix abans de sortir', description: 'Comprova si la teva estació habitual té bicis o ancoratges abans de posar-te en marxa.' },
-        { title: 'Evita desviaments innecessaris', description: 'Si aquella base no et compensa, canvies de pla abans de perdre temps al carrer.' },
-        { title: 'Consulta-ho d’un cop d’ull', description: 'Obre preferides, widget o mòbil i resol el dubte en segons.' },
-      ],
-      faqTitle: 'FAQ Castelló',
-      faq: [
-        { question: 'Què em resol BiciRadar a Castelló abans de moure’m?', answer: 'T’ajuda a saber si la teva estació habitual té disponibilitat i si et convé sortir ara, esperar o canviar de base.' },
-        { question: 'Ho puc veure ràpid des del mòbil o el rellotge?', answer: 'Sí. La disponibilitat queda a mà en preferides, widgets i accessos ràpids per decidir sense obrir tot el flux.' },
-      ],
-      mockup: { stationLabel: 'Castelló', availability: '3 bicis · 2 ancoratges' },
     },
     santander: {
       seo: { title: 'Santander en temps real amb BiciRadar | Santander', description: 'Consulta bicis i ancoratges a Santander abans de sortir i descarrega BiciRadar.' },

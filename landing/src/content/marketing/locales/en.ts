@@ -539,27 +539,6 @@ export const en = {
       ],
       mockup: { stationLabel: 'Bilbao', availability: '5 bikes · 3 docks' },
     },
-    murcia: {
-      seo: {
-        title: 'Murcia live with BiciRadar | Murcia',
-        description: 'Check bikes and docks in Murcia before leaving and download BiciRadar.',
-      },
-      badge: 'Murcia · Murcia',
-      title: 'Check Murcia live before leaving',
-      description: 'See available bikes and docks in Murcia before you head out.',
-      benefitsTitle: 'Local benefits',
-      benefits: [
-        { title: 'Decide before you leave', description: 'Check whether your usual station has bikes or docks before you start moving.' },
-        { title: 'Avoid unnecessary detours', description: 'If that base is not worth it, change plans before you lose time on the street.' },
-        { title: 'Check it at a glance', description: 'Open favorites, widget, or phone and resolve the doubt in seconds.' },
-      ],
-      faqTitle: 'Murcia FAQ',
-      faq: [
-        { question: 'What does BiciRadar solve in Murcia before I head out?', answer: 'It helps you know whether your usual station has availability and whether you should leave now, wait, or switch bases.' },
-        { question: 'Can I check it quickly from my phone or watch?', answer: 'Yes. Availability stays close through favorites, widgets, and quick access so you can decide without opening the full app flow.' },
-      ],
-      mockup: { stationLabel: 'Murcia', availability: '4 bikes · 2 docks' },
-    },
     leon: {
       seo: {
         title: 'León live with BiciRadar | León',
@@ -727,27 +706,6 @@ export const en = {
         { question: 'Can I check it quickly from my phone or watch?', answer: 'Yes. Availability stays close through favorites, widgets, and quick access so you can decide without opening the full app flow.' },
       ],
       mockup: { stationLabel: 'Pamplona', availability: '5 bikes · 4 docks' },
-    },
-    castellon: {
-      seo: {
-        title: 'Castellón live with BiciRadar | Castellón',
-        description: 'Check bikes and docks in Castellón before leaving and download BiciRadar.',
-      },
-      badge: 'Castellón · Castellón',
-      title: 'Check Castellón live before leaving',
-      description: 'See available bikes and docks in Castellón before you head out.',
-      benefitsTitle: 'Local benefits',
-      benefits: [
-        { title: 'Decide before you leave', description: 'Check whether your usual station has bikes or docks before you start moving.' },
-        { title: 'Avoid unnecessary detours', description: 'If that base is not worth it, change plans before you lose time on the street.' },
-        { title: 'Check it at a glance', description: 'Open favorites, widget, or phone and resolve the doubt in seconds.' },
-      ],
-      faqTitle: 'Castellón FAQ',
-      faq: [
-        { question: 'What does BiciRadar solve in Castellón before I head out?', answer: 'It helps you know whether your usual station has availability and whether you should leave now, wait, or switch bases.' },
-        { question: 'Can I check it quickly from my phone or watch?', answer: 'Yes. Availability stays close through favorites, widgets, and quick access so you can decide without opening the full app flow.' },
-      ],
-      mockup: { stationLabel: 'Castellón', availability: '3 bikes · 2 docks' },
     },
     santander: {
       seo: {
