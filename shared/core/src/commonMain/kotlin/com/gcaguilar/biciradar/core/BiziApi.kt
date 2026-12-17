@@ -105,6 +105,8 @@ class GbfsBiziApi(
 
     return stationInfo.data.stations
       .mapNotNull { info ->
+        // Some feeds publish unplaced stations at (0, 0); they would distort the map.
+        if (info.latitude == 0.0 && info.longitude == 0.0) return@mapNotNull null
         val status = statusById[info.stationId] ?: return@mapNotNull null
         val location = GeoPoint(info.latitude, info.longitude)
         val (ebikesCount, regularBikesCount) = status.bikeBreakdown(propulsion)

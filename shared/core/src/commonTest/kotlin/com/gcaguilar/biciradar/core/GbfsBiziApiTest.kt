@@ -100,6 +100,37 @@ class GbfsBiziApiTest {
     }
 
   @Test
+  fun `skips stations published at the null island`() =
+    runTest {
+      val api =
+        api(
+          discovery =
+            """
+            {"data":{"en":{"feeds":[
+              {"name":"station_information","url":"$infoUrl"},
+              {"name":"station_status","url":"$statusUrl"}
+            ]}}}
+            """.trimIndent(),
+          info =
+            """
+            {"data":{"stations":[
+              {"station_id":"1","name":"Plaza","lat":40.4168,"lon":-3.7038},
+              {"station_id":"2","name":"Unplaced","lat":0.0,"lon":0.0}
+            ]}}
+            """.trimIndent(),
+          status =
+            """
+            {"data":{"stations":[
+              {"station_id":"1","num_bikes_available":4,"num_docks_available":6},
+              {"station_id":"2","num_bikes_available":1,"num_docks_available":1}
+            ]}}
+            """.trimIndent(),
+        )
+
+      assertEquals(listOf("1"), api.fetchStations(origin).map { it.id })
+    }
+
+  @Test
   fun `reads a GBFS 3 feed with num_vehicles_available`() =
     runTest {
       val api =
