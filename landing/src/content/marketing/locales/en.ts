@@ -67,7 +67,7 @@ export const en = {
       primaryCta: 'Download on the App Store',
       secondaryCta: 'Get it on Google Play',
       microcopy: 'Free · No account needed to start · iPhone and Android',
-      trust: ['40+ cities', 'Apple Watch and Wear OS', 'Widgets and voice'],
+      trust: ['20+ cities', 'Apple Watch and Wear OS', 'Widgets and voice'],
       screenshotAlt: 'BiciRadar map showing the nearest station with its bikes and free docks',
       mockup: {
         stationLabel: 'Sol Station',
@@ -644,27 +644,6 @@ export const en = {
       ],
       mockup: { stationLabel: 'A Coruña', availability: '3 bikes · 2 docks' },
     },
-    gijon: {
-      seo: {
-        title: 'Gijón live with BiciRadar | Gijón',
-        description: 'Check bikes and docks in Gijón before leaving and download BiciRadar.',
-      },
-      badge: 'Gijón · Gijón',
-      title: 'Check Gijón live before leaving',
-      description: 'See available bikes and docks in Gijón before you head out.',
-      benefitsTitle: 'Local benefits',
-      benefits: [
-        { title: 'Decide before you leave', description: 'Check whether your usual station has bikes or docks before you start moving.' },
-        { title: 'Avoid unnecessary detours', description: 'If that base is not worth it, change plans before you lose time on the street.' },
-        { title: 'Check it at a glance', description: 'Open favorites, widget, or phone and resolve the doubt in seconds.' },
-      ],
-      faqTitle: 'Gijón FAQ',
-      faq: [
-        { question: 'What does BiciRadar solve in Gijón before I head out?', answer: 'It helps you know whether your usual station has availability and whether you should leave now, wait, or switch bases.' },
-        { question: 'Can I check it quickly from my phone or watch?', answer: 'Yes. Availability stays close through favorites, widgets, and quick access so you can decide without opening the full app flow.' },
-      ],
-      mockup: { stationLabel: 'Gijón', availability: '4 bikes · 3 docks' },
-    },
     vitoria_gasteiz: {
       seo: {
         title: 'Vitoria-Gasteiz live with BiciRadar | Vitoria',
@@ -686,27 +665,6 @@ export const en = {
       ],
       mockup: { stationLabel: 'Vitoria', availability: '3 bikes · 2 docks' },
     },
-    pamplona: {
-      seo: {
-        title: 'Pamplona live with BiciRadar | Pamplona',
-        description: 'Check bikes and docks in Pamplona before leaving and download BiciRadar.',
-      },
-      badge: 'Pamplona · Pamplona',
-      title: 'Check Pamplona live before leaving',
-      description: 'See available bikes and docks in Pamplona before you head out.',
-      benefitsTitle: 'Local benefits',
-      benefits: [
-        { title: 'Decide before you leave', description: 'Check whether your usual station has bikes or docks before you start moving.' },
-        { title: 'Avoid unnecessary detours', description: 'If that base is not worth it, change plans before you lose time on the street.' },
-        { title: 'Check it at a glance', description: 'Open favorites, widget, or phone and resolve the doubt in seconds.' },
-      ],
-      faqTitle: 'Pamplona FAQ',
-      faq: [
-        { question: 'What does BiciRadar solve in Pamplona before I head out?', answer: 'It helps you know whether your usual station has availability and whether you should leave now, wait, or switch bases.' },
-        { question: 'Can I check it quickly from my phone or watch?', answer: 'Yes. Availability stays close through favorites, widgets, and quick access so you can decide without opening the full app flow.' },
-      ],
-      mockup: { stationLabel: 'Pamplona', availability: '5 bikes · 4 docks' },
-    },
     santander: {
       seo: {
         title: 'Santander live with BiciRadar | Santander',
@@ -727,48 +685,6 @@ export const en = {
         { question: 'Can I check it quickly from my phone or watch?', answer: 'Yes. Availability stays close through favorites, widgets, and quick access so you can decide without opening the full app flow.' },
       ],
       mockup: { stationLabel: 'Santander', availability: '4 bikes · 3 docks' },
-    },
-    girona: {
-      seo: {
-        title: 'Girona live with BiciRadar | Girona',
-        description: 'Check bikes and docks in Girona before leaving and download BiciRadar.',
-      },
-      badge: 'Girona · Girona',
-      title: 'Check Girona live before leaving',
-      description: 'See available bikes and docks in Girona before you head out.',
-      benefitsTitle: 'Local benefits',
-      benefits: [
-        { title: 'Decide before you leave', description: 'Check whether your usual station has bikes or docks before you start moving.' },
-        { title: 'Avoid unnecessary detours', description: 'If that base is not worth it, change plans before you lose time on the street.' },
-        { title: 'Check it at a glance', description: 'Open favorites, widget, or phone and resolve the doubt in seconds.' },
-      ],
-      faqTitle: 'Girona FAQ',
-      faq: [
-        { question: 'What does BiciRadar solve in Girona before I head out?', answer: 'It helps you know whether your usual station has availability and whether you should leave now, wait, or switch bases.' },
-        { question: 'Can I check it quickly from my phone or watch?', answer: 'Yes. Availability stays close through favorites, widgets, and quick access so you can decide without opening the full app flow.' },
-      ],
-      mockup: { stationLabel: 'Girona', availability: '3 bikes · 2 docks' },
-    },
-    gran_canaria: {
-      seo: {
-        title: 'Gran Canaria live with BiciRadar | Gran Canaria',
-        description: 'Check bikes and docks in Gran Canaria before leaving and download BiciRadar.',
-      },
-      badge: 'Gran Canaria · Gran Canaria',
-      title: 'Check Gran Canaria live before leaving',
-      description: 'See available bikes and docks in Gran Canaria before you head out.',
-      benefitsTitle: 'Local benefits',
-      benefits: [
-        { title: 'Decide before you leave', description: 'Check whether your usual station has bikes or docks before you start moving.' },
-        { title: 'Avoid unnecessary detours', description: 'If that base is not worth it, change plans before you lose time on the street.' },
-        { title: 'Check it at a glance', description: 'Open favorites, widget, or phone and resolve the doubt in seconds.' },
-      ],
-      faqTitle: 'Gran Canaria FAQ',
-      faq: [
-        { question: 'What does BiciRadar solve in Gran Canaria before I head out?', answer: 'It helps you know whether your usual station has availability and whether you should leave now, wait, or switch bases.' },
-        { question: 'Can I check it quickly from my phone or watch?', answer: 'Yes. Availability stays close through favorites, widgets, and quick access so you can decide without opening the full app flow.' },
-      ],
-      mockup: { stationLabel: 'Gran Canaria', availability: '4 bikes · 3 docks' },
     },
   },
 } satisfies LocaleContent;

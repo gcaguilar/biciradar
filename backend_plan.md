@@ -45,7 +45,7 @@ el usuario o la cercana que cumpla la condición).
 | Base de datos | **SQLite**: una BD por ciudad (estaciones, caché) + una BD principal (usuarios, rutinas, suscripciones, outbox) |
 | Caché en caliente | **En memoria** (apenas hay usuarios); sin Redis por ahora |
 | Textos de notificación | **Catálogo en el backend** (locales soportados + fallback a inglés) |
-| Catálogo de ciudades | **Fijo**, portado de la app (`City.kt`, 44 ciudades; ver §11); sin alta dinámica |
+| Catálogo de ciudades | **Fijo**, portado de la app (`City.kt`, 25 ciudades; ver §11); sin alta dinámica |
 | Despliegue | **Dockerizado**: imagen del backend + **docker compose preparado para Coolify** (§13) |
 | Alcance | **Multiciudad**: un backend atiende todas las ciudades a la vez; poller, presupuesto y BD propios por ciudad; todo se referencia como `(cityId, stationId)` |
 | Radio de la alternativa | **Lo define el usuario** (por paso), **acotado por el backend** (default, mín y máx) |
@@ -403,7 +403,7 @@ usuarios. Lo que queda del plan son las decisiones abiertas de §12.
 ## 11. Catálogo de ciudades (fijo) y URLs
 
 Catálogo **fijo** portado desde `shared/core/src/commonMain/kotlin/com/gcaguilar/biciradar/core/City.kt`
-de la app: **44 ciudades**, todas con feed GBFS 2.x (URL de descubrimiento
+de la app: **25 ciudades**, todas con feed GBFS 2.x (URL de descubrimiento
 `gbfs.json`). Sin alta dinámica: añadir una ciudad es cambiar la configuración y
 desplegar. El catálogo del backend replica `id`, `displayName`,
 `gbfsDiscoveryUrl` (más geo por defecto si hace falta para el display).
@@ -424,7 +424,7 @@ Extraídas de `AppConfiguration.kt`, `BiziApi.kt` e
 | Uso | URL |
 | --- | --- |
 | Estaciones (API oficial del ayuntamiento) | `https://www.zaragoza.es/sede/servicio/urbanismo-infraestructuras/estacion-bicicleta.json` |
-| Fallback estaciones | `https://api.citybik.es/v2/networks/bizi-zaragoza` |
+| Fallback estaciones | El feed GBFS oficial de la fila siguiente (mismos `station_id` que la API del ayuntamiento) |
 | GBFS (oficial, v3.0) | `https://zaragoza.publicbikesystem.net/customer/gbfs/v3.0/gbfs.json` |
 | Patrones de uso | `https://datosbizi.com/api/patterns?stationId={id}` (la app mantiene datosbizi.com para Zaragoza; el backend **no** acumula historial propio aquí, `usageHistoryEnabled = false`) |
 
@@ -463,23 +463,16 @@ vitoria_gasteiz→https://gbfs.partners.fifteen.eu/gbfs/2.2/vitoria/en/gbfs.json
 reus→https://gbfs.ganxeta.cat/v3/gbfs.json
 ```
 
-### 11.3 Resto de ciudades: espejo citybik.es (29)
+### 11.3 Espejo citybik.es: retirado
 
-`https://api.citybik.es/gbfs/2/{network}/gbfs.json`. Solo para operadores sin
-endpoint propio (3 de ellos con feed caído: `getafe`, `ontinyent`, `urdaibai`):
-
-```text
-albacete→albabici · alcazar_de_san_juan→bicialcazar · aller→bealler ·
-aviles→aviles-en-bici · badajoz→biba · burgos→bicibur · caldas_de_reis→verdeciclos ·
-campoo_de_enmedio→bikenmedio · castellon→bicicas · castro_urdiales→bicicastro ·
-cenicientos→cenibici · elx→bicielx · ferrol→bici-ferrol-terra ·
-fuerteventura→lovesharing-canary-islands-fuerteventura · getafe→gbici ·
-gijon→gijon · girona→girocleta · gran_canaria→lovesharing-canary-islands-gran-canaria ·
-ibiza→dott-ibiza · illa_de_arousa→biciarousa · lanzarote→lovesharing-canary-islands-lanzarote ·
-murcia→dott-murcia · ontinyent→ontibici · pamplona→nbici ·
-sant_vicent_del_raspeig→bicisanvi · tarragona→dott-tarragona ·
-urdaibai→nextbike-urdaibai · vilagarcia_de_arousa→vaibike · villarcayo→vive-villarcayo
-```
+La app ya **no** usa `api.citybik.es` (riesgo de bloqueo por uso del feed y
+sistemas que dejaban de actualizarse). Se eliminaron del catálogo las ciudades
+que solo estaban disponibles allí: albacete, alcazar_de_san_juan, aller, aviles,
+badajoz, burgos, castro_urdiales, cenicientos, elx, ferrol, gijon, girona,
+illa_de_arousa, pamplona, vilagarcia_de_arousa, villarcayo y las tres islas
+Canarias (`fuerteventura`, `gran_canaria`, `lanzarote`), sustituidas por una
+entrada `canarias` sobre `nextbike_ls`. Cualquier id de esa lista que siga en el
+catálogo del backend debe retirarse.
 
 `bilbao` y `leon` se quedan en nextbike directo porque el feed municipal de
 Bilbao (67 estaciones) y `nextbike_sl` (51) son **sistemas distintos** a los que
@@ -618,7 +611,7 @@ todas las ciudades, agregando las muestras GBFS que ya recibe.
 ### 14.3 Cobertura y coste
 
 - **`COVERAGE_ENABLED`** (default `false`): con `false` solo se sondean ciudades
-  con interés (comportamiento previo); con `true` se sondean las 44 ciudades
+  con interés (comportamiento previo); con `true` se sondean las 25 ciudades
   del catálogo, necesario para acumular historial donde nadie está suscrito.
 - **`MIN_POLL_INTERVAL_SECONDS`** (default 60): clamp inferior del intervalo
   efectivo por feed, sea cual sea el `ttl` que declare el espejo. Con
@@ -626,7 +619,7 @@ todas las ciudades, agregando las muestras GBFS que ya recibe.
 - **Resolución de los patrones**: con 300 s se acumulan ~12 muestras por hora y
   por estación; suficiente para medias estables sin disparar el tráfico.
 - **Espacio** (medido sobre los feeds reales, oct 2026: 4.233 estaciones en las
-  44 ciudades que acumulan historial; Bizkaia 1.079, Madrid 678, Barcelona 543):
+  25 ciudades que acumulan historial; Bizkaia 1.079, Madrid 678, Barcelona 543):
   ~168 filas por estación × ~50 B ≈ **711.000 filas / ~36 MB en total**, tamaño
   estable desde la primera semana. Frente a muestras crudas (~9,5 M filas ≈
   430 MB) es ~10× menos.

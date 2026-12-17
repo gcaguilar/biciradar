@@ -142,18 +142,6 @@ export const cityDefinitions: Record<CityKey, CityDefinition> = {
       eu: 'Coruña',
     },
   },
-  gijon: {
-    key: 'gijon',
-    slug: 'gijon-gijon',
-    system: 'Gijón',
-    names: {
-      es: 'Gijón',
-      en: 'Gijón',
-      ca: 'Gijón',
-      gl: 'Xixón',
-      eu: 'Gijón',
-    },
-  },
   vitoria_gasteiz: {
     key: 'vitoria_gasteiz',
     slug: 'vitoria-gasteiz',
@@ -166,18 +154,6 @@ export const cityDefinitions: Record<CityKey, CityDefinition> = {
       eu: 'Gasteiz',
     },
   },
-  pamplona: {
-    key: 'pamplona',
-    slug: 'pamplona-iran',
-    system: 'Pamplona',
-    names: {
-      es: 'Pamplona',
-      en: 'Pamplona',
-      ca: 'Pamplona',
-      gl: 'Pamplona',
-      eu: 'Iruña',
-    },
-  },
   santander: {
     key: 'santander',
     slug: 'santander-tubilla',
@@ -188,30 +164,6 @@ export const cityDefinitions: Record<CityKey, CityDefinition> = {
       ca: 'Santander',
       gl: 'Santander',
       eu: 'Santander',
-    },
-  },
-  girona: {
-    key: 'girona',
-    slug: 'girona-girocleta',
-    system: 'Girona',
-    names: {
-      es: 'Girona',
-      en: 'Girona',
-      ca: 'Girona',
-      gl: 'Girona',
-      eu: 'Girona',
-    },
-  },
-  gran_canaria: {
-    key: 'gran_canaria',
-    slug: 'gran-canaria-gran-canaria',
-    system: 'Gran Canaria',
-    names: {
-      es: 'Gran Canaria',
-      en: 'Gran Canaria',
-      ca: 'Gran Canària',
-      gl: 'Gran Canaria',
-      eu: 'Gran Canaria',
     },
   },
 };

@@ -15,12 +15,8 @@ export const cityKeys = [
   'palma',
   'las_palmas',
   'a_coruna',
-  'gijon',
   'vitoria_gasteiz',
-  'pamplona',
   'santander',
-  'girona',
-  'gran_canaria',
 ] as const;
 export type CityKey = (typeof cityKeys)[number];
 

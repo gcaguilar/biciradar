@@ -67,7 +67,7 @@ export const ca = {
       primaryCta: 'Descarrega a l’App Store',
       secondaryCta: 'Descarrega a Google Play',
       microcopy: 'Gratis · Sense compte per començar · iPhone i Android',
-      trust: ['Més de 40 ciutats', 'Apple Watch i Wear OS', 'Widgets i veu'],
+      trust: ['Més de 20 ciutats', 'Apple Watch i Wear OS', 'Widgets i veu'],
       screenshotAlt: 'Mapa de BiciRadar amb l’estació més propera, les seves bicis i ancoratges lliures',
       mockup: {
         stationLabel: 'Estació Sol',
@@ -543,24 +543,6 @@ export const ca = {
       ],
       mockup: { stationLabel: 'La Coruña', availability: '3 bicis · 2 ancoratges' },
     },
-    gijon: {
-      seo: { title: 'Gijón en temps real amb BiciRadar | Gijón', description: 'Consulta bicis i ancoratges a Gijón abans de sortir i descarrega BiciRadar.' },
-      badge: 'Gijón · Gijón',
-      title: 'Consulta Gijón en temps real abans de sortir',
-      description: 'Consulta bicis i ancoratges disponibles a Gijón abans de sortir.',
-      benefitsTitle: 'Beneficis locals',
-      benefits: [
-        { title: 'Decideix abans de sortir', description: 'Comprova si la teva estació habitual té bicis o ancoratges abans de posar-te en marxa.' },
-        { title: 'Evita desviaments innecessaris', description: 'Si aquella base no et compensa, canvies de pla abans de perdre temps al carrer.' },
-        { title: 'Consulta-ho d’un cop d’ull', description: 'Obre preferides, widget o mòbil i resol el dubte en segons.' },
-      ],
-      faqTitle: 'FAQ Gijón',
-      faq: [
-        { question: 'Què em resol BiciRadar a Gijón abans de moure’m?', answer: 'T’ajuda a saber si la teva estació habitual té disponibilitat i si et convé sortir ara, esperar o canviar de base.' },
-        { question: 'Ho puc veure ràpid des del mòbil o el rellotge?', answer: 'Sí. La disponibilitat queda a mà en preferides, widgets i accessos ràpids per decidir sense obrir tot el flux.' },
-      ],
-      mockup: { stationLabel: 'Gijón', availability: '4 bicis · 3 ancoratges' },
-    },
     vitoria_gasteiz: {
       seo: { title: 'Vitòria-Gasteiz en temps real amb BiciRadar | Vitòria', description: 'Consulta bicis i ancoratges a Vitòria abans de sortir i descarrega BiciRadar.' },
       badge: 'Vitòria-Gasteiz · Vitòria',
@@ -579,24 +561,6 @@ export const ca = {
       ],
       mockup: { stationLabel: 'Vitòria', availability: '3 bicis · 2 ancoratges' },
     },
-    pamplona: {
-      seo: { title: 'Pamplona en temps real amb BiciRadar | Pamplona', description: 'Consulta bicis i ancoratges a Pamplona abans de sortir i descarrega BiciRadar.' },
-      badge: 'Pamplona · Pamplona',
-      title: 'Consulta Pamplona en temps real abans de sortir',
-      description: 'Consulta bicis i ancoratges disponibles a Pamplona abans de sortir.',
-      benefitsTitle: 'Beneficis locals',
-      benefits: [
-        { title: 'Decideix abans de sortir', description: 'Comprova si la teva estació habitual té bicis o ancoratges abans de posar-te en marxa.' },
-        { title: 'Evita desviaments innecessaris', description: 'Si aquella base no et compensa, canvies de pla abans de perdre temps al carrer.' },
-        { title: 'Consulta-ho d’un cop d’ull', description: 'Obre preferides, widget o mòbil i resol el dubte en segons.' },
-      ],
-      faqTitle: 'FAQ Pamplona',
-      faq: [
-        { question: 'Què em resol BiciRadar a Pamplona abans de moure’m?', answer: 'T’ajuda a saber si la teva estació habitual té disponibilitat i si et convé sortir ara, esperar o canviar de base.' },
-        { question: 'Ho puc veure ràpid des del mòbil o el rellotge?', answer: 'Sí. La disponibilitat queda a mà en preferides, widgets i accessos ràpids per decidir sense obrir tot el flux.' },
-      ],
-      mockup: { stationLabel: 'Pamplona', availability: '5 bicis · 4 ancoratges' },
-    },
     santander: {
       seo: { title: 'Santander en temps real amb BiciRadar | Santander', description: 'Consulta bicis i ancoratges a Santander abans de sortir i descarrega BiciRadar.' },
       badge: 'Santander · Santander',
@@ -614,42 +578,6 @@ export const ca = {
         { question: 'Ho puc veure ràpid des del mòbil o el rellotge?', answer: 'Sí. La disponibilitat queda a mà en preferides, widgets i accessos ràpids per decidir sense obrir tot el flux.' },
       ],
       mockup: { stationLabel: 'Santander', availability: '4 bicis · 3 ancoratges' },
-    },
-    girona: {
-      seo: { title: 'Girona en temps real amb BiciRadar | Girona', description: 'Consulta bicis i ancoratges a Girona abans de sortir i descarrega BiciRadar.' },
-      badge: 'Girona · Girona',
-      title: 'Consulta Girona en temps real abans de sortir',
-      description: 'Consulta bicis i ancoratges disponibles a Girona abans de sortir.',
-      benefitsTitle: 'Beneficis locals',
-      benefits: [
-        { title: 'Decideix abans de sortir', description: 'Comprova si la teva estació habitual té bicis o ancoratges abans de posar-te en marxa.' },
-        { title: 'Evita desviaments innecessaris', description: 'Si aquella base no et compensa, canvies de pla abans de perdre temps al carrer.' },
-        { title: 'Consulta-ho d’un cop d’ull', description: 'Obre preferides, widget o mòbil i resol el dubte en segons.' },
-      ],
-      faqTitle: 'FAQ Girona',
-      faq: [
-        { question: 'Què em resol BiciRadar a Girona abans de moure’m?', answer: 'T’ajuda a saber si la teva estació habitual té disponibilitat i si et convé sortir ara, esperar o canviar de base.' },
-        { question: 'Ho puc veure ràpid des del mòbil o el rellotge?', answer: 'Sí. La disponibilitat queda a mà en preferides, widgets i accessos ràpids per decidir sense obrir tot el flux.' },
-      ],
-      mockup: { stationLabel: 'Girona', availability: '3 bicis · 2 ancoratges' },
-    },
-    gran_canaria: {
-      seo: { title: 'Gran Canària en temps real amb BiciRadar | Gran Canària', description: 'Consulta bicis i ancoratges a Gran Canària abans de sortir i descarrega BiciRadar.' },
-      badge: 'Gran Canària · Gran Canària',
-      title: 'Consulta Gran Canària en temps real abans de sortir',
-      description: 'Consulta bicis i ancoratges disponibles a Gran Canària abans de sortir.',
-      benefitsTitle: 'Beneficis locals',
-      benefits: [
-        { title: 'Decideix abans de sortir', description: 'Comprova si la teva estació habitual té bicis o ancoratges abans de posar-te en marxa.' },
-        { title: 'Evita desviaments innecessaris', description: 'Si aquella base no et compensa, canvies de pla abans de perdre temps al carrer.' },
-        { title: 'Consulta-ho d’un cop d’ull', description: 'Obre preferides, widget o mòbil i resol el dubte en segons.' },
-      ],
-      faqTitle: 'FAQ Gran Canària',
-      faq: [
-        { question: 'Què em resol BiciRadar a Gran Canària abans de moure’m?', answer: 'T’ajuda a saber si la teva estació habitual té disponibilitat i si et convé sortir ara, esperar o canviar de base.' },
-        { question: 'Ho puc veure ràpid des del mòbil o el rellotge?', answer: 'Sí. La disponibilitat queda a mà en preferides, widgets i accessos ràpids per decidir sense obrir tot el flux.' },
-      ],
-      mockup: { stationLabel: 'Gran Canària', availability: '4 bicis · 3 ancoratges' },
     },
   },
 } satisfies LocaleContent;

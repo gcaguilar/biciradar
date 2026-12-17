@@ -67,7 +67,7 @@ export const es = {
       primaryCta: 'Descargar en App Store',
       secondaryCta: 'Descargar en Google Play',
       microcopy: 'Gratis · Sin cuenta para empezar · iPhone y Android',
-      trust: ['Más de 40 ciudades', 'Apple Watch y Wear OS', 'Widgets y voz'],
+      trust: ['Más de 20 ciudades', 'Apple Watch y Wear OS', 'Widgets y voz'],
       screenshotAlt: 'Mapa de BiciRadar con la estación más cercana, sus bicis y huecos libres',
       mockup: {
         stationLabel: 'Estación Sol',
@@ -681,33 +681,6 @@ export const es = {
       ],
       mockup: { stationLabel: 'A Coruña', availability: '3 bicis · 2 huecos' },
     },
-    gijon: {
-      seo: {
-        title: 'Gijón en tiempo real con BiciRadar | Gijón',
-        description: 'Consulta bicis y huecos de Gijón antes de salir y descarga BiciRadar.',
-      },
-      badge: 'Gijón · Gijón',
-      title: 'Consulta Gijón en tiempo real antes de salir',
-      description: 'Mira la disponibilidad de bicis y huecos en Gijón antes de moverte.',
-      benefitsTitle: 'Beneficios locales',
-      benefits: [
-        { title: 'Decide antes de salir', description: 'Comprueba si tu estación habitual tiene bicis o huecos antes de ponerte en marcha.' },
-        { title: 'Evita desvíos innecesarios', description: 'Si esa base no te compensa, cambias de plan antes de perder tiempo en la calle.' },
-        { title: 'Consulta en un vistazo', description: 'Abre favoritos, widget o móvil y resuelve la duda en segundos.' },
-      ],
-      faqTitle: 'FAQ Gijón',
-      faq: [
-        {
-          question: '¿Qué me resuelve BiciRadar en Gijón antes de moverme?',
-          answer: 'Te ayuda a saber si tu estación habitual tiene disponibilidad y si te conviene salir ya, esperar o cambiar de base.',
-        },
-        {
-          question: '¿Puedo verlo rápido desde el móvil o el reloj?',
-          answer: 'Sí. La disponibilidad se queda a mano en favoritos, widgets y accesos rápidos para decidir sin abrir todo el flujo.',
-        },
-      ],
-      mockup: { stationLabel: 'Gijón', availability: '4 bicis · 3 huecos' },
-    },
     vitoria_gasteiz: {
       seo: {
         title: 'Vitoria-Gasteiz en tiempo real con BiciRadar | Vitoria',
@@ -735,33 +708,6 @@ export const es = {
       ],
       mockup: { stationLabel: 'Vitoria', availability: '3 bicis · 2 huecos' },
     },
-    pamplona: {
-      seo: {
-        title: 'Pamplona en tiempo real con BiciRadar | Pamplona',
-        description: 'Consulta bicis y huecos de Pamplona antes de salir y descarga BiciRadar.',
-      },
-      badge: 'Pamplona · Pamplona',
-      title: 'Consulta Pamplona en tiempo real antes de salir',
-      description: 'Mira la disponibilidad de bicis y huecos en Pamplona antes de moverte.',
-      benefitsTitle: 'Beneficios locales',
-      benefits: [
-        { title: 'Decide antes de salir', description: 'Comprueba si tu estación habitual tiene bicis o huecos antes de ponerte en marcha.' },
-        { title: 'Evita desvíos innecesarios', description: 'Si esa base no te compensa, cambias de plan antes de perder tiempo en la calle.' },
-        { title: 'Consulta en un vistazo', description: 'Abre favoritos, widget o móvil y resuelve la duda en segundos.' },
-      ],
-      faqTitle: 'FAQ Pamplona',
-      faq: [
-        {
-          question: '¿Qué me resuelve BiciRadar en Pamplona antes de moverme?',
-          answer: 'Te ayuda a saber si tu estación habitual tiene disponibilidad y si te conviene salir ya, esperar o cambiar de base.',
-        },
-        {
-          question: '¿Puedo verlo rápido desde el móvil o el reloj?',
-          answer: 'Sí. La disponibilidad se queda a mano en favoritos, widgets y accesos rápidos para decidir sin abrir todo el flujo.',
-        },
-      ],
-      mockup: { stationLabel: 'Pamplona', availability: '5 bicis · 4 huecos' },
-    },
     santander: {
       seo: {
         title: 'Santander en tiempo real con BiciRadar | Santander',
@@ -788,60 +734,6 @@ export const es = {
         },
       ],
       mockup: { stationLabel: 'Santander', availability: '4 bicis · 3 huecos' },
-    },
-    girona: {
-      seo: {
-        title: 'Girona en tiempo real con BiciRadar | Girona',
-        description: 'Consulta bicis y huecos de Girona antes de salir y descarga BiciRadar.',
-      },
-      badge: 'Girona · Girona',
-      title: 'Consulta Girona en tiempo real antes de salir',
-      description: 'Mira la disponibilidad de bicis y huecos en Girona antes de moverte.',
-      benefitsTitle: 'Beneficios locales',
-      benefits: [
-        { title: 'Decide antes de salir', description: 'Comprueba si tu estación habitual tiene bicis o huecos antes de ponerte en marcha.' },
-        { title: 'Evita desvíos innecesarios', description: 'Si esa base no te compensa, cambias de plan antes de perder tiempo en la calle.' },
-        { title: 'Consulta en un vistazo', description: 'Abre favoritos, widget o móvil y resuelve la duda en segundos.' },
-      ],
-      faqTitle: 'FAQ Girona',
-      faq: [
-        {
-          question: '¿Qué me resuelve BiciRadar en Girona antes de moverme?',
-          answer: 'Te ayuda a saber si tu estación habitual tiene disponibilidad y si te conviene salir ya, esperar o cambiar de base.',
-        },
-        {
-          question: '¿Puedo verlo rápido desde el móvil o el reloj?',
-          answer: 'Sí. La disponibilidad se queda a mano en favoritos, widgets y accesos rápidos para decidir sin abrir todo el flujo.',
-        },
-      ],
-      mockup: { stationLabel: 'Girona', availability: '3 bicis · 2 huecos' },
-    },
-    gran_canaria: {
-      seo: {
-        title: 'Gran Canaria en tiempo real con BiciRadar | Gran Canaria',
-        description: 'Consulta bicis y huecos de Gran Canaria antes de salir y descarga BiciRadar.',
-      },
-      badge: 'Gran Canaria · Gran Canaria',
-      title: 'Consulta Gran Canaria en tiempo real antes de salir',
-      description: 'Mira la disponibilidad de bicis y huecos en Gran Canaria antes de moverte.',
-      benefitsTitle: 'Beneficios locales',
-      benefits: [
-        { title: 'Decide antes de salir', description: 'Comprueba si tu estación habitual tiene bicis o huecos antes de ponerte en marcha.' },
-        { title: 'Evita desvíos innecesarios', description: 'Si esa base no te compensa, cambias de plan antes de perder tiempo en la calle.' },
-        { title: 'Consulta en un vistazo', description: 'Abre favoritos, widget o móvil y resuelve la duda en segundos.' },
-      ],
-      faqTitle: 'FAQ Gran Canaria',
-      faq: [
-        {
-          question: '¿Qué me resuelve BiciRadar en Gran Canaria antes de moverme?',
-          answer: 'Te ayuda a saber si tu estación habitual tiene disponibilidad y si te conviene salir ya, esperar o cambiar de base.',
-        },
-        {
-          question: '¿Puedo verlo rápido desde el móvil o el reloj?',
-          answer: 'Sí. La disponibilidad se queda a mano en favoritos, widgets y accesos rápidos para decidir sin abrir todo el flujo.',
-        },
-      ],
-      mockup: { stationLabel: 'Gran Canaria', availability: '4 bicis · 3 huecos' },
     },
   },
 } satisfies LocaleContent;

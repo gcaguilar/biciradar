@@ -23,12 +23,8 @@ const cityToSystem: Record<CityKey, string> = {
   palma: 'palma',
   las_palmas: 'laspalmas',
   a_coruna: 'acoruna',
-  gijon: 'gijon',
   vitoria_gasteiz: 'vitoria',
-  pamplona: 'pamplona',
   santander: 'santander',
-  girona: 'girona',
-  gran_canaria: 'grancanaria',
 };
 
 const PLAY_PACKAGE = 'com.gcaguilar.biciradar';

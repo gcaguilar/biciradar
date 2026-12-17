@@ -127,12 +127,8 @@ const CITY_KEYS = new Set<string>([
   'palma',
   'las_palmas',
   'a_coruna',
-  'gijon',
   'vitoria_gasteiz',
-  'pamplona',
   'santander',
-  'girona',
-  'gran_canaria',
 ]);
 
 const ENUM_PROPERTY_VALUES: Partial<Record<AllowedPayloadKey, ReadonlySet<string>>> = {
