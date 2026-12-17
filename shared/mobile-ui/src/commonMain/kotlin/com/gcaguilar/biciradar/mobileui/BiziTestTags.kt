@@ -14,15 +14,27 @@ internal object BiziTestTags {
   const val OnboardingFinish = "onboarding_finish"
 
   const val FavoritesAlertsButton = "favorites_alerts_button"
+  const val NearbyAlertsBell = "nearby_alerts_bell"
   const val HomeWorkSuggestionCard = "home_work_suggestion_card"
   const val HomeWorkSuggestionAccept = "home_work_suggestion_accept"
   const val HomeWorkSuggestionDismiss = "home_work_suggestion_dismiss"
   const val StationSaveToggle = "station_save_toggle"
   const val StationAlertBell = "station_alert_bell"
+  const val StationAlertsCard = "station_alerts_card"
+  const val StationAlertAdd = "station_alert_add"
+  const val AlertKindBikes = "alert_kind_bikes"
+  const val AlertKindDocks = "alert_kind_docks"
+  const val AlertWhenAlways = "alert_when_always"
+  const val AlertWhenSchedule = "alert_when_schedule"
+  const val AlertModeZero = "alert_mode_zero"
+  const val AlertModeAtLeast = "alert_mode_at_least"
+  const val AlertScheduleSummary = "alert_schedule_summary"
+  const val StationAlertsMarker = "station_alerts_marker"
   const val AlertThresholdDecrease = "alert_threshold_decrease"
   const val AlertThresholdIncrease = "alert_threshold_increase"
   const val AlertThresholdValue = "alert_threshold_value"
   const val AlertEditorSave = "alert_editor_save"
+  const val AlertEditorRemove = "alert_editor_remove"
   const val AlertAccessPrompt = "alert_access_prompt"
   const val AlertAccessSignIn = "alert_access_sign_in"
   const val AlertPausedLabel = "alert_paused_label"
@@ -72,20 +84,24 @@ internal object BiziTestTags {
   const val RoutineAddStation = "routine_add_station"
   const val RoutineSaveTop = "routine_save_top"
   const val RoutineSaveBottom = "routine_save_bottom"
+  const val MapFilterOthers = "map_filter_others"
+  const val MapFilterOthersSheet = "map_filter_others_sheet"
 
   fun stationRow(stationId: String): String = "station_row_$stationId"
 
   fun stationAlert(role: String): String = "station_alert_$role"
 
+  fun stationAlertRow(ruleId: String): String = "station_alert_row_$ruleId"
+
   fun stationAlertBell(stationId: String): String = "${StationAlertBell}_$stationId"
 
   fun mapFilter(filterName: String): String = "map_filter_$filterName"
 
+  fun mapFilterSheetOption(filterName: String): String = "map_filter_sheet_$filterName"
+
   fun stationRoute(stationId: String): String = "station_route_$stationId"
 
   fun stationFavorite(stationId: String): String = "station_favorite_$stationId"
-  const val MapFilterOthers = "map_filter_others"
-  const val MapFilterOthersSheet = "map_filter_others_sheet"
 
   fun stationAssignRole(
     stationId: String,
@@ -97,8 +113,6 @@ internal object BiziTestTags {
   fun stationSearchCategory(stationId: String): String = "station_search_category_$stationId"
 
   fun savedPlaceAction(
-  fun mapFilterSheetOption(filterName: String): String = "map_filter_sheet_$filterName"
-
     key: String,
     action: String,
   ): String = "saved_place_${key}_$action"

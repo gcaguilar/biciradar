@@ -6,13 +6,13 @@ import com.gcaguilar.biciradar.core.DEFAULT_SEARCH_RADIUS_METERS
 import com.gcaguilar.biciradar.core.DataFreshness
 import com.gcaguilar.biciradar.core.GeoPoint
 import com.gcaguilar.biciradar.core.LocalNotifier
-import com.gcaguilar.biciradar.core.MONITORING_DURATION_OPTIONS_SECONDS
 import com.gcaguilar.biciradar.core.ObserveFavorites
 import com.gcaguilar.biciradar.core.RouteLauncher
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.core.StationsRepository
 import com.gcaguilar.biciradar.core.StationsState
 import com.gcaguilar.biciradar.core.SurfaceMonitoringKind
+import com.gcaguilar.biciradar.core.TRIP_ALERT_DURATION_OPTIONS_SECONDS
 import com.gcaguilar.biciradar.core.TripAlert
 import com.gcaguilar.biciradar.core.TripDestination
 import com.gcaguilar.biciradar.core.TripMonitoringFailure
@@ -47,7 +47,7 @@ data class TripUiState(
   val suggestions: List<GeoResult> = emptyList(),
   val isLoadingSuggestions: Boolean = false,
   val suggestionsError: String? = null,
-  val selectedDurationSeconds: Int = MONITORING_DURATION_OPTIONS_SECONDS[0],
+  val selectedDurationSeconds: Int = TRIP_ALERT_DURATION_OPTIONS_SECONDS[0],
   val isReverseGeocoding: Boolean = false,
   val pickedLocation: GeoPoint? = null,
   val searchRadiusMeters: Int = DEFAULT_SEARCH_RADIUS_METERS,
@@ -106,7 +106,7 @@ class TripViewModel(
     val suggestions: List<GeoResult> = emptyList(),
     val isLoadingSuggestions: Boolean = false,
     val suggestionsError: String? = null,
-    val selectedDurationSeconds: Int = MONITORING_DURATION_OPTIONS_SECONDS[0],
+    val selectedDurationSeconds: Int = TRIP_ALERT_DURATION_OPTIONS_SECONDS[0],
     val isReverseGeocoding: Boolean = false,
     val pickedLocation: GeoPoint? = null,
     val mapPickerMode: TripMapPickerMode? = null,
@@ -211,7 +211,7 @@ class TripViewModel(
   init {
     viewModelScope.launch {
       val preferredDuration = tripManagementUseCase.preferredMonitoringDurationSeconds()
-      if (preferredDuration != null && preferredDuration in MONITORING_DURATION_OPTIONS_SECONDS) {
+      if (preferredDuration != null && preferredDuration in TRIP_ALERT_DURATION_OPTIONS_SECONDS) {
         transientUiState.update { it.copy(selectedDurationSeconds = preferredDuration) }
       }
     }

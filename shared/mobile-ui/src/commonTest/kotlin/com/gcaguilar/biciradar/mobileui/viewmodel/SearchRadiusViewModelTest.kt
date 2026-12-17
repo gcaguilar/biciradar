@@ -36,9 +36,11 @@ import com.gcaguilar.biciradar.core.geo.GeoResult
 import com.gcaguilar.biciradar.core.geo.GeoSearchUseCase
 import com.gcaguilar.biciradar.core.geo.ReverseGeocodeUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.GeoLocationUseCase
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.SettingsAggregationUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.SurfaceMonitoringUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.TripManagementUseCase
+import com.gcaguilar.biciradar.testutils.FakeSavedPlaceAlertsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -83,6 +85,8 @@ class SearchRadiusViewModelTest {
           routeLauncher = NoOpRouteLauncher,
           permissionPrompter = NoOpPermissionPrompter,
           datosBiziApi = SearchRadiusNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
         )
 
       advanceUntilIdle()

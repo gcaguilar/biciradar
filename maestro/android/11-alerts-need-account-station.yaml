@@ -23,15 +23,12 @@ tags:
       visible: "${SYS_MAP_SKIP}"
     commands:
       - tapOn: "${SYS_MAP_SKIP}"
-- assertVisible: "${L_saveThisStation}"
-- tapOn:
-    id: "station_save_toggle"
-# The per-role alert bells only exist once the station is a favorite.
+# Alerts live on the station itself: no need to save it as a favorite first.
 - scrollUntilVisible:
     element:
-      id: "station_alert_favorite"
+      id: "station_alert_add"
 - tapOn:
-    id: "station_alert_favorite"
+    id: "station_alert_add"
 - assertVisible:
     id: "alert_access_prompt"
 - runFlow:
@@ -47,7 +44,7 @@ tags:
     commands:
       - assertNotVisible:
           id: "alert_access_sign_in"
-- assertVisible: "${L_savedPlaceAlertsNotNow}"
-- tapOn: "${L_savedPlaceAlertsNotNow}"
+# The editor opens as a full screen; the notice sits above the form and Save stays disabled.
 - assertNotVisible:
-    id: "alert_access_prompt"
+    id: "alert_editor_save"
+    enabled: true

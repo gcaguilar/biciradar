@@ -5,8 +5,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,7 +36,16 @@ internal fun RefreshButtonWithCountdown(
     modifier = modifier,
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    IconButton(onClick = onRefresh, enabled = !loading) {
+    FilledTonalIconButton(
+      onClick = onRefresh,
+      enabled = !loading,
+      colors =
+        IconButtonDefaults.filledTonalIconButtonColors(
+          containerColor = LocalBiziColors.current.surface,
+          contentColor = LocalBiziColors.current.red,
+          disabledContainerColor = LocalBiziColors.current.surface,
+        ),
+    ) {
       if (loading) {
         // Same 24dp slot as the icon, so the countdown below doesn't jump.
         LoadingIndicator(modifier = Modifier.size(24.dp))

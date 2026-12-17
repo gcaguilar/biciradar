@@ -29,6 +29,10 @@ import com.gcaguilar.biciradar.mobileui.NearbyMaxDistance
 import com.gcaguilar.biciradar.mobileui.NearbySort
 import com.gcaguilar.biciradar.mobileui.filterNearbyStations
 import com.gcaguilar.biciradar.mobileui.sortNearbyStations
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccessUseCase
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsUseCase
+import com.gcaguilar.biciradar.mobileui.usecases.isSavedPlaceAlertPaused
+import com.gcaguilar.biciradar.mobileui.usecases.savedPlaceAlertsAccess
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -81,6 +85,8 @@ data class NearbyUiState(
   val searchQuery: String = "",
   /** `true` cuando la ciudad distingue bicicletas eléctricas y mecánicas. */
   val supportsBikeTypeFilter: Boolean = false,
+  /** Alertas activas y entregables (habilitadas y no pausadas), para el contador de la campana. */
+  val activeAlertCount: Int = 0,
 )
 
 @Inject
@@ -93,6 +99,8 @@ class NearbyViewModel(
   private val routeLauncher: RouteLauncher,
   private val permissionPrompter: PermissionPrompter,
   private val datosBiziApi: DatosBiziApi,
+  private val savedPlaceAlertsUseCase: SavedPlaceAlertsUseCase,
+  private val savedPlaceAlertsAccessUseCase: SavedPlaceAlertsAccessUseCase,
 ) : ViewModel() {
   private val _refreshCountdownSeconds = MutableStateFlow(0)
   val refreshCountdownSeconds: StateFlow<Int> = _refreshCountdownSeconds.asStateFlow()
@@ -101,6 +109,20 @@ class NearbyViewModel(
   private val filters = MutableStateFlow(NearbyFilters())
   private val searchQuery = MutableStateFlow("")
   private val patternCache = MutableStateFlow<Map<String, List<StationHourlyPattern>>>(emptyMap())
+
+  // Paused alerts are not delivered, so they do not count as active (same rule as Favorites).
+  private val activeAlertCount: StateFlow<Int> =
+    combine(
+      savedPlaceAlertsUseCase.rules,
+      savedPlaceAlertsAccessUseCase.authState,
+    ) { rules, authState ->
+      val access = savedPlaceAlertsAccess(authState, savedPlaceAlertsAccessUseCase.isBackendConfigured)
+      rules.count { it.isEnabled && !isSavedPlaceAlertPaused(it, access) }
+    }.stateIn(
+      scope = viewModelScope,
+      started = SharingStarted.Eagerly,
+      initialValue = 0,
+    )
 
   val uiState: StateFlow<NearbyUiState> =
     combine(
@@ -134,8 +156,9 @@ class NearbyViewModel(
           locationPermissionDenied = locationDenied,
         )
       },
-    ) { base, overlay ->
-      buildNearbyUiState(base, overlay)
+      activeAlertCount,
+    ) { base, overlay, alertCount ->
+      buildNearbyUiState(base, overlay, alertCount)
     }.stateIn(
       viewModelScope,
       SharingStarted.Eagerly,
@@ -238,6 +261,7 @@ class NearbyViewModel(
   private fun buildNearbyUiState(
     base: NearbyBaseState,
     overlay: NearbyOverlayState,
+    activeAlertCount: Int,
   ): NearbyUiState {
     val localTime = currentLocalTimeSnapshot()
     val effectiveFilters =
@@ -278,6 +302,7 @@ class NearbyViewModel(
       filters = effectiveFilters,
       searchQuery = overlay.searchQuery,
       supportsBikeTypeFilter = overlay.city.supportsEbikes,
+      activeAlertCount = activeAlertCount,
     )
   }
 

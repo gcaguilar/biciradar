@@ -128,6 +128,31 @@ class SavedPlaceAlertsUseCase(
   suspend fun removeRuleForTarget(target: SavedPlaceAlertTarget) {
     savedPlaceAlertsRepository.removeRuleForTarget(target)
   }
+
+  suspend fun createRule(
+    target: SavedPlaceAlertTarget,
+    condition: SavedPlaceAlertCondition,
+  ) {
+    savedPlaceAlertsRepository.createRule(target, condition)
+  }
+
+  suspend fun updateRule(
+    ruleId: String,
+    condition: SavedPlaceAlertCondition,
+  ) {
+    savedPlaceAlertsRepository.updateRuleCondition(ruleId, condition)
+  }
+
+  suspend fun removeRule(ruleId: String) {
+    savedPlaceAlertsRepository.removeRule(ruleId)
+  }
+
+  suspend fun setRuleEnabled(
+    ruleId: String,
+    enabled: Boolean,
+  ) {
+    savedPlaceAlertsRepository.setRuleEnabled(ruleId, enabled)
+  }
 }
 
 /**

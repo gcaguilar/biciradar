@@ -100,6 +100,12 @@ internal fun BiziNavHost(
       }
     }
   }
+  val openAlertEditor: (String, String, String?) -> Unit =
+    remember(navController) {
+      { stationId, stationName, ruleId ->
+        navController.navigate(alertEditorScreen(stationId, stationName, ruleId)) { launchSingleTop = true }
+      }
+    }
   NavHost(
     navController = navController,
     startDestination = startDestination,
@@ -137,11 +143,16 @@ internal fun BiziNavHost(
               navController.navigate(Screen.StationDetail(stationId))
             }
           },
+        onOpenAlertEditor = openAlertEditor,
       ) { onStationSelected ->
         BiziMobileAppContent.NearbyScreenContent(
           viewModel = nearbyViewModel,
           mobilePlatform = mobilePlatform,
           onStationSelected = onStationSelected,
+          onOpenAlerts =
+            remember(navController) {
+              { navController.navigate(Screen.Routines()) { launchSingleTop = true } }
+            },
           showFeedbackNudge = showNearbyFeedbackNudge,
           onFeedbackOpened = onNearbyFeedbackOpened,
           onFeedbackDismiss = onNearbyFeedbackDismiss,
@@ -187,6 +198,7 @@ internal fun BiziNavHost(
               navController.navigate(Screen.StationDetail(stationId))
             }
           },
+        onOpenAlertEditor = openAlertEditor,
       ) { onStationSelected ->
         BiziMobileAppContent.FavoritesScreenContent(
           viewModel = favoritesViewModel,
@@ -194,7 +206,13 @@ internal fun BiziNavHost(
           onOpenAssistant = onOpenAssistant,
           onOpenSavedPlaceAlerts =
             remember(navController) {
-              { navController.navigate(Screen.SavedPlaceAlerts) { launchSingleTop = true } }
+              { navController.navigate(Screen.Routines()) { launchSingleTop = true } }
+            },
+          onOpenStationAlerts =
+            remember(navController) {
+              { stationId, stationName ->
+                navController.navigate(Screen.Routines(stationId, stationName)) { launchSingleTop = true }
+              }
             },
           onOpenSearch =
             remember(navController) {
@@ -259,46 +277,21 @@ internal fun BiziNavHost(
               navController.navigate(Screen.TripMapPicker(TripMapPickerMode.Station.name))
             }
           },
-        onOpenRoutines =
-          remember(navController) {
-            {
-              navController.navigate(Screen.Routines) { launchSingleTop = true }
-            }
-          },
-        onCreateRoutineFromTrip =
-          remember(navController) {
-            { stationId, stationName, hour, minute ->
-              navController.navigate(
-                Screen.RoutineEditor(
-                  prefillStationId = stationId,
-                  prefillStationName = stationName,
-                  prefillHour = hour,
-                  prefillMinute = minute,
-                ),
-              ) { launchSingleTop = true }
-            }
-          },
         paddingValues = PaddingValues(),
       )
     }
 
-    composable<Screen.Routines> {
-      val routinesViewModel = metroViewModel<RoutineListViewModel>(key = "routines")
-      BiziMobileAppContent.RoutinesScreenContent(
-        viewModel = routinesViewModel,
+    composable<Screen.Routines> { backStackEntry ->
+      val route = backStackEntry.toRoute<Screen.Routines>()
+      AlertsDestination(
+        stationId = route.stationId,
+        stationName = route.stationName,
         mobilePlatform = mobilePlatform,
-        paddingValues = PaddingValues(),
         onBack = remember(navController) { { navController.popBackStack() } },
-        onCreateRoutine =
+        onNavigate =
           remember(navController) {
-            {
-              navController.navigate(Screen.RoutineEditor()) { launchSingleTop = true }
-            }
-          },
-        onEditRoutine =
-          remember(navController) {
-            { routineId ->
-              navController.navigate(Screen.RoutineEditor(routineId)) { launchSingleTop = true }
+            { screen ->
+              navController.navigate(screen) { launchSingleTop = true }
             }
           },
       )
@@ -308,14 +301,14 @@ internal fun BiziNavHost(
       val route = backStackEntry.toRoute<Screen.RoutineEditor>()
       val editorViewModel =
         assistedMetroViewModel<RoutineEditorViewModel, RoutineEditorViewModel.Factory>(
-          key = "routine-editor-${route.routineId}-${route.prefillStationId}",
+          key = "routine-editor-${route.routineId}-${route.prefillStationId}-${route.alertRuleId}",
         ) {
           create(
             route.routineId,
             route.prefillStationId,
             route.prefillStationName,
-            route.prefillHour,
-            route.prefillMinute,
+            route.alertRuleId,
+            route.startAlways,
           )
         }
       BiziMobileAppContent.RoutineEditorScreenContent(
@@ -398,13 +391,9 @@ internal fun BiziNavHost(
           remember(navController) {
             { navController.navigate(Screen.Shortcuts) { launchSingleTop = true } }
           },
-        onOpenRoutines =
-          remember(navController) {
-            { navController.navigate(Screen.Routines) { launchSingleTop = true } }
-          },
         onOpenAlerts =
           remember(navController) {
-            { navController.navigate(Screen.SavedPlaceAlerts) { launchSingleTop = true } }
+            { navController.navigate(Screen.Routines()) { launchSingleTop = true } }
           },
         platformBindings = platformBindings,
         onShowChangelogManual = onShowChangelogManual,
@@ -414,12 +403,17 @@ internal fun BiziNavHost(
     composable<Screen.SavedPlaceAlerts>(
       deepLinks = listOf(navDeepLink<Screen.SavedPlaceAlerts>(basePath = DeepLinks.SAVED_PLACE_ALERTS_URI)),
     ) {
-      val viewModel = metroViewModel<SavedPlaceAlertsViewModel>(key = "saved-place-alerts")
-      BiziMobileAppContent.SavedPlaceAlertsScreenContent(
-        viewModel = viewModel,
+      AlertsDestination(
+        stationId = null,
+        stationName = null,
         mobilePlatform = mobilePlatform,
-        paddingValues = PaddingValues(),
         onBack = remember(navController) { { navController.popBackStack() } },
+        onNavigate =
+          remember(navController) {
+            { screen ->
+              navController.navigate(screen) { launchSingleTop = true }
+            }
+          },
       )
     }
 
@@ -459,6 +453,7 @@ internal fun BiziNavHost(
         mobilePlatform = mobilePlatform,
         isMapReady = isMapReady,
         onBack = remember(navController) { { navController.popBackStack() } },
+        onOpenAlertEditor = openAlertEditor,
       )
     }
   }
@@ -542,7 +537,7 @@ private fun NavBackStackEntry.toScreenOrNull(): Screen? {
     }
 
     routeId.startsWith(checkNotNull(Screen.Routines::class.qualifiedName)) -> {
-      Screen.Routines
+      Screen.Routines()
     }
 
     routeId.startsWith(checkNotNull(Screen.Profile::class.qualifiedName)) -> {

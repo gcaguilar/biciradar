@@ -444,9 +444,12 @@ class FavoritesViewModel(
     }
   }
 
-  val alertsLoginState: StateFlow<SavedPlaceAlertsLoginState> get() = savedPlaceAlertsAccessUseCase.loginState
-
-  fun onSignInDismissed() = savedPlaceAlertsAccessUseCase.clearLoginError()
+  fun onSetStationAlertEnabled(
+    ruleId: String,
+    enabled: Boolean,
+  ) {
+    viewModelScope.launch { savedPlaceAlertsUseCase.setRuleEnabled(ruleId, enabled) }
+  }
 
   fun onSignIn() {
     viewModelScope.launch { savedPlaceAlertsAccessUseCase.login() }

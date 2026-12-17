@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -51,9 +52,18 @@ import com.gcaguilar.biciradar.core.RoutineDay
 import com.gcaguilar.biciradar.core.RoutineStep
 import com.gcaguilar.biciradar.core.SurfaceMonitoringKind
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertEditorChangeStation
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertEditorEditTitle
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertEditorModeAtLeast
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertEditorModeZero
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertEditorNewTitle
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertEditorWatchLabel
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertEditorWhenAlways
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertEditorWhenLabel
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertEditorWhenSchedule
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.back
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.bikes
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineAddStation
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineCreateTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayFri
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayFriFull
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayMon
@@ -71,7 +81,6 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDayWedFull
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDaysLabel
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDurationLabel
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDurationMinutes
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineEditTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineKindBikes
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineKindDocks
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineKindLabel
@@ -81,13 +90,23 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineRemoveStatio
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineSave
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineStationsLabel
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineTimeLabel
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsConditionTitle
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsRemove
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.slots
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
+import com.gcaguilar.biciradar.mobileui.ChoiceGroup
+import com.gcaguilar.biciradar.mobileui.EditorSection
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import com.gcaguilar.biciradar.mobileui.PlatformBackHandler
+import com.gcaguilar.biciradar.mobileui.SavedPlaceAlertAccessBanner
+import com.gcaguilar.biciradar.mobileui.SavedPlaceAlertThresholdKind
+import com.gcaguilar.biciradar.mobileui.SavedPlaceAlertThresholdState
+import com.gcaguilar.biciradar.mobileui.ThresholdStepper
 import com.gcaguilar.biciradar.mobileui.components.biziTopAppBarColors
 import com.gcaguilar.biciradar.mobileui.pageBackgroundColor
 import com.gcaguilar.biciradar.mobileui.responsivePageWidth
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccess
 import com.gcaguilar.biciradar.mobileui.viewmodel.RoutineEditorUiState
 import com.gcaguilar.biciradar.mobileui.viewmodel.RoutineStationPickerMode
 import org.jetbrains.compose.resources.stringResource
@@ -108,6 +127,12 @@ internal fun RoutineEditorScreen(
   onStepDurationSelected: (String, Int) -> Unit,
   onStepKindSelected: (String, SurfaceMonitoringKind) -> Unit,
   onSave: () -> Unit,
+  onAlwaysChanged: (Boolean) -> Unit,
+  onAlertAtLeastChanged: (Boolean) -> Unit,
+  onAlertThresholdChanged: (Int) -> Unit,
+  onSignIn: () -> Unit,
+  onSignInDismissed: () -> Unit,
+  onDeleteAlert: () -> Unit,
   onExitPicker: () -> Unit,
   onPickerModeChange: (RoutineStationPickerMode) -> Unit,
   onPickerQueryChange: (String) -> Unit,
@@ -144,7 +169,11 @@ internal fun RoutineEditorScreen(
           Text(
             text =
               stringResource(
-                if (state.routineId == null) Res.string.routineCreateTitle else Res.string.routineEditTitle,
+                if (state.routineId == null && state.alertRuleId == null) {
+                  Res.string.alertEditorNewTitle
+                } else {
+                  Res.string.alertEditorEditTitle
+                },
               ),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
@@ -156,15 +185,6 @@ internal fun RoutineEditorScreen(
               imageVector = Icons.AutoMirrored.Filled.ArrowBack,
               contentDescription = stringResource(Res.string.back),
             )
-          }
-        },
-        actions = {
-          TextButton(
-            onClick = onSave,
-            enabled = state.canSave,
-            modifier = Modifier.testTag(BiziTestTags.RoutineSaveTop),
-          ) {
-            Text(stringResource(Res.string.routineSave))
           }
         },
       )
@@ -187,111 +207,268 @@ internal fun RoutineEditorScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
       ) {
-        item("name") {
-          OutlinedTextField(
-            value = state.name,
-            onValueChange = onNameChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(Res.string.routineNameLabel)) },
-            singleLine = true,
-          )
-        }
-
-        item("days") {
-          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-              text = stringResource(Res.string.routineDaysLabel),
-              style = MaterialTheme.typography.labelLarge,
+        if (state.access != SavedPlaceAlertsAccess.Available) {
+          item("access") {
+            SavedPlaceAlertAccessBanner(
+              access = state.access,
+              onSignIn = onSignIn,
+              loginState = state.loginState,
+              onSignInDismissed = onSignInDismissed,
             )
-            Row(
-              modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-              RoutineDay.entries.forEach { day ->
-                val fullDayName = routineDayFullLabel(day)
-                FilterChip(
-                  selected = day in state.selectedDays,
-                  onClick = { onDayToggle(day) },
-                  label = { Text(routineDayLabel(day)) },
-                  modifier =
-                    Modifier
-                      .testTag(BiziTestTags.routineDay(day.name))
-                      .semantics { contentDescription = fullDayName },
-                )
-              }
-            }
           }
         }
 
-        item("time") {
-          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-              text = stringResource(Res.string.routineTimeLabel),
-              style = MaterialTheme.typography.labelLarge,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-              TimeDropdown(
-                label = state.hour.toString().padStart(2, '0'),
-                options = (0..23).map { it.toString().padStart(2, '0') },
-                onSelected = { onTimeChanged(it.toInt(), state.minute) },
-                testTag = "routine_hour_dropdown",
-              )
-              TimeDropdown(
-                label = state.minute.toString().padStart(2, '0'),
-                options = (0..55 step 5).map { it.toString().padStart(2, '0') },
-                onSelected = { onTimeChanged(state.hour, it.toInt()) },
-                testTag = "routine_minute_dropdown",
+        if (state.canChooseWhen) {
+          item("when") {
+            EditorSection(stringResource(Res.string.alertEditorWhenLabel)) {
+              ChoiceGroup(
+                options =
+                  listOf(
+                    stringResource(Res.string.alertEditorWhenAlways),
+                    stringResource(Res.string.alertEditorWhenSchedule),
+                  ),
+                selectedIndex = if (state.isAlways) 0 else 1,
+                onSelect = { onAlwaysChanged(it == 0) },
+                testTags = listOf(BiziTestTags.AlertWhenAlways, BiziTestTags.AlertWhenSchedule),
               )
             }
-            Text(
-              text = stringResource(Res.string.routineMonitoringNote),
-              style = MaterialTheme.typography.bodySmall,
-              color = LocalBiziColors.current.muted,
-            )
           }
         }
 
-        item("stations-header") {
-          Text(
-            text = stringResource(Res.string.routineStationsLabel),
-            style = MaterialTheme.typography.labelLarge,
+        if (state.isAlways) {
+          alwaysItems(
+            state = state,
+            onAddStation = onAddStation,
+            onStepKindSelected = onStepKindSelected,
+            onAlertAtLeastChanged = onAlertAtLeastChanged,
+            onAlertThresholdChanged = onAlertThresholdChanged,
           )
-        }
-
-        state.steps.forEach { step ->
-          item("step-${step.id}") {
-            RoutineStepCard(
-              step = step,
-              onRemove = { onRemoveStep(step.id) },
-              onDurationSelected = { onStepDurationSelected(step.id, it) },
-              onKindSelected = { onStepKindSelected(step.id, it) },
-            )
-          }
-        }
-
-        item("add-station") {
-          OutlinedButton(
-            onClick = onAddStation,
-            modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.RoutineAddStation),
-          ) {
-            Icon(imageVector = Icons.Filled.Add, contentDescription = null)
-            Text(
-              text = stringResource(Res.string.routineAddStation),
-              modifier = Modifier.padding(start = 8.dp),
-            )
-          }
+        } else {
+          scheduleItems(
+            state = state,
+            onNameChange = onNameChange,
+            onDayToggle = onDayToggle,
+            onTimeChanged = onTimeChanged,
+            onAddStation = onAddStation,
+            onRemoveStep = onRemoveStep,
+            onStepDurationSelected = onStepDurationSelected,
+            onStepKindSelected = onStepKindSelected,
+          )
         }
 
         item("save") {
           Button(
             onClick = onSave,
             enabled = state.canSave,
-            modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.RoutineSaveBottom),
+            modifier =
+              Modifier
+                .fillMaxWidth()
+                .testTag(if (state.isAlways) BiziTestTags.AlertEditorSave else BiziTestTags.RoutineSaveBottom),
           ) {
             Text(stringResource(Res.string.routineSave))
           }
         }
+
+        if (state.alertRuleId != null) {
+          item("delete") {
+            TextButton(
+              onClick = onDeleteAlert,
+              modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.AlertEditorRemove),
+            ) {
+              Text(
+                stringResource(Res.string.savedPlaceAlertsRemove),
+                color = MaterialTheme.colorScheme.error,
+              )
+            }
+          }
+        }
       }
+    }
+  }
+}
+
+private fun LazyListScope.alwaysItems(
+  state: RoutineEditorUiState,
+  onAddStation: () -> Unit,
+  onStepKindSelected: (String, SurfaceMonitoringKind) -> Unit,
+  onAlertAtLeastChanged: (Boolean) -> Unit,
+  onAlertThresholdChanged: (Int) -> Unit,
+) {
+  val step = state.steps.firstOrNull()
+  item("always-station") {
+    Card(modifier = Modifier.fillMaxWidth()) {
+      Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = step?.stationName ?: stringResource(Res.string.routineStationsLabel),
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.SemiBold,
+          modifier = Modifier.weight(1f),
+        )
+        // An existing alert keeps its station: changing it would be a different alert.
+        if (state.alertRuleId == null) {
+          TextButton(
+            onClick = onAddStation,
+            modifier = Modifier.testTag(BiziTestTags.RoutineAddStation),
+          ) {
+            Text(
+              stringResource(
+                if (step == null) Res.string.routineAddStation else Res.string.alertEditorChangeStation,
+              ),
+            )
+          }
+        }
+      }
+    }
+  }
+  if (step == null) return
+  item("always-watch") {
+    EditorSection(stringResource(Res.string.alertEditorWatchLabel)) {
+      ChoiceGroup(
+        options = listOf(stringResource(Res.string.bikes), stringResource(Res.string.slots)),
+        selectedIndex = if (step.kind == SurfaceMonitoringKind.Bikes) 0 else 1,
+        onSelect = {
+          onStepKindSelected(step.id, if (it == 0) SurfaceMonitoringKind.Bikes else SurfaceMonitoringKind.Docks)
+        },
+        testTags = listOf(BiziTestTags.AlertKindBikes, BiziTestTags.AlertKindDocks),
+      )
+    }
+  }
+  item("always-condition") {
+    EditorSection(stringResource(Res.string.savedPlaceAlertsConditionTitle)) {
+      ChoiceGroup(
+        options =
+          listOf(
+            stringResource(Res.string.alertEditorModeZero),
+            stringResource(Res.string.alertEditorModeAtLeast),
+          ),
+        selectedIndex = if (state.alertAtLeast) 1 else 0,
+        onSelect = { onAlertAtLeastChanged(it == 1) },
+        testTags = listOf(BiziTestTags.AlertModeZero, BiziTestTags.AlertModeAtLeast),
+      )
+      if (state.alertAtLeast) {
+        ThresholdStepper(
+          state =
+            SavedPlaceAlertThresholdState(
+              kind =
+                if (step.kind == SurfaceMonitoringKind.Bikes) {
+                  SavedPlaceAlertThresholdKind.Bikes
+                } else {
+                  SavedPlaceAlertThresholdKind.Docks
+                },
+              count = state.alertThreshold,
+            ),
+          onChange = { onAlertThresholdChanged(it.count) },
+        )
+      }
+    }
+  }
+}
+
+private fun LazyListScope.scheduleItems(
+  state: RoutineEditorUiState,
+  onNameChange: (String) -> Unit,
+  onDayToggle: (RoutineDay) -> Unit,
+  onTimeChanged: (Int, Int) -> Unit,
+  onAddStation: () -> Unit,
+  onRemoveStep: (String) -> Unit,
+  onStepDurationSelected: (String, Int) -> Unit,
+  onStepKindSelected: (String, SurfaceMonitoringKind) -> Unit,
+) {
+  item("name") {
+    OutlinedTextField(
+      value = state.name,
+      onValueChange = onNameChange,
+      modifier = Modifier.fillMaxWidth(),
+      label = { Text(stringResource(Res.string.routineNameLabel)) },
+      singleLine = true,
+    )
+  }
+
+  item("days") {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Text(
+        text = stringResource(Res.string.routineDaysLabel),
+        style = MaterialTheme.typography.labelLarge,
+      )
+      Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        RoutineDay.entries.forEach { day ->
+          val fullDayName = routineDayFullLabel(day)
+          FilterChip(
+            selected = day in state.selectedDays,
+            onClick = { onDayToggle(day) },
+            label = { Text(routineDayLabel(day)) },
+            modifier =
+              Modifier
+                .testTag(BiziTestTags.routineDay(day.name))
+                .semantics { contentDescription = fullDayName },
+          )
+        }
+      }
+    }
+  }
+
+  item("time") {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Text(
+        text = stringResource(Res.string.routineTimeLabel),
+        style = MaterialTheme.typography.labelLarge,
+      )
+      Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        TimeDropdown(
+          label = state.hour.toString().padStart(2, '0'),
+          options = (0..23).map { it.toString().padStart(2, '0') },
+          onSelected = { onTimeChanged(it.toInt(), state.minute) },
+          testTag = "routine_hour_dropdown",
+        )
+        TimeDropdown(
+          label = state.minute.toString().padStart(2, '0'),
+          options = (0..55 step 5).map { it.toString().padStart(2, '0') },
+          onSelected = { onTimeChanged(state.hour, it.toInt()) },
+          testTag = "routine_minute_dropdown",
+        )
+      }
+      Text(
+        text = stringResource(Res.string.routineMonitoringNote),
+        style = MaterialTheme.typography.bodySmall,
+        color = LocalBiziColors.current.muted,
+      )
+    }
+  }
+
+  item("stations-header") {
+    Text(
+      text = stringResource(Res.string.routineStationsLabel),
+      style = MaterialTheme.typography.labelLarge,
+    )
+  }
+
+  state.steps.forEach { step ->
+    item("step-${step.id}") {
+      RoutineStepCard(
+        step = step,
+        onRemove = { onRemoveStep(step.id) },
+        onDurationSelected = { onStepDurationSelected(step.id, it) },
+        onKindSelected = { onStepKindSelected(step.id, it) },
+      )
+    }
+  }
+
+  item("add-station") {
+    OutlinedButton(
+      onClick = onAddStation,
+      modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.RoutineAddStation),
+    ) {
+      Icon(imageVector = Icons.Filled.Add, contentDescription = null)
+      Text(
+        text = stringResource(Res.string.routineAddStation),
+        modifier = Modifier.padding(start = 8.dp),
+      )
     }
   }
 }
@@ -399,7 +576,7 @@ private fun LabeledDropdown(
 }
 
 @Composable
-private fun TimeDropdown(
+internal fun TimeDropdown(
   label: String,
   options: List<String>,
   onSelected: (String) -> Unit,
@@ -433,7 +610,7 @@ private fun TimeDropdown(
 }
 
 @Composable
-private fun routineDayLabel(day: RoutineDay): String =
+internal fun routineDayLabel(day: RoutineDay): String =
   when (day) {
     RoutineDay.MONDAY -> stringResource(Res.string.routineDayMon)
     RoutineDay.TUESDAY -> stringResource(Res.string.routineDayTue)

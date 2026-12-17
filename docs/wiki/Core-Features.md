@@ -70,18 +70,40 @@ the station data is fresh and the city has history.
 
 ## Where alerts and routines live
 
-There is one place to manage both: **Profile / Settings → Alerts and routines**.
-It shows whether you are signed in or using BiciRadar in local-only mode, and
-has **Manage alerts** and **Manage routines** buttons. The other entry points
-(the Favorites bell, the bell on a station, and the **Routines** card in the
-Trip tab) are shortcuts that open the same screens, so there is only one alerts
-screen and one routines screen.
+Alerts and routines are one thing: an **Alert**, either always on or on a
+schedule. There is one **Alerts** list, and every entry point opens it:
 
-## Routines (recurring monitoring from the Trip tab)
+- The **bell at the top of Nearby**, next to the refresh button. It is always
+  visible; it shows how many alerts are active (enabled and not paused) and,
+  with none, leads to the empty state with **New alert**.
+- The **bell at the top of Favorites**, with the same counter, and the bell on
+  each favorite station (opens that station's alerts first).
+- **Profile / Settings → Manage alerts**, which also shows whether you are
+  signed in or using BiciRadar in local-only mode.
 
-The **Trip** tab has a **Routines** card (a shortcut to the routines screen above) to monitor your stations on a
-schedule, so you find out before leaving that your regular station has bikes
-(or free docks).
+## Alerts on a station
+
+Every station detail has an **Alerts for this station** card, whether or not the
+station is saved. You can add **several alerts to the same station** (for
+example "no bikes" and "at least 3 free docks"); each has its own on/off switch
+and can be edited or removed. Saving or removing a favorite never creates,
+changes or deletes an alert.
+
+Adding or editing an alert opens one full-screen **New alert** screen, the same
+one used for routines. Choose **When**: **Always** (an alert on one station:
+"runs out of bikes/docks" or "at least N") or **On a schedule** (days, time,
+duration and one or more stations, which creates a routine). Open an existing
+alert to change its condition or remove it.
+
+When a station selected on the map has alerts, a small bell with the number of
+alerts appears next to its name; tap it to open the station and manage them.
+Alerts still need an account, as described below.
+
+## Scheduled alerts (routines)
+
+An alert can run on a schedule to monitor your stations, so you find out before
+leaving that your regular station has bikes (or free docks). Create one from the
+**Alerts** list (see above) with **New alert → On a schedule**.
 
 - A **routine** has one shared schedule: the days of the week and the time.
 - Each routine can include **several stations**; every station keeps its own
@@ -93,7 +115,7 @@ schedule, so you find out before leaving that your regular station has bikes
   suggested nearby alternative) if the station runs out of bikes or docks.
 - Stations are added from **Favorites**, a **manual search**, or by picking a
   station **on the map**.
-- Routines can be enabled/disabled, edited and deleted from the routines list.
+- Scheduled alerts can be enabled/disabled, edited and deleted from the Alerts list.
 - The day chips (Mon-Sun) are announced with the full day name (for example
   "Monday") by screen readers such as TalkBack and VoiceOver.
 
@@ -124,9 +146,9 @@ When you start a trip, the app asks the backend to watch your destination
 station for the chosen duration (5/10/15/20 min) and cancels the watch early
 when you arrive or when the alert with the alternative is delivered. The backend
 stops on its own when the time is up, so nothing is left monitoring forever even
-if the app is closed. From the trip you can also **create a routine from this
-trip**: it opens the editor with the destination station pre-filled as an
-_arrival_ step (watch free docks) and a suggested time based on how far it is.
+if the app is closed. The Trip tab does not manage alerts: once a station is
+chosen, a discreet **Alert me about this station** link opens the New alert
+screen with that station pre-filled and **Always** selected.
 
 ## Watch (Wear OS and Apple Watch)
 

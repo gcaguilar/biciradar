@@ -8,6 +8,7 @@ import com.gcaguilar.biciradar.core.FavoritesRepository
 import com.gcaguilar.biciradar.core.GeoPoint
 import com.gcaguilar.biciradar.core.NearbyStationSelection
 import com.gcaguilar.biciradar.core.RouteLauncher
+import com.gcaguilar.biciradar.core.SavedPlaceAlertsRepository
 import com.gcaguilar.biciradar.core.SettingsRepository
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.core.StationsRepository
@@ -68,6 +69,8 @@ internal data class MapUiState(
   val isShowingNearestFallback: Boolean = false,
   val isCardDismissed: Boolean = false,
   val recenterRequestToken: Int = 0,
+  /** Number of alerts per station id, for the marker on the selected-station card. */
+  val alertCountByStationId: Map<String, Int> = emptyMap(),
 )
 
 private data class MapMutableState(
@@ -103,12 +106,14 @@ internal class MapViewModel(
   private val stationsRepository: StationsRepository,
   private val favoritesRepository: FavoritesRepository,
   private val routeLauncher: RouteLauncher,
+  private val savedPlaceAlertsRepository: SavedPlaceAlertsRepository,
 ) : ViewModel() {
   private val mutableState = MutableStateFlow(MapMutableState())
 
   // Internal flows — populated either from repos (production) or via push methods (tests/external)
   private val stationsStateInternal = MutableStateFlow(StationsState())
   private val favoriteIdsInternal = MutableStateFlow(emptySet<String>())
+  private val alertCountsInternal = MutableStateFlow(emptyMap<String, Int>())
 
   private val searchPreferences: Flow<Pair<Int, TripMode>> =
     combine(
@@ -122,14 +127,15 @@ internal class MapViewModel(
       favoriteIdsInternal,
       searchPreferences,
       mutableState,
-    ) { stationsState, favoriteIds, (searchRadiusMeters, tripMode), state ->
+      alertCountsInternal,
+    ) { stationsState, favoriteIds, (searchRadiusMeters, tripMode), state, alertCounts ->
       buildUiState(
         stationsState = stationsState,
         favoriteIds = favoriteIds,
         searchRadiusMeters = searchRadiusMeters,
         tripMode = tripMode,
         state = state,
-      )
+      ).copy(alertCountByStationId = alertCounts)
     }.stateIn(
       viewModelScope,
       SharingStarted.Eagerly,
@@ -143,6 +149,9 @@ internal class MapViewModel(
       .launchIn(viewModelScope)
     favoritesRepository.favoriteIds
       .onEach { favoriteIdsInternal.value = it }
+      .launchIn(viewModelScope)
+    savedPlaceAlertsRepository.rules
+      .onEach { rules -> alertCountsInternal.value = rules.groupingBy { it.target.stationId }.eachCount() }
       .launchIn(viewModelScope)
 
     viewModelScope.launch {

@@ -9,6 +9,9 @@ import com.gcaguilar.biciradar.core.NearbyStationSelection
 import com.gcaguilar.biciradar.core.OnboardingChecklistSnapshot
 import com.gcaguilar.biciradar.core.PreferredMapApp
 import com.gcaguilar.biciradar.core.RouteLauncher
+import com.gcaguilar.biciradar.core.SavedPlaceAlertCondition
+import com.gcaguilar.biciradar.core.SavedPlaceAlertRule
+import com.gcaguilar.biciradar.core.SavedPlaceAlertTarget
 import com.gcaguilar.biciradar.core.SettingsRepository
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.core.StationsRepository
@@ -16,6 +19,7 @@ import com.gcaguilar.biciradar.core.StationsState
 import com.gcaguilar.biciradar.core.ThemePreference
 import com.gcaguilar.biciradar.core.TripMode
 import com.gcaguilar.biciradar.mobileui.MapFilter
+import com.gcaguilar.biciradar.testutils.FakeSavedPlaceAlertsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,6 +62,7 @@ class MapViewModelTest {
           stationsRepository = FakeMapStationsRepository(),
           favoritesRepository = FakeMapFavoritesRepository(),
           routeLauncher = NoOpMapRouteLauncher(),
+          savedPlaceAlertsRepository = FakeSavedPlaceAlertsRepository(),
         )
 
       advanceUntilIdle()
@@ -83,6 +88,7 @@ class MapViewModelTest {
           stationsRepository = FakeMapStationsRepository(),
           favoritesRepository = FakeMapFavoritesRepository(),
           routeLauncher = NoOpMapRouteLauncher(),
+          savedPlaceAlertsRepository = FakeSavedPlaceAlertsRepository(),
         )
       advanceUntilIdle()
 
@@ -117,6 +123,7 @@ class MapViewModelTest {
           stationsRepository = FakeMapStationsRepository(),
           favoritesRepository = FakeMapFavoritesRepository(),
           routeLauncher = NoOpMapRouteLauncher(),
+          savedPlaceAlertsRepository = FakeSavedPlaceAlertsRepository(),
         )
       advanceUntilIdle()
       settingsRepository.persistedFilterWrites.clear()
@@ -144,6 +151,7 @@ class MapViewModelTest {
           stationsRepository = FakeMapStationsRepository(),
           favoritesRepository = FakeMapFavoritesRepository(),
           routeLauncher = NoOpMapRouteLauncher(),
+          savedPlaceAlertsRepository = FakeSavedPlaceAlertsRepository(),
         )
       advanceUntilIdle()
 
@@ -169,6 +177,40 @@ class MapViewModelTest {
     }
 
   @Test
+  fun `alert count per station includes alerts created from any saved place`() =
+    runTest(dispatcher) {
+      val alerts = FakeSavedPlaceAlertsRepository()
+      val viewModel =
+        MapViewModel(
+          settingsRepository = FakeMapSettingsRepository(),
+          stationsRepository = FakeMapStationsRepository(),
+          favoritesRepository = FakeMapFavoritesRepository(),
+          routeLauncher = NoOpMapRouteLauncher(),
+          savedPlaceAlertsRepository = alerts,
+        )
+      alerts.rules.value =
+        listOf(
+          SavedPlaceAlertRule(
+            "a1",
+            SavedPlaceAlertTarget.Station("s1", "zaragoza"),
+            SavedPlaceAlertCondition.BikesEqualsZero,
+          ),
+          SavedPlaceAlertRule(
+            "a2",
+            SavedPlaceAlertTarget.Home("s1", "zaragoza"),
+            SavedPlaceAlertCondition.DocksEqualsZero,
+          ),
+          SavedPlaceAlertRule(
+            "a3",
+            SavedPlaceAlertTarget.Station("s2", "zaragoza"),
+            SavedPlaceAlertCondition.BikesAtLeast(2),
+          ),
+        )
+      advanceUntilIdle()
+      assertEquals(mapOf("s1" to 2, "s2" to 1), viewModel.uiState.value.alertCountByStationId)
+    }
+
+  @Test
   fun `quick route follows the trip mode`() =
     runTest(dispatcher) {
       val settingsRepository = FakeMapSettingsRepository()
@@ -179,6 +221,7 @@ class MapViewModelTest {
           stationsRepository = FakeMapStationsRepository(),
           favoritesRepository = FakeMapFavoritesRepository(),
           routeLauncher = routeLauncher,
+          savedPlaceAlertsRepository = FakeSavedPlaceAlertsRepository(),
         )
       advanceUntilIdle()
       val selected = station("a", 41.7, -0.8)
@@ -203,6 +246,7 @@ class MapViewModelTest {
           stationsRepository = FakeMapStationsRepository(),
           favoritesRepository = FakeMapFavoritesRepository(),
           routeLauncher = NoOpMapRouteLauncher(),
+          savedPlaceAlertsRepository = FakeSavedPlaceAlertsRepository(),
         )
       val a = station("a", 41.7, -0.8)
       val b = station("b", 41.6, -0.9)
@@ -253,6 +297,7 @@ class MapViewModelTest {
           stationsRepository = FakeMapStationsRepository(),
           favoritesRepository = FakeMapFavoritesRepository(),
           routeLauncher = NoOpMapRouteLauncher(),
+          savedPlaceAlertsRepository = FakeSavedPlaceAlertsRepository(),
         )
       advanceUntilIdle()
       viewModel.onStationsChanged(listOf(station("s1", 41.65, -0.88)))
@@ -276,6 +321,7 @@ class MapViewModelTest {
           stationsRepository = FakeMapStationsRepository(),
           favoritesRepository = FakeMapFavoritesRepository(),
           routeLauncher = NoOpMapRouteLauncher(),
+          savedPlaceAlertsRepository = FakeSavedPlaceAlertsRepository(),
         )
       advanceUntilIdle()
       viewModel.onStationsChanged(listOf(station("s1", 41.65, -0.88)))
@@ -302,6 +348,7 @@ class MapViewModelTest {
           stationsRepository = FakeMapStationsRepository(),
           favoritesRepository = FakeMapFavoritesRepository(),
           routeLauncher = NoOpMapRouteLauncher(),
+          savedPlaceAlertsRepository = FakeSavedPlaceAlertsRepository(),
         )
       advanceUntilIdle()
       viewModel.onStationsChanged(listOf(station("s1", 41.65, -0.88)))

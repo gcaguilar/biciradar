@@ -19,6 +19,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okio.FileSystem
 import okio.Path.Companion.toPath
+import kotlin.random.Random
 
 private const val ALERT_COOLDOWN_MILLIS = 60L * 60L * 1000L
 
@@ -49,7 +50,68 @@ interface SavedPlaceAlertsRepository {
   )
 
   suspend fun replaceAll(rules: List<SavedPlaceAlertRule>)
+
+  /** All alerts on a station, whatever target type they were created with. */
+  fun rulesForStation(
+    stationId: String,
+    cityId: String,
+  ): List<SavedPlaceAlertRule> =
+    currentRules().filter { it.target.stationId == stationId && it.target.cityId == cityId }
+
+  /**
+   * Adds an alert with its own id. Several alerts may coexist on one station;
+   * only an exact duplicate (same station and condition) is rejected.
+   */
+  suspend fun createRule(
+    target: SavedPlaceAlertTarget,
+    condition: SavedPlaceAlertCondition,
+    enabled: Boolean = true,
+  ): CreateAlertResult {
+    rulesForStation(target.stationId, target.cityId)
+      .firstOrNull { it.condition == condition }
+      ?.let { return CreateAlertResult.Duplicate(it) }
+    val rule =
+      SavedPlaceAlertRule(
+        id = newSavedPlaceAlertRuleId(),
+        target = target,
+        condition = condition,
+        isEnabled = enabled,
+      )
+    replaceAll(currentRules() + rule)
+    return CreateAlertResult.Created(rule)
+  }
+
+  /** Changes the condition of one alert, keeping its id. Rejects exact duplicates. */
+  suspend fun updateRuleCondition(
+    ruleId: String,
+    condition: SavedPlaceAlertCondition,
+  ): CreateAlertResult? {
+    val current = currentRules()
+    val rule = current.firstOrNull { it.id == ruleId } ?: return null
+    current
+      .firstOrNull {
+        it.id != ruleId &&
+          it.target.stationId == rule.target.stationId &&
+          it.target.cityId == rule.target.cityId &&
+          it.condition == condition
+      }?.let { return CreateAlertResult.Duplicate(it) }
+    val updated = rule.copy(condition = condition, lastConditionMatched = false)
+    replaceAll(current.map { if (it.id == ruleId) updated else it })
+    return CreateAlertResult.Created(updated)
+  }
 }
+
+sealed interface CreateAlertResult {
+  data class Created(
+    val rule: SavedPlaceAlertRule,
+  ) : CreateAlertResult
+
+  data class Duplicate(
+    val existing: SavedPlaceAlertRule,
+  ) : CreateAlertResult
+}
+
+internal fun newSavedPlaceAlertRuleId(): String = "alert:${currentTimeMs()}-${Random.nextLong().toULong().toString(36)}"
 
 /**
  * Implementación de SavedPlaceAlertsRepository.
@@ -388,6 +450,14 @@ private fun Saved_place_alert_rules.toRule(): SavedPlaceAlertRule? {
   val kind = runCatching { SavedPlaceKind.valueOf(target_kind) }.getOrNull() ?: return null
   val target: SavedPlaceAlertTarget =
     when (kind) {
+      SavedPlaceKind.Station -> {
+        SavedPlaceAlertTarget.Station(
+          stationId = target_station_id,
+          cityId = target_city_id,
+          stationName = target_station_name,
+        )
+      }
+
       SavedPlaceKind.Favorite -> {
         SavedPlaceAlertTarget.FavoriteStation(
           stationId = target_station_id,

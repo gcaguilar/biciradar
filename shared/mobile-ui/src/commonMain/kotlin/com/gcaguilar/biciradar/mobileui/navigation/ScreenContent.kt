@@ -59,6 +59,9 @@ internal fun ScreenContent(
         mobilePlatform = mobilePlatform,
         isMapReady = isMapReady,
         onBack = onBack,
+        onOpenAlertEditor = { stationId, stationName, ruleId ->
+          onNavigate(alertEditorScreen(stationId, stationName, ruleId))
+        },
       )
     }
 
@@ -73,12 +76,12 @@ internal fun ScreenContent(
     }
 
     is Screen.SavedPlaceAlerts -> {
-      val viewModel = metroViewModel<SavedPlaceAlertsViewModel>(key = "saved-place-alerts")
-      BiziMobileAppContent.SavedPlaceAlertsScreenContent(
-        viewModel = viewModel,
+      AlertsDestination(
+        stationId = null,
+        stationName = null,
         mobilePlatform = mobilePlatform,
-        paddingValues = PaddingValues(),
         onBack = onBack,
+        onNavigate = onNavigate,
       )
     }
 
@@ -119,28 +122,26 @@ internal fun ScreenContent(
     }
 
     is Screen.Routines -> {
-      val viewModel = metroViewModel<RoutineListViewModel>(key = "routines")
-      BiziMobileAppContent.RoutinesScreenContent(
-        viewModel = viewModel,
+      AlertsDestination(
+        stationId = route.stationId,
+        stationName = route.stationName,
         mobilePlatform = mobilePlatform,
-        paddingValues = PaddingValues(),
         onBack = onBack,
-        onCreateRoutine = { onNavigate(Screen.RoutineEditor()) },
-        onEditRoutine = { routineId -> onNavigate(Screen.RoutineEditor(routineId)) },
+        onNavigate = onNavigate,
       )
     }
 
     is Screen.RoutineEditor -> {
       val viewModel =
         assistedMetroViewModel<RoutineEditorViewModel, RoutineEditorViewModel.Factory>(
-          key = "routine-editor-${route.routineId}-${route.prefillStationId}",
+          key = "routine-editor-${route.routineId}-${route.prefillStationId}-${route.alertRuleId}",
         ) {
           create(
             route.routineId,
             route.prefillStationId,
             route.prefillStationName,
-            route.prefillHour,
-            route.prefillMinute,
+            route.alertRuleId,
+            route.startAlways,
           )
         }
       BiziMobileAppContent.RoutineEditorScreenContent(
@@ -159,4 +160,41 @@ internal fun ScreenContent(
       Unit
     }
   }
+}
+
+/**
+ * The single alerts list: station alerts and scheduled alerts (routines) together. With a
+ * [stationId] that station's alerts come first and creating one starts from that station.
+ */
+@Composable
+internal fun AlertsDestination(
+  stationId: String?,
+  stationName: String?,
+  mobilePlatform: MobileUiPlatform,
+  onBack: () -> Unit,
+  onNavigate: (Screen) -> Unit,
+) {
+  val routinesViewModel = metroViewModel<RoutineListViewModel>(key = "routines")
+  val alertsViewModel = metroViewModel<SavedPlaceAlertsViewModel>(key = "saved-place-alerts")
+  BiziMobileAppContent.AlertsScreenContent(
+    routinesViewModel = routinesViewModel,
+    alertsViewModel = alertsViewModel,
+    mobilePlatform = mobilePlatform,
+    paddingValues = PaddingValues(),
+    stationId = stationId,
+    onBack = onBack,
+    onCreate = {
+      onNavigate(
+        if (stationId != null) {
+          alertEditorScreen(stationId, stationName.orEmpty(), null)
+        } else {
+          Screen.RoutineEditor()
+        },
+      )
+    },
+    onEditRoutine = { routineId -> onNavigate(Screen.RoutineEditor(routineId)) },
+    onEditAlert = { rule ->
+      onNavigate(alertEditorScreen(rule.target.stationId, rule.target.stationName.orEmpty(), rule.id))
+    },
+  )
 }

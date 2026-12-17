@@ -50,8 +50,8 @@ Stable, localized-independent tags live in `BiziTestTags`
 - `onboarding_*`, `favorites_alerts_button`, `map_recenter`,
   `map_filter_<FILTER_NAME>`, `tab_*`
   (`tab_nearby`, `tab_map`, `tab_favorites`, `tab_trip`, `tab_settings`);
-- `station_row_<id>`, `station_save_toggle`, `station_alert_<role>`,
-  `station_alert_bell_<id>`, plus station card actions;
+- `station_row_<id>`, `station_save_toggle`, `station_alert_add`, `station_alert_row_<ruleId>`,
+  `station_alerts_marker`, `station_alert_bell_<id>`, plus station card actions;
 - `profile_*` section actions and stable tags (`profile_account_*`,
   `profile_permissions_section`, `profile_open_settings`, `profile_about_section`),
   routine day/dropdown/save controls.
@@ -76,12 +76,12 @@ TalkBack/VoiceOver.
 Numbered flows mirrored in `maestro/android/` and `maestro/ios/`; none of them
 logs in (they run signed out, no `RUN_AUTH` needed):
 
-- `11-alerts-need-account-station.yaml`: station detail alert bell
-  (`station_alert_favorite`) opens `alert_access_prompt`; accepts either the
-  account variant ('Las alertas necesitan una cuenta' + `alert_access_sign_in`)
-  or the local-only 'Alertas no disponibles'; dismisses with 'Ahora no'.
+- `11-alerts-need-account-station.yaml`: station detail "Add alert" button
+  (`station_alert_add`, available on any station, saved or not) opens the full-screen aviso editor with
+  `alert_access_prompt` at the top; accepts either the account variant ('Las alertas necesitan una cuenta' +
+  `alert_access_sign_in`) or the local-only 'Alertas no disponibles'; Save stays disabled.
 - `12-alerts-need-account-favorites.yaml`: same prompt from the Favorites alert
-  chip, and the condition editor must not open.
+  chip: the station's alert sheet opens, and its "Add alert" (`station_alert_add`) leads to the same editor.
 - `13-trip-without-account.yaml`: signed-out Trip lets you pick a destination and
   shows the 'Vigilar necesita una cuenta...' note with the sign-in action; the old
   full-screen 'Necesitas una cuenta' wall must be absent (this replaces the former

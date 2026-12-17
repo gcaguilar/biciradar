@@ -1,5 +1,6 @@
 package com.gcaguilar.biciradar.mobileui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -7,19 +8,27 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -28,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -41,13 +51,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.gcaguilar.biciradar.core.MONITORING_DURATION_OPTIONS_SECONDS
+import com.gcaguilar.biciradar.core.RoutineDay
 import com.gcaguilar.biciradar.core.SavedPlaceAlertCondition
 import com.gcaguilar.biciradar.core.SavedPlaceAlertRule
 import com.gcaguilar.biciradar.core.SavedPlaceAlertTarget
+import com.gcaguilar.biciradar.core.SurfaceMonitoringKind
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertEditorModeAtLeast
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertEditorModeZero
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertEditorNewTitle
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertEditorScheduleSummary
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertEditorWatchLabel
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertEditorWhenAlways
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertEditorWhenLabel
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertEditorWhenSchedule
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertPresetBikesAtLeast1
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertPresetBikesAtLeastCount
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertPresetBikesZero
@@ -64,6 +89,12 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertCondi
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertConditionNoSlots
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertConditionSlotsPlural
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertConditionSlotsSingular
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDaysLabel
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDurationLabel
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineDurationMinutes
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineMonitoringNote
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineSave
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineTimeLabel
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsAccountBody
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsAccountTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsConditionTitle
@@ -88,6 +119,9 @@ import com.gcaguilar.biciradar.mobileui.biziCardElevation
 import com.gcaguilar.biciradar.mobileui.components.BiziBottomSheet
 import com.gcaguilar.biciradar.mobileui.components.BiziSwitch
 import com.gcaguilar.biciradar.mobileui.components.biziTopAppBarColors
+import com.gcaguilar.biciradar.mobileui.screens.TimeDropdown
+import com.gcaguilar.biciradar.mobileui.screens.routineDayFullLabel
+import com.gcaguilar.biciradar.mobileui.screens.routineDayLabel
 import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccess
 import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsLoginState
 import com.gcaguilar.biciradar.mobileui.usecases.isSavedPlaceAlertPaused
@@ -96,6 +130,10 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun savedPlaceAlertTargetLabel(target: SavedPlaceAlertTarget): String =
   when (target) {
+    is SavedPlaceAlertTarget.Station -> {
+      target.stationName ?: target.stationId
+    }
+
     is SavedPlaceAlertTarget.Home -> {
       stringResource(Res.string.savedPlaceAlertsTargetHome)
     }
@@ -273,41 +311,26 @@ internal fun savedPlaceAlertPausedLabel(access: SavedPlaceAlertsAccess): String?
   }
 
 /**
- * Shown instead of the alert editor when alerts cannot be delivered: alerts are pushed by the
+ * Shown at the top of the aviso editor when alerts cannot be delivered: alerts are pushed by the
  * backend with the app closed, so they need an account (or a backend, in local-only builds).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SavedPlaceAlertAccessSheet(
-  target: SavedPlaceAlertTarget,
+internal fun SavedPlaceAlertAccessBanner(
   access: SavedPlaceAlertsAccess,
-  hasExistingRule: Boolean,
-  onDismiss: () -> Unit,
   onSignIn: () -> Unit,
-  onRemove: () -> Unit,
   loginState: SavedPlaceAlertsLoginState = SavedPlaceAlertsLoginState(),
   onSignInDismissed: () -> Unit = {},
 ) {
   DisposableEffect(Unit) { onDispose(onSignInDismissed) }
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   val signInRequired = access == SavedPlaceAlertsAccess.SignInRequired
-  BiziBottomSheet(
-    onDismissRequest = onDismiss,
-    sheetState = sheetState,
+  Card(
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.AlertAccessPrompt),
   ) {
     Column(
-      Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 24.dp, vertical = 8.dp)
-        .navigationBarsPadding()
-        .testTag(BiziTestTags.AlertAccessPrompt),
+      Modifier.padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-      Text(
-        savedPlaceAlertTargetLabel(target),
-        style = MaterialTheme.typography.labelLarge,
-        color = LocalBiziColors.current.muted,
-      )
       Text(
         stringResource(
           if (signInRequired) Res.string.savedPlaceAlertsAccountTitle else Res.string.savedPlaceAlertsLocalTitle,
@@ -320,7 +343,6 @@ internal fun SavedPlaceAlertAccessSheet(
           if (signInRequired) Res.string.savedPlaceAlertsAccountBody else Res.string.savedPlaceAlertsLocalBody,
         ),
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       if (signInRequired) {
         if (loginState.error) {
@@ -344,324 +366,92 @@ internal fun SavedPlaceAlertAccessSheet(
           Text(stringResource(Res.string.tripAccountAction))
         }
       }
-      TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(Res.string.savedPlaceAlertsNotNow), modifier = Modifier.fillMaxWidth())
-      }
-      if (hasExistingRule) {
-        TextButton(
-          onClick = {
-            onRemove()
-            onDismiss()
-          },
-          modifier = Modifier.fillMaxWidth(),
-        ) {
-          Text(
-            stringResource(Res.string.savedPlaceAlertsRemove),
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.fillMaxWidth(),
-          )
-        }
-      }
-      Spacer(Modifier.padding(16.dp))
     }
   }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SavedPlaceAlertEditorSheet(
-  target: SavedPlaceAlertTarget,
-  existingRule: SavedPlaceAlertRule?,
-  access: SavedPlaceAlertsAccess,
-  onSignIn: () -> Unit,
-  onDismiss: () -> Unit,
-  onSave: (SavedPlaceAlertCondition) -> Unit,
-  onRemove: () -> Unit,
-  loginState: SavedPlaceAlertsLoginState = SavedPlaceAlertsLoginState(),
-  onSignInDismissed: () -> Unit = {},
+internal fun EditorSection(
+  title: String,
+  content: @Composable () -> Unit,
 ) {
-  if (access != SavedPlaceAlertsAccess.Available) {
-    SavedPlaceAlertAccessSheet(
-      target = target,
-      access = access,
-      hasExistingRule = existingRule != null,
-      onDismiss = onDismiss,
-      onSignIn = onSignIn,
-      onRemove = onRemove,
-      loginState = loginState,
-      onSignInDismissed = onSignInDismissed,
+  Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Text(
+      title,
+      style = MaterialTheme.typography.titleSmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    return
+    content()
   }
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-  val colors = LocalBiziColors.current
-  var thresholdState by remember(existingRule) {
-    mutableStateOf(initialSavedPlaceAlertThresholdState(existingRule))
-  }
-  val saveAndDismiss: (SavedPlaceAlertCondition) -> Unit = { condition ->
-    onSave(condition)
-    onDismiss()
-  }
-  BiziBottomSheet(
-    onDismissRequest = onDismiss,
-    sheetState = sheetState,
+}
+
+/** Connected toggle-button group (Material 3 Expressive): one option selected at a time. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun ChoiceGroup(
+  options: List<String>,
+  selectedIndex: Int,
+  onSelect: (Int) -> Unit,
+  testTags: List<String>,
+) {
+  Row(
+    modifier = Modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
   ) {
-    Column(
-      Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 24.dp, vertical = 8.dp)
-        .navigationBarsPadding(),
-      verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-      Text(
-        savedPlaceAlertTargetLabel(target),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-      )
-      Text(
-        stringResource(Res.string.savedPlaceAlertsConditionTitle),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-      Spacer(Modifier.padding(8.dp))
-      val presets: List<Pair<String, SavedPlaceAlertCondition>> =
-        listOf(
-          stringResource(Res.string.alertPresetBikesZero) to SavedPlaceAlertCondition.BikesEqualsZero,
-          stringResource(Res.string.alertPresetDocksZero) to SavedPlaceAlertCondition.DocksEqualsZero,
-        )
-      presets.forEach { (label, cond) ->
-        TextButton(
-          onClick = { saveAndDismiss(cond) },
-          modifier = Modifier.fillMaxWidth(),
-        ) {
-          Text(label, modifier = Modifier.fillMaxWidth())
-        }
-      }
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        FilterChip(
-          selected = thresholdState.kind == SavedPlaceAlertThresholdKind.Bikes,
-          onClick = {
-            thresholdState = thresholdState.copy(kind = SavedPlaceAlertThresholdKind.Bikes)
-          },
-          label = { Text(stringResource(Res.string.bikes)) },
-          colors =
-            FilterChipDefaults.filterChipColors(
-              selectedContainerColor = colors.red,
-              selectedLabelColor = colors.onAccent,
-            ),
-        )
-        FilterChip(
-          selected = thresholdState.kind == SavedPlaceAlertThresholdKind.Docks,
-          onClick = {
-            thresholdState = thresholdState.copy(kind = SavedPlaceAlertThresholdKind.Docks)
-          },
-          label = { Text(stringResource(Res.string.slots)) },
-          colors =
-            FilterChipDefaults.filterChipColors(
-              selectedContainerColor = colors.red,
-              selectedLabelColor = colors.onAccent,
-            ),
-        )
-      }
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        IconButton(
-          onClick = { thresholdState = thresholdState.decrease() },
-          enabled = thresholdState.count > SAVED_PLACE_ALERT_THRESHOLD_MIN,
-          modifier = Modifier.testTag(BiziTestTags.AlertThresholdDecrease),
-        ) {
-          Icon(
-            imageVector = Icons.Filled.Remove,
-            contentDescription = stringResource(Res.string.alertThresholdDecrease),
-          )
-        }
-        Text(
-          text = savedPlaceAlertThresholdLabel(thresholdState),
-          style = MaterialTheme.typography.titleMedium,
-          textAlign = TextAlign.Center,
-          modifier =
-            Modifier
-              .weight(1f)
-              .testTag(BiziTestTags.AlertThresholdValue),
-        )
-        IconButton(
-          onClick = { thresholdState = thresholdState.increase() },
-          enabled = thresholdState.count < SAVED_PLACE_ALERT_THRESHOLD_MAX,
-          modifier = Modifier.testTag(BiziTestTags.AlertThresholdIncrease),
-        ) {
-          Icon(
-            imageVector = Icons.Filled.Add,
-            contentDescription = stringResource(Res.string.alertThresholdIncrease),
-          )
-        }
-      }
-      Button(
-        onClick = { saveAndDismiss(thresholdState.toCondition()) },
+    options.forEachIndexed { index, label ->
+      ToggleButton(
+        checked = index == selectedIndex,
+        onCheckedChange = { if (it) onSelect(index) },
         modifier =
           Modifier
-            .fillMaxWidth()
-            .testTag(BiziTestTags.AlertEditorSave),
-      ) {
-        Text(stringResource(Res.string.savedPlaceAlertsSave))
-      }
-      if (existingRule != null) {
-        TextButton(
-          onClick = {
-            onRemove()
-            onDismiss()
+            .weight(1f)
+            .semantics { role = Role.RadioButton }
+            .testTag(testTags[index]),
+        shapes =
+          when (index) {
+            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+            options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
           },
-          modifier = Modifier.fillMaxWidth(),
-        ) {
-          Text(
-            stringResource(Res.string.savedPlaceAlertsRemove),
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.fillMaxWidth(),
-          )
-        }
+      ) {
+        Text(label)
       }
-      Spacer(Modifier.padding(16.dp))
     }
   }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SavedPlaceAlertsListScreen(
-  mobilePlatform: MobileUiPlatform,
-  rules: List<SavedPlaceAlertRule>,
-  access: SavedPlaceAlertsAccess,
-  paddingValues: PaddingValues,
-  onBack: () -> Unit,
-  onSignIn: () -> Unit,
-  onSetEnabled: (String, Boolean) -> Unit,
-  onUpsert: (SavedPlaceAlertTarget, SavedPlaceAlertCondition) -> Unit,
-  onRemoveRule: (String) -> Unit,
-  loginState: SavedPlaceAlertsLoginState = SavedPlaceAlertsLoginState(),
-  onSignInDismissed: () -> Unit = {},
+internal fun ThresholdStepper(
+  state: SavedPlaceAlertThresholdState,
+  onChange: (SavedPlaceAlertThresholdState) -> Unit,
 ) {
-  PlatformBackHandler(enabled = true, onBack = onBack)
-  var editor: Pair<SavedPlaceAlertTarget, SavedPlaceAlertRule?>? by remember { mutableStateOf(null) }
-  val topBarScroll = TopAppBarDefaults.pinnedScrollBehavior()
-  Scaffold(
-    modifier =
-      Modifier
-        .nestedScroll(topBarScroll.nestedScrollConnection)
-        .fillMaxSize()
-        .padding(paddingValues),
-    topBar = {
-      TopAppBar(
-        colors = biziTopAppBarColors(mobilePlatform),
-        scrollBehavior = topBarScroll,
-        title = {
-          if (mobilePlatform == MobileUiPlatform.IOS) {
-            Text("")
-          } else {
-            Text(stringResource(Res.string.savedPlaceAlertsTitle))
-          }
-        },
-        navigationIcon = {
-          IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
-          }
-        },
-      )
-    },
-    containerColor = pageBackgroundColor(mobilePlatform),
-  ) { inner ->
-    Column(
-      Modifier
-        .fillMaxSize()
-        .padding(inner),
+  Row(
+    modifier = Modifier.fillMaxWidth(),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    FilledTonalIconButton(
+      onClick = { onChange(state.decrease()) },
+      enabled = state.count > SAVED_PLACE_ALERT_THRESHOLD_MIN,
+      modifier = Modifier.testTag(BiziTestTags.AlertThresholdDecrease),
     ) {
-      if (mobilePlatform == MobileUiPlatform.IOS) {
-        Text(
-          stringResource(Res.string.savedPlaceAlertsTitle),
-          style = MaterialTheme.typography.headlineMedium,
-          fontWeight = FontWeight.Bold,
-          modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        )
-      }
-      if (rules.isEmpty()) {
-        Text(
-          stringResource(Res.string.savedPlaceAlertsEmpty),
-          style = MaterialTheme.typography.bodyMedium,
-          color = LocalBiziColors.current.muted,
-          modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
-        )
-      } else {
-        LazyColumn(
-          contentPadding = PaddingValues(16.dp),
-          verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-          items(rules, key = { it.id }) { rule ->
-            Card(
-              onClick = { editor = rule.target to rule },
-              colors = biziCardColors(),
-              border = biziCardBorder(),
-              elevation = biziCardElevation(),
-            ) {
-              Row(
-                Modifier
-                  .fillMaxWidth()
-                  .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-              ) {
-                Column(Modifier.weight(1f)) {
-                  Text(
-                    savedPlaceAlertTargetLabel(rule.target),
-                    fontWeight = FontWeight.SemiBold,
-                  )
-                  Text(
-                    savedPlaceAlertConditionLabel(rule.condition),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalBiziColors.current.muted,
-                  )
-                  if (isSavedPlaceAlertPaused(rule, access)) {
-                    Text(
-                      savedPlaceAlertPausedLabel(access).orEmpty(),
-                      style = MaterialTheme.typography.labelMedium,
-                      color = LocalBiziColors.current.red,
-                      modifier = Modifier.testTag(BiziTestTags.AlertPausedLabel),
-                    )
-                  }
-                }
-                BiziSwitch(
-                  checked = rule.isEnabled,
-                  onCheckedChange = { onSetEnabled(rule.id, it) },
-                  label = savedPlaceAlertTargetLabel(rule.target),
-                )
-              }
-            }
-          }
-        }
-      }
+      Icon(Icons.Filled.Remove, contentDescription = stringResource(Res.string.alertThresholdDecrease))
     }
-  }
-  editor?.let { (target, rule) ->
-    SavedPlaceAlertEditorSheet(
-      target = target,
-      existingRule = rule,
-      access = access,
-      onSignIn = onSignIn,
-      loginState = loginState,
-      onSignInDismissed = onSignInDismissed,
-      onDismiss = { editor = null },
-      onSave = { cond ->
-        onUpsert(target, cond)
-        editor = null
-      },
-      onRemove = {
-        val id = rule?.id ?: return@SavedPlaceAlertEditorSheet
-        onRemoveRule(id)
-        editor = null
-      },
+    Text(
+      text = savedPlaceAlertThresholdLabel(state),
+      style = MaterialTheme.typography.titleMedium,
+      textAlign = TextAlign.Center,
+      modifier =
+        Modifier
+          .weight(1f)
+          .testTag(BiziTestTags.AlertThresholdValue),
     )
+    FilledTonalIconButton(
+      onClick = { onChange(state.increase()) },
+      enabled = state.count < SAVED_PLACE_ALERT_THRESHOLD_MAX,
+      modifier = Modifier.testTag(BiziTestTags.AlertThresholdIncrease),
+    ) {
+      Icon(Icons.Filled.Add, contentDescription = stringResource(Res.string.alertThresholdIncrease))
+    }
   }
 }

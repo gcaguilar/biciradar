@@ -23,6 +23,9 @@ import kotlinx.coroutines.launch
 
 val MONITORING_DURATION_OPTIONS_SECONDS = listOf(5 * 60, 10 * 60, 15 * 60, 20 * 60)
 
+/** Trip alerts reach 30 min; routine steps keep [MONITORING_DURATION_OPTIONS_SECONDS]. */
+val TRIP_ALERT_DURATION_OPTIONS_SECONDS = MONITORING_DURATION_OPTIONS_SECONDS + 30 * 60
+
 data class TripDestination(
   val name: String,
   val location: GeoPoint,

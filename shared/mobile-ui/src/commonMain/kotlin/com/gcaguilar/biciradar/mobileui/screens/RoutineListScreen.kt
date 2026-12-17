@@ -1,5 +1,6 @@
 package com.gcaguilar.biciradar.mobileui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -26,10 +28,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,16 +42,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.Routine
 import com.gcaguilar.biciradar.core.RoutineDay
+import com.gcaguilar.biciradar.core.SavedPlaceAlertRule
 import com.gcaguilar.biciradar.core.auth.AuthState
 import com.gcaguilar.biciradar.core.formatRoutineTime
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertsSectionOthers
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.alertsSectionStation
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.cancel
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.delete
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.edit
@@ -77,6 +87,8 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineMonitoringNo
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineStepsCount
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinesLocalUnavailable
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinesTitle
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.stationAlertsNone
+import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import com.gcaguilar.biciradar.mobileui.PlatformBackHandler
@@ -85,6 +97,11 @@ import com.gcaguilar.biciradar.mobileui.components.EmptyStatePlaceholder
 import com.gcaguilar.biciradar.mobileui.components.biziTopAppBarColors
 import com.gcaguilar.biciradar.mobileui.pageBackgroundColor
 import com.gcaguilar.biciradar.mobileui.responsivePageWidth
+import com.gcaguilar.biciradar.mobileui.savedPlaceAlertConditionLabel
+import com.gcaguilar.biciradar.mobileui.savedPlaceAlertPausedLabel
+import com.gcaguilar.biciradar.mobileui.savedPlaceAlertTargetLabel
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccess
+import com.gcaguilar.biciradar.mobileui.usecases.isSavedPlaceAlertPaused
 import com.gcaguilar.biciradar.mobileui.viewmodel.RoutineListUiState
 import org.jetbrains.compose.resources.stringResource
 
@@ -92,18 +109,29 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun RoutineListScreen(
   state: RoutineListUiState,
+  alertRules: List<SavedPlaceAlertRule>,
+  alertsAccess: SavedPlaceAlertsAccess,
+  /** When set, this station's alerts are listed first, under their own heading. */
+  stationId: String?,
   mobilePlatform: MobileUiPlatform,
   paddingValues: PaddingValues,
   onBack: () -> Unit,
-  onCreateRoutine: () -> Unit,
+  onCreate: () -> Unit,
   onEditRoutine: (String) -> Unit,
+  onEditAlert: (SavedPlaceAlertRule) -> Unit,
   onToggleEnabled: (String, Boolean) -> Unit,
+  onToggleAlertEnabled: (String, Boolean) -> Unit,
   onDeleteRoutine: (String) -> Unit,
-  onRetry: () -> Unit,
-  onLogin: () -> Unit,
-  onLogout: () -> Unit,
+  onDeleteAlert: (String) -> Unit,
 ) {
   PlatformBackHandler(enabled = true, onBack = onBack)
+  // Coming from a station's bell, that station's alerts go first; the rest stay one scroll away.
+  val (stationAlerts, otherAlerts) =
+    remember(alertRules, stationId) { alertRules.partition { stationId != null && it.target.stationId == stationId } }
+  val (stationRoutines, otherRoutines) =
+    remember(state.routines, stationId) {
+      state.routines.partition { routine -> stationId != null && routine.steps.any { it.stationId == stationId } }
+    }
   val topBarScroll = TopAppBarDefaults.pinnedScrollBehavior()
   Scaffold(
     modifier =
@@ -133,10 +161,8 @@ internal fun RoutineListScreen(
       )
     },
     floatingActionButton = {
-      if (state.isBackendConfigured) {
-        FloatingActionButton(onClick = onCreateRoutine) {
-          Icon(imageVector = Icons.Filled.Add, contentDescription = stringResource(Res.string.routineCreateTitle))
-        }
+      FloatingActionButton(onClick = onCreate) {
+        Icon(imageVector = Icons.Filled.Add, contentDescription = stringResource(Res.string.routineCreateTitle))
       }
     },
     containerColor = pageBackgroundColor(mobilePlatform),
@@ -157,15 +183,6 @@ internal fun RoutineListScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-        if (state.isBackendConfigured) {
-          item {
-            RoutineAccountCard(
-              state = state,
-              onLogin = onLogin,
-              onLogout = onLogout,
-            )
-          }
-        }
         if (!state.isBackendConfigured) {
           item {
             Card(modifier = Modifier.fillMaxWidth()) {
@@ -178,34 +195,41 @@ internal fun RoutineListScreen(
             }
           }
         }
-        if (state.routines.isEmpty()) {
-          if (state.isBackendConfigured) {
-            item {
-              EmptyStatePlaceholder(
-                title = stringResource(Res.string.routineEmptyTitle),
-                description = stringResource(Res.string.routineEmptyDescription),
-              )
-            }
+        if (alertRules.isEmpty() && state.routines.isEmpty()) {
+          item {
+            EmptyStatePlaceholder(
+              title = stringResource(Res.string.routineEmptyTitle),
+              description = stringResource(Res.string.routineEmptyDescription),
+            )
           }
-          if (state.isBackendConfigured) {
-            item {
-              Button(
-                onClick = onCreateRoutine,
-                modifier = Modifier.fillMaxWidth(),
-              ) {
-                Text(stringResource(Res.string.routineCreateTitle))
-              }
+          item {
+            Button(
+              onClick = onCreate,
+              modifier = Modifier.fillMaxWidth(),
+            ) {
+              Text(stringResource(Res.string.routineCreateTitle))
             }
           }
         } else {
-          items(state.routines, key = { it.id }) { routine ->
-            RoutineListCard(
-              routine = routine,
-              onEdit = { onEditRoutine(routine.id) },
-              onToggleEnabled = { enabled -> onToggleEnabled(routine.id, enabled) },
-              onDelete = { onDeleteRoutine(routine.id) },
-            )
+          if (stationId != null) {
+            item("header-station") { SectionHeader(stringResource(Res.string.alertsSectionStation)) }
+            if (stationAlerts.isEmpty() && stationRoutines.isEmpty()) {
+              item("station-none") {
+                Text(
+                  text = stringResource(Res.string.stationAlertsNone),
+                  style = MaterialTheme.typography.bodyMedium,
+                  color = LocalBiziColors.current.muted,
+                )
+              }
+            }
+            alertItems(stationAlerts, alertsAccess, onEditAlert, onToggleAlertEnabled, onDeleteAlert)
+            routineItems(stationRoutines, onEditRoutine, onToggleEnabled, onDeleteRoutine)
+            if (otherAlerts.isNotEmpty() || otherRoutines.isNotEmpty()) {
+              item("header-others") { SectionHeader(stringResource(Res.string.alertsSectionOthers)) }
+            }
           }
+          alertItems(otherAlerts, alertsAccess, onEditAlert, onToggleAlertEnabled, onDeleteAlert)
+          routineItems(otherRoutines, onEditRoutine, onToggleEnabled, onDeleteRoutine)
         }
       }
     }
@@ -213,39 +237,162 @@ internal fun RoutineListScreen(
 }
 
 @Composable
-private fun RoutineAccountCard(
-  state: RoutineListUiState,
-  onLogin: () -> Unit,
-  onLogout: () -> Unit,
+private fun SectionHeader(text: String) {
+  Text(
+    text = text,
+    style = MaterialTheme.typography.titleSmall,
+    color = LocalBiziColors.current.muted,
+  )
+}
+
+private fun LazyListScope.alertItems(
+  rules: List<SavedPlaceAlertRule>,
+  access: SavedPlaceAlertsAccess,
+  onEdit: (SavedPlaceAlertRule) -> Unit,
+  onToggleEnabled: (String, Boolean) -> Unit,
+  onDelete: (String) -> Unit,
 ) {
-  val colors = LocalBiziColors.current
-  val isAuthenticated = state.authState == AuthState.Authenticated
-  Card(modifier = Modifier.fillMaxWidth()) {
-    Row(
-      modifier = Modifier.padding(16.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-      Text(
-        text =
-          if (isAuthenticated) {
-            stringResource(Res.string.routineAccountSynced)
-          } else {
-            stringResource(Res.string.routineAccountLocalOnly)
-          },
-        style = MaterialTheme.typography.bodyMedium,
-        color = colors.muted,
-        modifier = Modifier.weight(1f),
+  items(rules, key = { "alert-${it.id}" }) { rule ->
+    SwipeToDelete(name = savedPlaceAlertTargetLabel(rule.target), onDelete = { onDelete(rule.id) }) {
+      AlertRuleCard(
+        rule = rule,
+        access = access,
+        onEdit = { onEdit(rule) },
+        onToggleEnabled = { enabled -> onToggleEnabled(rule.id, enabled) },
       )
-      TextButton(onClick = if (isAuthenticated) onLogout else onLogin) {
-        Text(
-          if (isAuthenticated) {
-            stringResource(Res.string.routineAccountLogout)
-          } else {
-            stringResource(Res.string.routineAccountLogin)
-          },
+    }
+  }
+}
+
+private fun LazyListScope.routineItems(
+  routines: List<Routine>,
+  onEdit: (String) -> Unit,
+  onToggleEnabled: (String, Boolean) -> Unit,
+  onDelete: (String) -> Unit,
+) {
+  items(routines, key = { "routine-${it.id}" }) { routine ->
+    SwipeToDelete(name = routine.displayName, onDelete = { onDelete(routine.id) }) {
+      RoutineListCard(
+        routine = routine,
+        onEdit = { onEdit(routine.id) },
+        onToggleEnabled = { enabled -> onToggleEnabled(routine.id, enabled) },
+      )
+    }
+  }
+}
+
+/** Swipe a card to the left to delete it; a confirmation avoids losing one by accident. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeToDelete(
+  name: String,
+  onDelete: () -> Unit,
+  content: @Composable () -> Unit,
+) {
+  var askDelete by remember { mutableStateOf(false) }
+  val dismissState =
+    rememberSwipeToDismissBoxState(
+      confirmValueChange = { value ->
+        if (value == SwipeToDismissBoxValue.EndToStart) askDelete = true
+        // Never settle on "dismissed": the card springs back until the user confirms.
+        false
+      },
+    )
+  SwipeToDismissBox(
+    state = dismissState,
+    enableDismissFromStartToEnd = false,
+    backgroundContent = {
+      Box(
+        modifier =
+          Modifier
+            .fillMaxSize()
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.errorContainer)
+            .padding(end = 20.dp),
+        contentAlignment = Alignment.CenterEnd,
+      ) {
+        Icon(
+          imageVector = Icons.Filled.Delete,
+          contentDescription = stringResource(Res.string.delete),
+          tint = MaterialTheme.colorScheme.onErrorContainer,
         )
       }
+    },
+  ) {
+    content()
+  }
+  if (askDelete) {
+    AlertDialog(
+      onDismissRequest = { askDelete = false },
+      title = { Text(stringResource(Res.string.routineDeleteConfirmTitle)) },
+      text = { Text(stringResource(Res.string.routineDeleteConfirmMessage, name)) },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            askDelete = false
+            onDelete()
+          },
+          colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        ) {
+          Text(stringResource(Res.string.delete))
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { askDelete = false }) {
+          Text(stringResource(Res.string.cancel))
+        }
+      },
+    )
+  }
+}
+
+/** A station alert ("always on"): tap to edit it, the switch pauses or resumes it. */
+@Composable
+private fun AlertRuleCard(
+  rule: SavedPlaceAlertRule,
+  access: SavedPlaceAlertsAccess,
+  onEdit: () -> Unit,
+  onToggleEnabled: (Boolean) -> Unit,
+) {
+  val colors = LocalBiziColors.current
+  val title = savedPlaceAlertTargetLabel(rule.target)
+  Card(
+    onClick = onEdit,
+    modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.stationAlertRow(rule.id)),
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(16.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      Column(
+        modifier = Modifier.weight(1f),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+      ) {
+        Text(
+          text = title,
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+          text = savedPlaceAlertConditionLabel(rule.condition),
+          style = MaterialTheme.typography.bodySmall,
+          color = colors.muted,
+        )
+        if (isSavedPlaceAlertPaused(rule, access)) {
+          Text(
+            text = savedPlaceAlertPausedLabel(access).orEmpty(),
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.red,
+            modifier = Modifier.testTag(BiziTestTags.AlertPausedLabel),
+          )
+        }
+      }
+      BiziSwitch(
+        checked = rule.isEnabled,
+        onCheckedChange = onToggleEnabled,
+        label = title,
+      )
     }
   }
 }
@@ -255,11 +402,10 @@ private fun RoutineListCard(
   routine: Routine,
   onEdit: () -> Unit,
   onToggleEnabled: (Boolean) -> Unit,
-  onDelete: () -> Unit,
 ) {
   val colors = LocalBiziColors.current
-  var askDelete by remember(routine.id) { mutableStateOf(false) }
   Card(
+    onClick = onEdit,
     modifier = Modifier.fillMaxWidth(),
   ) {
     Column(
@@ -308,46 +454,7 @@ private fun RoutineListCard(
         style = MaterialTheme.typography.bodySmall,
         color = colors.muted,
       )
-      Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        IconButton(onClick = onEdit) {
-          Icon(
-            imageVector = Icons.Filled.Edit,
-            contentDescription = stringResource(Res.string.edit),
-          )
-        }
-        IconButton(onClick = { askDelete = true }) {
-          Icon(
-            imageVector = Icons.Filled.Delete,
-            contentDescription = stringResource(Res.string.delete),
-            tint = MaterialTheme.colorScheme.error,
-          )
-        }
-      }
     }
-  }
-
-  if (askDelete) {
-    AlertDialog(
-      onDismissRequest = { askDelete = false },
-      title = { Text(stringResource(Res.string.routineDeleteConfirmTitle)) },
-      text = { Text(stringResource(Res.string.routineDeleteConfirmMessage, routine.displayName)) },
-      confirmButton = {
-        TextButton(
-          onClick = {
-            askDelete = false
-            onDelete()
-          },
-          colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        ) {
-          Text(stringResource(Res.string.delete))
-        }
-      },
-      dismissButton = {
-        TextButton(onClick = { askDelete = false }) {
-          Text(stringResource(Res.string.cancel))
-        }
-      },
-    )
   }
 }
 

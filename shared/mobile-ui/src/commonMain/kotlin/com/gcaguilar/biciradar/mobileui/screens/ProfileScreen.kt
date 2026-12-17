@@ -113,7 +113,6 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.profileSetupCardTit
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.profileSubtitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.rateApp
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.retry
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinesManage
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsProfileAction
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsProfileSubtitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.selectedCity
@@ -121,7 +120,6 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.settings
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.shortcuts
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.shortcutsReviewCommands
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.system
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripRoutinesDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.viewWhatsNew
 import com.gcaguilar.biciradar.mobileui.BiziCard
 import com.gcaguilar.biciradar.mobileui.BiziSpacing
@@ -152,7 +150,6 @@ internal fun ProfileScreen(
   onShowChangelog: () -> Unit,
   onOpenOnboarding: () -> Unit,
   onOpenShortcuts: () -> Unit,
-  onOpenRoutines: () -> Unit,
   onOpenAlerts: () -> Unit,
   onClearUsageData: () -> Unit,
   onDismissUsageDataCleared: () -> Unit,
@@ -380,14 +377,6 @@ internal fun ProfileScreen(
             onClick = onOpenAlerts,
             testTag = BiziTestTags.ProfileAlertsAction,
           )
-          if (state.backendConfigured) {
-            SettingsActionRow(
-              title = stringResource(Res.string.routinesManage),
-              description = stringResource(Res.string.tripRoutinesDescription),
-              onClick = onOpenRoutines,
-              testTag = BiziTestTags.ProfileRoutinesAction,
-            )
-          }
           SettingsActionRow(
             title = stringResource(Res.string.shortcuts),
             description = stringResource(Res.string.shortcutsReviewCommands, mobilePlatform.profileAssistantName()),

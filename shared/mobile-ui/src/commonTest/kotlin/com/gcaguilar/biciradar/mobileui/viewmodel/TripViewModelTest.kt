@@ -20,6 +20,7 @@ import com.gcaguilar.biciradar.core.StationsState
 import com.gcaguilar.biciradar.core.SurfaceMonitoringKind
 import com.gcaguilar.biciradar.core.SurfaceMonitoringRepository
 import com.gcaguilar.biciradar.core.SurfaceMonitoringSession
+import com.gcaguilar.biciradar.core.TRIP_ALERT_DURATION_OPTIONS_SECONDS
 import com.gcaguilar.biciradar.core.ThemePreference
 import com.gcaguilar.biciradar.core.TripDestination
 import com.gcaguilar.biciradar.core.TripMonitoringFailure
@@ -190,6 +191,22 @@ class TripViewModelTest {
 
       assertEquals(selected, viewModel.uiState.value.selectedDurationSeconds)
       assertEquals(selected, settingsRepository.lastPersistedMonitoringDuration)
+    }
+
+  @Test
+  fun `thirty minute trip alert duration is offered and restored`() =
+    runTest(dispatcher) {
+      assertEquals(30 * 60, TRIP_ALERT_DURATION_OPTIONS_SECONDS.last())
+      val viewModel =
+        buildTripViewModel(
+          settingsRepository = TripTestSettingsRepository(preferredMonitoringDurationSeconds = 30 * 60),
+          tripRepository = TripTestTripRepository(),
+          geoApi = TripTestGeoApi(),
+        )
+
+      advanceUntilIdle()
+
+      assertEquals(30 * 60, viewModel.uiState.value.selectedDurationSeconds)
     }
 
   @Test

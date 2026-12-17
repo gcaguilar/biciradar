@@ -67,14 +67,14 @@ class SavedPlaceAlertsViewModel(
     }
   }
 
-  fun onUpsert(
-    target: SavedPlaceAlertTarget,
+  fun onUpdate(
+    ruleId: String,
     condition: SavedPlaceAlertCondition,
   ) {
     // Without an account the backend never delivers the alert: do not store it as if it were active.
     if (savedPlaceAlertsAccessUseCase.currentAccess() != SavedPlaceAlertsAccess.Available) return
     viewModelScope.launch {
-      savedPlaceAlertsRepository.upsertRule(target, condition)
+      savedPlaceAlertsRepository.updateRuleCondition(ruleId, condition)
       savedPlaceAlertsAccessUseCase.requestNotificationPermission()
     }
   }

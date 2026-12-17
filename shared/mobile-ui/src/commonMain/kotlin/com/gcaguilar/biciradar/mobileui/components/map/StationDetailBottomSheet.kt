@@ -1,6 +1,8 @@
 package com.gcaguilar.biciradar.mobileui.components.map
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,8 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -20,8 +24,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -38,6 +45,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.mapStationDistanceS
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.route
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.save
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.saved
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsBellFor
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziCardShape
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
@@ -46,6 +54,7 @@ import com.gcaguilar.biciradar.mobileui.components.station.FavoritePill
 import com.gcaguilar.biciradar.mobileui.components.station.OutlineActionPill
 import com.gcaguilar.biciradar.mobileui.components.station.RoutePill
 import com.gcaguilar.biciradar.mobileui.components.station.addressSubtitleOrNull
+import com.gcaguilar.biciradar.mobileui.components.station.stationAlertCountLabel
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -75,10 +84,25 @@ internal fun StationDetailBottomSheet(
   onQuickRoute: (Station) -> Unit,
   onDismiss: () -> Unit,
   modifier: Modifier = Modifier,
+  /** Alerts on this station, whatever they were created from. The marker is hidden at 0. */
+  alertCount: Int = 0,
 ) {
   val c = LocalBiziColors.current
   StationDetailCard(
     modifier = modifier,
+    nameTrailing =
+      if (alertCount > 0) {
+        {
+          StationAlertsMarker(
+            count = alertCount,
+            stationName = station.name,
+            mobilePlatform = mobilePlatform,
+            onClick = { onOpenStationDetails(station) },
+          )
+        }
+      } else {
+        null
+      },
     station = station,
     headerLabel = getHeaderLabel(isFallbackSelection, isShowingNearestSelection, searchRadiusMeters),
     useFallbackSummary = isFallbackSelection,
@@ -153,6 +177,7 @@ internal fun StationDetailCard(
   mobilePlatform: MobileUiPlatform,
   modifier: Modifier = Modifier,
   onDismiss: (() -> Unit)? = null,
+  nameTrailing: (@Composable () -> Unit)? = null,
   actions: @Composable () -> Unit = {},
 ) {
   val c = LocalBiziColors.current
@@ -200,12 +225,20 @@ internal fun StationDetailCard(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(4.dp),
       ) {
-        Text(
-          text = station.name,
-          style = MaterialTheme.typography.titleLarge,
-          color = overlayTitle,
-          fontWeight = FontWeight.Bold,
-        )
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            text = station.name,
+            style = MaterialTheme.typography.titleLarge,
+            color = overlayTitle,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f, fill = false),
+          )
+          nameTrailing?.invoke()
+        }
         station.addressSubtitleOrNull()?.let { address ->
           Text(
             text = address,
@@ -255,3 +288,32 @@ private fun getHeaderLabel(
     isShowingNearestSelection -> stringResource(Res.string.mapNearestStationLabel)
     else -> stringResource(Res.string.mapSelectedStationLabel)
   }
+
+/** Small bell + "N alertas" next to the station name; opens the station, where alerts are managed. */
+@Composable
+private fun StationAlertsMarker(
+  count: Int,
+  stationName: String,
+  mobilePlatform: MobileUiPlatform,
+  onClick: () -> Unit,
+) {
+  val c = LocalBiziColors.current
+  val tint = if (mobilePlatform == MobileUiPlatform.IOS) c.red else c.onAccent
+  val description =
+    stringResource(Res.string.savedPlaceAlertsBellFor, stationName) + ", " + stationAlertCountLabel(count)
+  Row(
+    modifier =
+      Modifier
+        .clip(RoundedCornerShape(50))
+        .background(tint.copy(alpha = 0.14f))
+        .clickable(onClick = onClick)
+        .padding(horizontal = 8.dp, vertical = 4.dp)
+        .semantics { contentDescription = description }
+        .testTag(BiziTestTags.StationAlertsMarker),
+    horizontalArrangement = Arrangement.spacedBy(4.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Icon(Icons.Filled.Notifications, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
+    Text(stationAlertCountLabel(count), style = MaterialTheme.typography.labelSmall, color = tint)
+  }
+}

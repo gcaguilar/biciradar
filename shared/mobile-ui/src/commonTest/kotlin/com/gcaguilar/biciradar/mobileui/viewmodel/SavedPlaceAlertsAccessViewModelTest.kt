@@ -1,6 +1,7 @@
 package com.gcaguilar.biciradar.mobileui.viewmodel
 
 import com.gcaguilar.biciradar.core.City
+import com.gcaguilar.biciradar.core.CreateAlertResult
 import com.gcaguilar.biciradar.core.SavedPlaceAlertCondition
 import com.gcaguilar.biciradar.core.SavedPlaceAlertRule
 import com.gcaguilar.biciradar.core.SavedPlaceAlertTarget
@@ -40,14 +41,14 @@ class SavedPlaceAlertsAccessViewModelTest {
   }
 
   private class RecordingAlertsRepository : FakeSavedPlaceAlertsRepository() {
-    val upserts = mutableListOf<Pair<SavedPlaceAlertTarget, SavedPlaceAlertCondition>>()
+    val updates = mutableListOf<Pair<String, SavedPlaceAlertCondition>>()
 
-    override suspend fun upsertRule(
-      target: SavedPlaceAlertTarget,
+    override suspend fun updateRuleCondition(
+      ruleId: String,
       condition: SavedPlaceAlertCondition,
-      enabled: Boolean,
-    ) {
-      upserts += target to condition
+    ): CreateAlertResult? {
+      updates += ruleId to condition
+      return null
     }
   }
 
@@ -89,11 +90,11 @@ class SavedPlaceAlertsAccessViewModelTest {
       val viewModel = SavedPlaceAlertsViewModel(repository, alertsAccess(AlertsTestAuthProvider(AuthState.Anonymous)))
       advanceUntilIdle()
 
-      viewModel.onUpsert(target, SavedPlaceAlertCondition.BikesAtLeast(3))
+      viewModel.onUpdate("rule-1", SavedPlaceAlertCondition.BikesAtLeast(3))
       advanceUntilIdle()
 
       assertEquals(SavedPlaceAlertsAccess.SignInRequired, viewModel.uiState.value.access)
-      assertTrue(repository.upserts.isEmpty())
+      assertTrue(repository.updates.isEmpty())
     }
 
   @Test
@@ -107,11 +108,11 @@ class SavedPlaceAlertsAccessViewModelTest {
         )
       advanceUntilIdle()
 
-      viewModel.onUpsert(target, SavedPlaceAlertCondition.BikesAtLeast(3))
+      viewModel.onUpdate("rule-1", SavedPlaceAlertCondition.BikesAtLeast(3))
       advanceUntilIdle()
 
       assertEquals(SavedPlaceAlertsAccess.BackendUnavailable, viewModel.uiState.value.access)
-      assertTrue(repository.upserts.isEmpty())
+      assertTrue(repository.updates.isEmpty())
     }
 
   @Test
@@ -131,8 +132,8 @@ class SavedPlaceAlertsAccessViewModelTest {
         )
       advanceUntilIdle()
 
-      signedIn.onUpsert(target, SavedPlaceAlertCondition.BikesAtLeast(3))
-      signedOut.onUpsert(target, SavedPlaceAlertCondition.BikesAtLeast(3))
+      signedIn.onUpdate("rule-1", SavedPlaceAlertCondition.BikesAtLeast(3))
+      signedOut.onUpdate("rule-1", SavedPlaceAlertCondition.BikesAtLeast(3))
       advanceUntilIdle()
 
       assertEquals(1, signedInNotifier.requestPermissionCalls)
@@ -147,15 +148,13 @@ class SavedPlaceAlertsAccessViewModelTest {
       val viewModel = SavedPlaceAlertsViewModel(repository, access)
       advanceUntilIdle()
 
-      viewModel.onUpsert(target, SavedPlaceAlertCondition.BikesAtLeast(3))
+      viewModel.onUpdate("rule-1", SavedPlaceAlertCondition.BikesAtLeast(3))
       advanceUntilIdle()
 
       assertEquals(SavedPlaceAlertsAccess.Available, viewModel.uiState.value.access)
       assertEquals(
-        listOf<Pair<SavedPlaceAlertTarget, SavedPlaceAlertCondition>>(
-          target to SavedPlaceAlertCondition.BikesAtLeast(3),
-        ),
-        repository.upserts.toList(),
+        listOf("rule-1" to SavedPlaceAlertCondition.BikesAtLeast(3)),
+        repository.updates.toList(),
       )
     }
 

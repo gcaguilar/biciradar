@@ -81,6 +81,13 @@ class StationDetailUseCase(
     savedPlaceAlertsRepository.removeRuleForTarget(target)
   }
 
+  suspend fun setStationAlertEnabled(
+    ruleId: String,
+    enabled: Boolean,
+  ) {
+    savedPlaceAlertsRepository.setRuleEnabled(ruleId, enabled)
+  }
+
   /**
    * Observa el estado completo del detalle de una estación
    */

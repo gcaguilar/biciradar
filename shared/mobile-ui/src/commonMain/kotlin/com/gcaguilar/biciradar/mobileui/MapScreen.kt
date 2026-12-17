@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.gcaguilar.biciradar.core.DataFreshness
 import com.gcaguilar.biciradar.core.GeoPoint
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
@@ -102,13 +103,16 @@ internal fun MapScreen(
           onToggleFilter = { filter -> onToggleFilter(filter, state.availableFilters) },
         )
       }
-      DataFreshnessBanner(
-        freshness = state.dataFreshness,
-        lastUpdatedEpoch = state.lastUpdatedEpoch,
-        loading = state.loading,
-        onRefresh = onRefreshStations,
-        modifier = Modifier.padding(bottom = 8.dp),
-      )
+      // Over the map only a problem is worth the space: "updated X min ago" is noise when fresh.
+      if (state.dataFreshness != DataFreshness.Fresh) {
+        DataFreshnessBanner(
+          freshness = state.dataFreshness,
+          lastUpdatedEpoch = state.lastUpdatedEpoch,
+          loading = state.loading,
+          onRefresh = onRefreshStations,
+          modifier = Modifier.padding(bottom = 8.dp),
+        )
+      }
     }
 
     // Mensajes de error o estado vacío
@@ -184,6 +188,7 @@ internal fun MapScreen(
               onOpenStationDetails = { onStationSelected(station) },
               onQuickRoute = { onQuickRoute(station) },
               onDismiss = onStationCardDismissed,
+              alertCount = state.alertCountByStationId[station.id] ?: 0,
             )
           }
         }

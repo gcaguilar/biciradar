@@ -19,7 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.gcaguilar.biciradar.core.MONITORING_DURATION_OPTIONS_SECONDS
+import com.gcaguilar.biciradar.core.TRIP_ALERT_DURATION_OPTIONS_SECONDS
 import com.gcaguilar.biciradar.core.TripMonitoringFailure
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.monitorThisStation
@@ -28,6 +28,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.startMonitoring
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripAccountAction
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripAccountError
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripAccountWhy
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripDurationLabel
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripMonitoringNotificationsUnavailable
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripMonitoringSignInRequired
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripMonitoringUnavailable
@@ -62,11 +63,16 @@ internal fun TripMonitoringSetupCard(
         style = MaterialTheme.typography.bodySmall,
         color = c.muted,
       )
+      Text(
+        stringResource(Res.string.tripDurationLabel),
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+      )
       Row(
         modifier = Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        MONITORING_DURATION_OPTIONS_SECONDS.forEach { durationSeconds ->
+        TRIP_ALERT_DURATION_OPTIONS_SECONDS.forEach { durationSeconds ->
           val minutes = durationSeconds / 60
           FilterChip(
             selected = selectedDurationSeconds == durationSeconds,

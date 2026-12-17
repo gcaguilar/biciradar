@@ -15,6 +15,7 @@ import com.gcaguilar.biciradar.core.AssistantAction
 import com.gcaguilar.biciradar.core.City
 import com.gcaguilar.biciradar.core.PlatformBindings
 import com.gcaguilar.biciradar.core.PreferredMapApp
+import com.gcaguilar.biciradar.core.SavedPlaceAlertRule
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.core.ThemePreference
 import com.gcaguilar.biciradar.core.TripMode
@@ -37,6 +38,7 @@ import com.gcaguilar.biciradar.mobileui.viewmodel.RoutineListViewModel
 import com.gcaguilar.biciradar.mobileui.viewmodel.RoutineStationPickerMode
 import com.gcaguilar.biciradar.mobileui.viewmodel.TripMapPickerMode
 import com.gcaguilar.biciradar.mobileui.viewmodel.sortedCitiesByDisplayName
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.launch
 
@@ -48,8 +50,6 @@ internal object BiziMobileAppContent {
     mobilePlatform: MobileUiPlatform,
     onOpenDestinationPicker: () -> Unit,
     onOpenStationPicker: () -> Unit,
-    onOpenRoutines: () -> Unit,
-    onCreateRoutineFromTrip: (String, String, Int, Int) -> Unit,
     paddingValues: PaddingValues,
   ) {
     val state by viewModel.uiState.collectAsState()
@@ -65,8 +65,6 @@ internal object BiziMobileAppContent {
       onRefreshStations = viewModel::onRefresh,
       onOpenDestinationPicker = onOpenDestinationPicker,
       onOpenStationPicker = onOpenStationPicker,
-      onOpenRoutines = onOpenRoutines,
-      onCreateRoutineFromTrip = onCreateRoutineFromTrip,
       onLaunchBikeRoute = viewModel::onLaunchBikeRoute,
       paddingValues = paddingValues,
     )
@@ -121,27 +119,34 @@ internal object BiziMobileAppContent {
   }
 
   @Composable
-  fun RoutinesScreenContent(
-    viewModel: com.gcaguilar.biciradar.mobileui.viewmodel.RoutineListViewModel,
+  fun AlertsScreenContent(
+    routinesViewModel: com.gcaguilar.biciradar.mobileui.viewmodel.RoutineListViewModel,
+    alertsViewModel: com.gcaguilar.biciradar.mobileui.viewmodel.SavedPlaceAlertsViewModel,
     mobilePlatform: MobileUiPlatform,
     paddingValues: PaddingValues,
+    stationId: String?,
     onBack: () -> Unit,
-    onCreateRoutine: () -> Unit,
+    onCreate: () -> Unit,
     onEditRoutine: (String) -> Unit,
+    onEditAlert: (SavedPlaceAlertRule) -> Unit,
   ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val routinesState by routinesViewModel.uiState.collectAsState()
+    val alertsState by alertsViewModel.uiState.collectAsState()
     RoutineListScreen(
-      state = uiState,
+      state = routinesState,
+      alertRules = alertsState.rules,
+      alertsAccess = alertsState.access,
+      stationId = stationId,
       mobilePlatform = mobilePlatform,
       paddingValues = paddingValues,
       onBack = onBack,
-      onCreateRoutine = onCreateRoutine,
+      onCreate = onCreate,
       onEditRoutine = onEditRoutine,
-      onToggleEnabled = viewModel::onToggleEnabled,
-      onDeleteRoutine = viewModel::onDelete,
-      onRetry = viewModel::onRetry,
-      onLogin = viewModel::onLogin,
-      onLogout = viewModel::onLogout,
+      onEditAlert = onEditAlert,
+      onToggleEnabled = routinesViewModel::onToggleEnabled,
+      onToggleAlertEnabled = alertsViewModel::onSetEnabled,
+      onDeleteRoutine = routinesViewModel::onDelete,
+      onDeleteAlert = alertsViewModel::onRemoveRule,
     )
   }
 
@@ -176,6 +181,12 @@ internal object BiziMobileAppContent {
       onStepDurationSelected = viewModel::onStepDurationSelected,
       onStepKindSelected = viewModel::onStepKindSelected,
       onSave = viewModel::onSave,
+      onAlwaysChanged = viewModel::onAlwaysChanged,
+      onAlertAtLeastChanged = viewModel::onAlertAtLeastChanged,
+      onAlertThresholdChanged = viewModel::onAlertThresholdChanged,
+      onSignIn = viewModel::onSignIn,
+      onSignInDismissed = viewModel::onSignInDismissed,
+      onDeleteAlert = viewModel::onDeleteAlert,
       onExitPicker = viewModel::onExitPicker,
       onPickerModeChange = viewModel::onEnterPicker,
       onPickerQueryChange = viewModel::onPickerQueryChange,
@@ -206,6 +217,7 @@ internal object BiziMobileAppContent {
     onSearchQueryChange: (String) -> Unit,
     onClearSearchQuery: () -> Unit,
     refreshControl: @Composable () -> Unit,
+    onOpenAlerts: () -> Unit,
     showFeedbackNudge: Boolean,
     onFeedbackOpened: () -> Unit,
     onFeedbackDismiss: () -> Unit,
@@ -235,6 +247,7 @@ internal object BiziMobileAppContent {
       onSearchQueryChange = onSearchQueryChange,
       onClearSearchQuery = onClearSearchQuery,
       refreshControl = refreshControl,
+      onOpenAlerts = onOpenAlerts,
       showFeedbackBottomSheet = showFeedbackBottomSheet,
       onFeedbackDismiss = {
         onFeedbackDismiss()
@@ -254,6 +267,7 @@ internal object BiziMobileAppContent {
     viewModel: com.gcaguilar.biciradar.mobileui.viewmodel.NearbyViewModel,
     mobilePlatform: MobileUiPlatform,
     onStationSelected: (Station) -> Unit,
+    onOpenAlerts: () -> Unit,
     showFeedbackNudge: Boolean,
     onFeedbackOpened: () -> Unit,
     onFeedbackDismiss: () -> Unit,
@@ -285,6 +299,7 @@ internal object BiziMobileAppContent {
           loading = uiState.isLoading,
         )
       },
+      onOpenAlerts = onOpenAlerts,
       showFeedbackNudge = showFeedbackNudge,
       onFeedbackOpened = onFeedbackOpened,
       onFeedbackDismiss = onFeedbackDismiss,
@@ -314,10 +329,10 @@ internal object BiziMobileAppContent {
     onStationSelected: (Station) -> Unit,
     onOpenSavedPlaceAlerts: () -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenStationAlerts: (stationId: String, stationName: String) -> Unit,
     paddingValues: PaddingValues,
   ) {
     val uiState by viewModel.uiState.collectAsState()
-    val alertsLoginState by viewModel.alertsLoginState.collectAsState()
     FavoritesScreen(
       state = uiState,
       mobilePlatform = mobilePlatform,
@@ -339,11 +354,7 @@ internal object BiziMobileAppContent {
       onAssignCandidateToCategory = viewModel::onAssignCandidateToCategory,
       onRemoveCustomCategory = viewModel::onRemoveCustomCategory,
       onClearCategoryAssignment = viewModel::onClearCategoryAssignment,
-      onUpsertSavedPlaceAlert = viewModel::onUpsertSavedPlaceAlert,
-      onRemoveSavedPlaceAlertForTarget = viewModel::onRemoveSavedPlaceAlertForTarget,
-      onSignIn = viewModel::onSignIn,
-      alertsLoginState = alertsLoginState,
-      onSignInDismissed = viewModel::onSignInDismissed,
+      onOpenStationAlerts = onOpenStationAlerts,
       onAcceptHomeWorkSuggestion = viewModel::onAcceptHomeWorkSuggestion,
       onDismissHomeWorkSuggestion = viewModel::onDismissHomeWorkSuggestion,
     )
@@ -419,7 +430,6 @@ internal object BiziMobileAppContent {
     onOpenFeedback: () -> Unit = {},
     onOpenOnboarding: () -> Unit = {},
     onOpenShortcuts: () -> Unit = {},
-    onOpenRoutines: () -> Unit = {},
     onOpenAlerts: () -> Unit = {},
     onRateApp: () -> Unit = {},
     onLogin: () -> Unit = {},
@@ -464,7 +474,6 @@ internal object BiziMobileAppContent {
     onShowChangelog = onShowChangelog,
     onOpenOnboarding = onOpenOnboarding,
     onOpenShortcuts = onOpenShortcuts,
-    onOpenRoutines = onOpenRoutines,
     onOpenAlerts = onOpenAlerts,
     onClearUsageData = {},
     onDismissUsageDataCleared = {},
@@ -486,7 +495,6 @@ internal object BiziMobileAppContent {
     onOpenShortcuts: () -> Unit,
     platformBindings: PlatformBindings,
     onShowChangelogManual: () -> Unit,
-    onOpenRoutines: () -> Unit = {},
     onOpenAlerts: () -> Unit = {},
   ) {
     val scope = rememberCoroutineScope()
@@ -510,7 +518,6 @@ internal object BiziMobileAppContent {
       onShowChangelog = onShowChangelogManual,
       onOpenOnboarding = onOpenOnboarding,
       onOpenShortcuts = onOpenShortcuts,
-      onOpenRoutines = onOpenRoutines,
       onOpenAlerts = onOpenAlerts,
       onClearUsageData = viewModel::onClearUsageData,
       onDismissUsageDataCleared = viewModel::onDismissUsageDataCleared,
@@ -525,30 +532,6 @@ internal object BiziMobileAppContent {
       onDeleteAccount = viewModel::onDeleteAccount,
       onDismissAccountDeletionResult = viewModel::onDismissAccountDeletionResult,
       onOpenAppSettings = viewModel::onOpenAppSettings,
-    )
-  }
-
-  @Composable
-  fun SavedPlaceAlertsScreenContent(
-    viewModel: com.gcaguilar.biciradar.mobileui.viewmodel.SavedPlaceAlertsViewModel,
-    mobilePlatform: MobileUiPlatform,
-    paddingValues: PaddingValues,
-    onBack: () -> Unit,
-  ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val alertsLoginState by viewModel.alertsLoginState.collectAsState()
-    SavedPlaceAlertsListScreen(
-      mobilePlatform = mobilePlatform,
-      rules = uiState.rules,
-      access = uiState.access,
-      paddingValues = paddingValues,
-      onBack = onBack,
-      onSignIn = viewModel::onSignIn,
-      loginState = alertsLoginState,
-      onSignInDismissed = viewModel::onSignInDismissed,
-      onSetEnabled = viewModel::onSetEnabled,
-      onUpsert = viewModel::onUpsert,
-      onRemoveRule = viewModel::onRemoveRule,
     )
   }
 
@@ -609,10 +592,10 @@ internal object BiziMobileAppContent {
     mobilePlatform: MobileUiPlatform,
     isMapReady: Boolean,
     onBack: () -> Unit,
+    onOpenAlertEditor: (stationId: String, stationName: String, ruleId: String?) -> Unit,
     showBackButton: Boolean = true,
   ) {
     val uiState by viewModel.uiState.collectAsState()
-    val alertsLoginState by viewModel.alertsLoginState.collectAsState()
     StationDetailScreen(
       state = uiState,
       mobilePlatform = mobilePlatform,
@@ -622,11 +605,8 @@ internal object BiziMobileAppContent {
       onToggleHome = viewModel::onToggleHome,
       onToggleWork = viewModel::onToggleWork,
       onRoute = { uiState.station?.let(viewModel::onRoute) },
-      onUpsertSavedPlaceAlert = viewModel::onUpsertSavedPlaceAlert,
-      onRemoveSavedPlaceAlertForTarget = viewModel::onRemoveSavedPlaceAlertForTarget,
-      onSignIn = viewModel::onSignIn,
-      alertsLoginState = alertsLoginState,
-      onSignInDismissed = viewModel::onSignInDismissed,
+      onSetStationAlertEnabled = viewModel::onSetStationAlertEnabled,
+      onOpenAlertEditor = onOpenAlertEditor,
       onRefresh = viewModel::onRefresh,
       showBackButton = showBackButton,
     )

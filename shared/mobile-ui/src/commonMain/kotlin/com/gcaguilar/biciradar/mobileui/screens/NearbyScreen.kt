@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.gcaguilar.biciradar.core.DataFreshness
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.core.TripMode
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
@@ -70,6 +71,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyStationsSorte
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyStationsSortedDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyUpdatingStations
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.retry
+import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.DataFreshnessBanner
 import com.gcaguilar.biciradar.mobileui.FeedbackBottomSheet
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
@@ -77,6 +79,7 @@ import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import com.gcaguilar.biciradar.mobileui.NearbyBikeType
 import com.gcaguilar.biciradar.mobileui.NearbyMaxDistance
 import com.gcaguilar.biciradar.mobileui.NearbySort
+import com.gcaguilar.biciradar.mobileui.components.AlertsBellButton
 import com.gcaguilar.biciradar.mobileui.components.EmptyStatePlaceholder
 import com.gcaguilar.biciradar.mobileui.components.NearbyFiltersButton
 import com.gcaguilar.biciradar.mobileui.components.NearbyFiltersSheet
@@ -113,6 +116,7 @@ internal fun NearbyScreen(
   onSearchQueryChange: (String) -> Unit,
   onClearSearchQuery: () -> Unit,
   refreshControl: @Composable () -> Unit,
+  onOpenAlerts: () -> Unit,
   showFeedbackBottomSheet: Boolean,
   onFeedbackDismiss: () -> Unit,
   onOpenFeedbackForm: () -> Unit,
@@ -157,7 +161,17 @@ internal fun NearbyScreen(
                   color = LocalBiziColors.current.muted,
                 )
               }
-              refreshControl()
+              Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.Top,
+              ) {
+                AlertsBellButton(
+                  activeCount = state.activeAlertCount,
+                  onClick = onOpenAlerts,
+                  testTag = BiziTestTags.NearbyAlertsBell,
+                )
+                refreshControl()
+              }
             }
           } else {
             Row(
@@ -181,7 +195,17 @@ internal fun NearbyScreen(
                   color = LocalBiziColors.current.muted,
                 )
               }
-              refreshControl()
+              Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.Top,
+              ) {
+                AlertsBellButton(
+                  activeCount = state.activeAlertCount,
+                  onClick = onOpenAlerts,
+                  testTag = BiziTestTags.NearbyAlertsBell,
+                )
+                refreshControl()
+              }
             }
           }
           TripModeSelector(
@@ -189,12 +213,6 @@ internal fun NearbyScreen(
             onModeSelected = onTripModeSelected,
             mobilePlatform = mobilePlatform,
             modifier = Modifier.fillMaxWidth(),
-          )
-          StationSearchField(
-            mobilePlatform = mobilePlatform,
-            value = state.searchQuery,
-            onValueChange = onSearchQueryChange,
-            label = stringResource(Res.string.nearbySearchStation),
           )
           Row(
             modifier = Modifier.animateContentSize(animationSpec = spring(dampingRatio = 0.9f, stiffness = 500f)),
@@ -224,13 +242,16 @@ internal fun NearbyScreen(
         }
       }
 
-      item("freshness", span = { GridItemSpan(maxLineSpan) }) {
-        DataFreshnessBanner(
-          freshness = state.dataFreshness,
-          lastUpdatedEpoch = state.lastUpdatedEpoch,
-          loading = state.isLoading,
-          onRefresh = onRefresh,
-        )
+      // The refresh control up top already says the data is current; only a problem needs a banner.
+      if (state.dataFreshness != DataFreshness.Fresh) {
+        item("freshness", span = { GridItemSpan(maxLineSpan) }) {
+          DataFreshnessBanner(
+            freshness = state.dataFreshness,
+            lastUpdatedEpoch = state.lastUpdatedEpoch,
+            loading = state.isLoading,
+            onRefresh = onRefresh,
+          )
+        }
       }
 
       if (!state.locationPermissionGranted) {
@@ -269,6 +290,12 @@ internal fun NearbyScreen(
               onClick = { showFiltersSheet = true },
             )
           }
+          StationSearchField(
+            mobilePlatform = mobilePlatform,
+            value = state.searchQuery,
+            onValueChange = onSearchQueryChange,
+            label = stringResource(Res.string.nearbySearchStation),
+          )
           Text(
             text =
               if (state.nearestSelection.usesFallback) {

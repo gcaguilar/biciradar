@@ -29,10 +29,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,16 +45,12 @@ import com.gcaguilar.biciradar.core.geo.distanceBetween
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.clear
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.gotIt
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinesManage
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinesTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.searchingNearbyStation
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.trip
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripBikeRouteAction
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripCreateRoutineFromTrip
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripMapDestinationTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripMapStationAction
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripNoNearbyAlternative
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripRoutinesDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripStationFull
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripStationNoLongerHasSlots
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripStationUnavailable
@@ -63,6 +61,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.whereAreYouGoing
 import com.gcaguilar.biciradar.mobileui.BiziAlpha
 import com.gcaguilar.biciradar.mobileui.BiziCard
 import com.gcaguilar.biciradar.mobileui.BiziSpacing
+import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.DataFreshnessBanner
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
@@ -90,8 +89,6 @@ internal fun TripScreen(
   onRefreshStations: () -> Unit,
   onOpenDestinationPicker: () -> Unit,
   onOpenStationPicker: () -> Unit,
-  onOpenRoutines: () -> Unit,
-  onCreateRoutineFromTrip: (String, String, Int, Int) -> Unit,
   onLaunchBikeRoute: (Station) -> Unit,
   paddingValues: PaddingValues,
 ) {
@@ -135,9 +132,9 @@ internal fun TripScreen(
         )
       }
 
-      state.alert?.let { alert ->
-        val stationUnavailable = alert.event == "STATION_UNAVAILABLE"
-        item("alert") {
+      state.alert?.let { stationNotice ->
+        val stationUnavailable = stationNotice.event == "STATION_UNAVAILABLE"
+        item("station_notice") {
           BiziStatusCard(
             tint = colors.red,
             containerAlpha = 0.09f,
@@ -161,14 +158,14 @@ internal fun TripScreen(
             Text(
               text =
                 if (stationUnavailable) {
-                  stringResource(Res.string.tripStationUnavailableDescription, alert.fullStation.name)
+                  stringResource(Res.string.tripStationUnavailableDescription, stationNotice.fullStation.name)
                 } else {
-                  stringResource(Res.string.tripStationNoLongerHasSlots, alert.fullStation.name)
+                  stringResource(Res.string.tripStationNoLongerHasSlots, stationNotice.fullStation.name)
                 },
               style = MaterialTheme.typography.bodyMedium,
             )
-            alert.alternativeStation?.let { alternativeStation ->
-              val alternativeDistance = alert.alternativeDistanceMeters?.toString().orEmpty()
+            stationNotice.alternativeStation?.let { alternativeStation ->
+              val alternativeDistance = stationNotice.alternativeDistanceMeters?.toString().orEmpty()
               Text(
                 text =
                   stringResource(
@@ -190,30 +187,6 @@ internal fun TripScreen(
               modifier = Modifier.fillMaxWidth(),
             ) {
               Text(stringResource(Res.string.gotIt))
-            }
-          }
-        }
-      }
-
-      if (showPlanning && state.backendConfigured) {
-        item("routines") {
-          BiziSectionCard(title = stringResource(Res.string.routinesTitle)) {
-            Text(
-              text = stringResource(Res.string.tripRoutinesDescription),
-              style = MaterialTheme.typography.bodyMedium,
-              color = colors.muted,
-            )
-            Button(
-              onClick = onOpenRoutines,
-              modifier = Modifier.fillMaxWidth(),
-            ) {
-              Icon(
-                imageVector = Icons.Filled.Schedule,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-              )
-              Spacer(Modifier.width(8.dp))
-              Text(stringResource(Res.string.routinesManage))
             }
           }
         }
@@ -398,30 +371,6 @@ internal fun TripScreen(
               )
               Spacer(Modifier.width(8.dp))
               Text(stringResource(Res.string.tripBikeRouteAction))
-            }
-            if (state.backendConfigured) {
-              OutlinedButton(
-                onClick = {
-                  val now = currentLocalTimeSnapshot()
-                  val travelMinutes = ((state.distanceToStation ?: 0) / 250) + 5
-                  val totalMinutes = now.hour * 60 + travelMinutes
-                  onCreateRoutineFromTrip(
-                    suggestedStation.id,
-                    suggestedStation.name,
-                    (totalMinutes / 60).mod(24),
-                    totalMinutes % 60,
-                  )
-                },
-                modifier = Modifier.fillMaxWidth(),
-              ) {
-                Icon(
-                  imageVector = Icons.Filled.Schedule,
-                  contentDescription = null,
-                  modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(Res.string.tripCreateRoutineFromTrip))
-              }
             }
             if (state.destination != null) {
               OutlinedButton(

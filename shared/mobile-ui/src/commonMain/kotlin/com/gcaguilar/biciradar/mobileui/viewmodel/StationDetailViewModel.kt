@@ -208,12 +208,11 @@ class StationDetailViewModel(
     }
   }
 
-  val alertsLoginState: StateFlow<SavedPlaceAlertsLoginState> get() = savedPlaceAlertsAccessUseCase.loginState
-
-  fun onSignInDismissed() = savedPlaceAlertsAccessUseCase.clearLoginError()
-
-  fun onSignIn() {
-    viewModelScope.launch { savedPlaceAlertsAccessUseCase.login() }
+  fun onSetStationAlertEnabled(
+    ruleId: String,
+    enabled: Boolean,
+  ) {
+    viewModelScope.launch { stationDetailUseCase.setStationAlertEnabled(ruleId, enabled) }
   }
 
   fun onRemoveSavedPlaceAlertForTarget(target: SavedPlaceAlertTarget) {

@@ -5,12 +5,20 @@ import com.gcaguilar.biciradar.core.FavoritesCategorizationCapability
 import com.gcaguilar.biciradar.core.Routine
 import com.gcaguilar.biciradar.core.RoutineDay
 import com.gcaguilar.biciradar.core.RoutineRepository
+import com.gcaguilar.biciradar.core.SavedPlaceAlertCondition
+import com.gcaguilar.biciradar.core.SavedPlaceAlertRule
+import com.gcaguilar.biciradar.core.SavedPlaceAlertTarget
 import com.gcaguilar.biciradar.core.SurfaceMonitoringKind
+import com.gcaguilar.biciradar.core.auth.AuthState
 import com.gcaguilar.biciradar.core.auth.NoOpAuthProvider
 import com.gcaguilar.biciradar.core.backend.BackendConfig
 import com.gcaguilar.biciradar.mobileui.usecases.FavoritesManagementUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.RoutineManagementUseCase
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccess
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsAccessUseCase
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsUseCase
 import com.gcaguilar.biciradar.testutils.FakeFavoritesRepository
+import com.gcaguilar.biciradar.testutils.FakeSavedPlaceAlertsRepository
 import com.gcaguilar.biciradar.testutils.FakeSettingsRepository
 import com.gcaguilar.biciradar.testutils.FakeStationsRepository
 import kotlinx.coroutines.Dispatchers
@@ -48,8 +56,10 @@ class RoutineEditorViewModelTest {
     routineId: String? = null,
     prefillStationId: String? = null,
     prefillStationName: String? = null,
-    prefillHour: Int? = null,
-    prefillMinute: Int? = null,
+    alertRuleId: String? = null,
+    startAlways: Boolean = false,
+    alertsRepo: RecordingAlertsRepository = RecordingAlertsRepository(),
+    access: SavedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
     localNotifier: TestLocalNotifier = TestLocalNotifier(notificationGranted = true),
   ): Triple<RoutineEditorViewModel, FakeRoutineRepository, FakeFavoriteRepository> {
     val stationsRepo = FakeStationsRepository()
@@ -73,11 +83,13 @@ class RoutineEditorViewModelTest {
             stationsRepository = stationsRepo,
             settingsRepository = FakeSettingsRepository(),
           ),
+        savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(alertsRepo),
+        savedPlaceAlertsAccessUseCase = access,
         routineId = routineId,
         prefillStationId = prefillStationId,
         prefillStationName = prefillStationName,
-        prefillHour = prefillHour,
-        prefillMinute = prefillMinute,
+        alertRuleId = alertRuleId,
+        startAlways = startAlways,
       )
     return Triple(viewModel, routineRepo, favoritesRepo)
   }
@@ -197,20 +209,16 @@ class RoutineEditorViewModelTest {
     }
 
   @Test
-  fun `prefills an arrival step from a trip`() =
+  fun `prefills an arrival step from a station`() =
     runTest(dispatcher) {
       val (viewModel, _, _) =
         buildViewModel(
           prefillStationId = "station-1",
           prefillStationName = "Plaza Espana",
-          prefillHour = 9,
-          prefillMinute = 15,
         )
       advanceUntilIdle()
 
       val state = viewModel.uiState.value
-      assertEquals(9, state.hour)
-      assertEquals(15, state.minute)
       val step = state.steps.single()
       assertEquals("station-1", step.stationId)
       assertEquals("Plaza Espana", step.stationName)
@@ -255,6 +263,162 @@ class RoutineEditorViewModelTest {
         viewModel.uiState.value.filteredStations
           .map { it.id },
       )
+    }
+
+  /** Stores what the core defaults write through [replaceAll], so tests can read the alerts back. */
+  class RecordingAlertsRepository : FakeSavedPlaceAlertsRepository() {
+    override suspend fun replaceAll(rules: List<SavedPlaceAlertRule>) {
+      this.rules.value = rules
+    }
+
+    override suspend fun removeRule(ruleId: String) {
+      rules.value = rules.value.filterNot { it.id == ruleId }
+    }
+  }
+
+  @Test
+  fun `always mode saves a station alert instead of a routine`() =
+    runTest(dispatcher) {
+      val alerts = RecordingAlertsRepository()
+      val (viewModel, routineRepo, favoritesRepo) = buildViewModel(startAlways = true, alertsRepo = alerts)
+      favoritesRepo.favoriteIds.value = setOf("station-1")
+      advanceUntilIdle()
+      assertTrue(viewModel.uiState.value.isAlways)
+      assertTrue(viewModel.uiState.value.canChooseWhen)
+
+      viewModel.onAddStep(
+        viewModel.uiState.value.favoriteStations
+          .single(),
+      )
+      advanceUntilIdle()
+      viewModel.onStepKindSelected(
+        viewModel.uiState.value.steps
+          .single()
+          .id,
+        SurfaceMonitoringKind.Docks,
+      )
+      viewModel.onAlertAtLeastChanged(true)
+      viewModel.onAlertThresholdChanged(3)
+      advanceUntilIdle()
+      assertTrue(viewModel.uiState.value.canSave)
+
+      viewModel.onSave()
+      advanceUntilIdle()
+
+      val rule = alerts.rules.value.single()
+      assertEquals(SavedPlaceAlertCondition.DocksAtLeast(3), rule.condition)
+      assertEquals("station-1", rule.target.stationId)
+      assertTrue(rule.target is SavedPlaceAlertTarget.Station)
+      assertEquals(null, routineRepo.lastSaved)
+    }
+
+  @Test
+  fun `always mode cannot be saved without an account`() =
+    runTest(dispatcher) {
+      val alerts = RecordingAlertsRepository()
+      val signedOut = alertsAccess(AlertsTestAuthProvider(AuthState.Anonymous))
+      val (viewModel, _, favoritesRepo) = buildViewModel(startAlways = true, alertsRepo = alerts, access = signedOut)
+      favoritesRepo.favoriteIds.value = setOf("station-1")
+      advanceUntilIdle()
+      viewModel.onAddStep(
+        viewModel.uiState.value.favoriteStations
+          .single(),
+      )
+      advanceUntilIdle()
+
+      assertEquals(SavedPlaceAlertsAccess.SignInRequired, viewModel.uiState.value.access)
+      assertTrue(!viewModel.uiState.value.canSave)
+      viewModel.onSave()
+      advanceUntilIdle()
+      assertTrue(alerts.rules.value.isEmpty())
+    }
+
+  @Test
+  fun `switching to always keeps one station and picking replaces it`() =
+    runTest(dispatcher) {
+      val (viewModel, _, favoritesRepo) = buildViewModel()
+      favoritesRepo.favoriteIds.value = setOf("station-1")
+      advanceUntilIdle()
+      val first =
+        viewModel.uiState.value.favoriteStations
+          .single()
+      val second = first.copy(id = "station-2", name = "Otra")
+      viewModel.onAddStep(first)
+      viewModel.onAddStep(second)
+      advanceUntilIdle()
+      assertEquals(2, viewModel.uiState.value.steps.size)
+
+      viewModel.onAlwaysChanged(true)
+      advanceUntilIdle()
+      assertEquals(
+        listOf("station-1"),
+        viewModel.uiState.value.steps
+          .map { it.stationId },
+      )
+
+      viewModel.onAddStep(second)
+      advanceUntilIdle()
+      assertEquals(
+        listOf("station-2"),
+        viewModel.uiState.value.steps
+          .map { it.stationId },
+      )
+    }
+
+  @Test
+  fun `editing an alert loads it and updates only that alert`() =
+    runTest(dispatcher) {
+      val alerts = RecordingAlertsRepository()
+      val target = SavedPlaceAlertTarget.Station("station-1", "zaragoza", "Universidad")
+      val first = SavedPlaceAlertRule("alert-a", target, SavedPlaceAlertCondition.BikesAtLeast(4))
+      val second = SavedPlaceAlertRule("alert-b", target, SavedPlaceAlertCondition.DocksEqualsZero)
+      alerts.rules.value = listOf(first, second)
+      val (viewModel, _, _) = buildViewModel(alertRuleId = "alert-a", alertsRepo = alerts)
+      advanceUntilIdle()
+
+      val state = viewModel.uiState.value
+      assertTrue(state.isAlways)
+      assertTrue(!state.canChooseWhen)
+      assertTrue(state.alertAtLeast)
+      assertEquals(4, state.alertThreshold)
+      assertEquals(SurfaceMonitoringKind.Bikes, state.steps.single().kind)
+      assertEquals("Universidad", state.steps.single().stationName)
+
+      viewModel.onAlertThresholdChanged(6)
+      viewModel.onSave()
+      advanceUntilIdle()
+
+      assertEquals(
+        SavedPlaceAlertCondition.BikesAtLeast(6),
+        alerts.rules.value
+          .first { it.id == "alert-a" }
+          .condition,
+      )
+      assertEquals(
+        SavedPlaceAlertCondition.DocksEqualsZero,
+        alerts.rules.value
+          .first { it.id == "alert-b" }
+          .condition,
+      )
+    }
+
+  @Test
+  fun `deleting an alert removes only that one`() =
+    runTest(dispatcher) {
+      val alerts = RecordingAlertsRepository()
+      val target = SavedPlaceAlertTarget.Station("station-1", "zaragoza", "Universidad")
+      alerts.rules.value =
+        listOf(
+          SavedPlaceAlertRule("alert-a", target, SavedPlaceAlertCondition.BikesEqualsZero),
+          SavedPlaceAlertRule("alert-b", target, SavedPlaceAlertCondition.DocksEqualsZero),
+        )
+      val (viewModel, _, _) = buildViewModel(alertRuleId = "alert-a", alertsRepo = alerts)
+      advanceUntilIdle()
+
+      viewModel.onDeleteAlert()
+      advanceUntilIdle()
+
+      assertEquals(listOf("alert-b"), alerts.rules.value.map { it.id })
     }
 }
 

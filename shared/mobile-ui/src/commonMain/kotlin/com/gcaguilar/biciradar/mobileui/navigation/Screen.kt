@@ -38,8 +38,12 @@ sealed class Screen {
     val mode: String,
   ) : Screen()
 
+  /** The alerts list (alerts and routines). With [stationId] that station's alerts are listed first. */
   @Serializable
-  data object Routines : Screen()
+  data class Routines(
+    val stationId: String? = null,
+    val stationName: String? = null,
+  ) : Screen()
 
   @Serializable
   data class RoutineEditor(
@@ -47,8 +51,10 @@ sealed class Screen {
     /** When set (and [routineId] is null), pre-fills a new routine with this station as an ARRIVAL step. */
     val prefillStationId: String? = null,
     val prefillStationName: String? = null,
-    val prefillHour: Int? = null,
-    val prefillMinute: Int? = null,
+    /** Edits this existing alert instead of a routine (the editor then starts in "Always"). */
+    val alertRuleId: String? = null,
+    /** A new aviso opened from a station starts in "Always" (an alert) instead of a schedule. */
+    val startAlways: Boolean = false,
   ) : Screen()
 
   @Serializable
@@ -68,6 +74,19 @@ sealed class Screen {
   @Serializable
   data object CitySelection : Screen()
 }
+
+/** Opens the unified aviso editor for a station: a new alert, or [ruleId] to edit one. */
+internal fun alertEditorScreen(
+  stationId: String,
+  stationName: String,
+  ruleId: String?,
+): Screen.RoutineEditor =
+  Screen.RoutineEditor(
+    prefillStationId = stationId.takeIf { ruleId == null },
+    prefillStationName = stationName.takeIf { ruleId == null },
+    alertRuleId = ruleId,
+    startAlways = true,
+  )
 
 object DeepLinks {
   const val BASE_URI = "biciradar://"

@@ -51,6 +51,8 @@ internal fun StationListDetailHost(
   isMapReady: Boolean,
   /** Opens the full-screen `Screen.StationDetail` route for that station id (Compact layout). */
   onOpenStationFullScreen: (stationId: String) -> Unit,
+  /** Opens the aviso editor for a station (`ruleId` null = new alert, otherwise edit it). */
+  onOpenAlertEditor: (stationId: String, stationName: String, ruleId: String?) -> Unit,
   listContent: @Composable ((Station) -> Unit) -> Unit,
 ) {
   val windowInfo = LocalBiziWindowInfo.current
@@ -132,6 +134,7 @@ internal fun StationListDetailHost(
           isMapReady = isMapReady,
           onBack = { scope.launch { navigator.navigateBack() } },
           showBackButton = detailIsOnlyVisiblePane,
+          onOpenAlertEditor = onOpenAlertEditor,
         )
       }
     },
@@ -152,6 +155,7 @@ private fun StationDetailPane(
   isMapReady: Boolean,
   onBack: () -> Unit,
   showBackButton: Boolean,
+  onOpenAlertEditor: (stationId: String, stationName: String, ruleId: String?) -> Unit,
 ) {
   if (stationId == null) {
     // No station selected yet: keep the pane empty instead of inventing a placeholder
@@ -177,5 +181,6 @@ private fun StationDetailPane(
     isMapReady = isMapReady,
     onBack = onBack,
     showBackButton = showBackButton,
+    onOpenAlertEditor = onOpenAlertEditor,
   )
 }

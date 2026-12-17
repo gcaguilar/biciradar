@@ -221,6 +221,8 @@ sealed interface UpdateAvailabilityState {
 
 @Serializable
 enum class SavedPlaceKind {
+  /** Plain station: the alert belongs to the station, not to a saved place. */
+  Station,
   Favorite,
   Home,
   Work,
@@ -236,6 +238,10 @@ sealed interface SavedPlaceAlertTarget {
 
   fun identityKey(): String =
     when (kind) {
+      SavedPlaceKind.Station -> {
+        "station:$stationId:$cityId"
+      }
+
       SavedPlaceKind.Favorite -> {
         "favorite:$stationId:$cityId"
       }
@@ -253,6 +259,17 @@ sealed interface SavedPlaceAlertTarget {
         "category:$categoryId:$stationId:$cityId"
       }
     }
+
+  /** Alert on any station, saved or not. Preferred target for new alerts. */
+  @Serializable
+  @SerialName("station")
+  data class Station(
+    override val stationId: String,
+    override val cityId: String,
+    override val stationName: String? = null,
+  ) : SavedPlaceAlertTarget {
+    override val kind: SavedPlaceKind = SavedPlaceKind.Station
+  }
 
   @Serializable
   @SerialName("favorite_station")

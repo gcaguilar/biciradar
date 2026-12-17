@@ -12,6 +12,9 @@ import com.gcaguilar.biciradar.core.OnboardingChecklistSnapshot
 import com.gcaguilar.biciradar.core.PermissionPrompter
 import com.gcaguilar.biciradar.core.PreferredMapApp
 import com.gcaguilar.biciradar.core.RouteLauncher
+import com.gcaguilar.biciradar.core.SavedPlaceAlertCondition
+import com.gcaguilar.biciradar.core.SavedPlaceAlertRule
+import com.gcaguilar.biciradar.core.SavedPlaceAlertTarget
 import com.gcaguilar.biciradar.core.SettingsRepository
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.core.StationHourlyPattern
@@ -19,8 +22,11 @@ import com.gcaguilar.biciradar.core.StationsRepository
 import com.gcaguilar.biciradar.core.StationsState
 import com.gcaguilar.biciradar.core.ThemePreference
 import com.gcaguilar.biciradar.core.TripMode
+import com.gcaguilar.biciradar.core.auth.AuthState
 import com.gcaguilar.biciradar.mobileui.NearbyMaxDistance
 import com.gcaguilar.biciradar.mobileui.NearbySort
+import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsUseCase
+import com.gcaguilar.biciradar.testutils.FakeSavedPlaceAlertsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,6 +69,8 @@ class NearbyViewModelTest {
           routeLauncher = NearbyNoOpRouteLauncher,
           permissionPrompter = NoOpPermissionPrompter,
           datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
         )
 
       val station = nearbyStation(id = "s1", distanceMeters = 150)
@@ -92,6 +100,62 @@ class NearbyViewModelTest {
       }
     }
 
+  private fun alertRule(
+    id: String,
+    enabled: Boolean = true,
+  ) = SavedPlaceAlertRule(
+    id = id,
+    target = SavedPlaceAlertTarget.Station(stationId = "s1", cityId = City.ZARAGOZA.id),
+    condition = SavedPlaceAlertCondition.BikesAtLeast(2),
+    isEnabled = enabled,
+  )
+
+  private fun alertsViewModel(
+    alerts: FakeSavedPlaceAlertsRepository,
+    auth: AlertsTestAuthProvider,
+    backendConfigured: Boolean = true,
+  ) = NearbyViewModel(
+    stationsRepository = NearbyTestStationsRepository(),
+    favoritesRepository = NearbyTestFavoritesRepository(),
+    settingsRepository = NearbyTestSettingsRepository(),
+    routeLauncher = NearbyNoOpRouteLauncher,
+    permissionPrompter = NoOpPermissionPrompter,
+    datosBiziApi = NearbyNoOpDatosBiziApi,
+    savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(alerts),
+    savedPlaceAlertsAccessUseCase = alertsAccess(auth, backendConfigured),
+  )
+
+  @Test
+  fun `active alert count only includes enabled alerts when signed in`() =
+    runTest(dispatcher) {
+      val alerts = FakeSavedPlaceAlertsRepository()
+      alerts.rules.value = listOf(alertRule("a"), alertRule("b"), alertRule("c", enabled = false))
+      val viewModel = alertsViewModel(alerts, AlertsTestAuthProvider(AuthState.Authenticated))
+
+      advanceUntilIdle()
+      assertEquals(2, viewModel.uiState.value.activeAlertCount)
+
+      alerts.rules.value = alerts.rules.value + alertRule("d")
+      advanceUntilIdle()
+      assertEquals(3, viewModel.uiState.value.activeAlertCount)
+    }
+
+  @Test
+  fun `active alert count is zero while alerts are paused without a session`() =
+    runTest(dispatcher) {
+      val alerts = FakeSavedPlaceAlertsRepository()
+      alerts.rules.value = listOf(alertRule("a"), alertRule("b"))
+      val auth = AlertsTestAuthProvider(AuthState.Anonymous)
+      val viewModel = alertsViewModel(alerts, auth)
+
+      advanceUntilIdle()
+      assertEquals(0, viewModel.uiState.value.activeAlertCount)
+
+      auth.credentialsState.value = AuthState.Authenticated
+      advanceUntilIdle()
+      assertEquals(2, viewModel.uiState.value.activeAlertCount)
+    }
+
   @Test
   fun `public actions delegate to repositories and route launcher`() =
     runTest(dispatcher) {
@@ -107,6 +171,8 @@ class NearbyViewModelTest {
           routeLauncher = routeLauncher,
           permissionPrompter = NoOpPermissionPrompter,
           datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
         )
       val station = nearbyStation(id = "station-route", distanceMeters = 250)
 
@@ -135,6 +201,8 @@ class NearbyViewModelTest {
           routeLauncher = routeLauncher,
           permissionPrompter = NoOpPermissionPrompter,
           datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
         )
       val station = nearbyStation(id = "station-route", distanceMeters = 250)
 
@@ -163,6 +231,8 @@ class NearbyViewModelTest {
           routeLauncher = NearbyNoOpRouteLauncher,
           permissionPrompter = NoOpPermissionPrompter,
           datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
         )
       stationsRepository.state.value =
         StationsState(
@@ -206,6 +276,8 @@ class NearbyViewModelTest {
           routeLauncher = NearbyNoOpRouteLauncher,
           permissionPrompter = NoOpPermissionPrompter,
           datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
         )
 
       viewModel.setActive(true)
@@ -228,6 +300,8 @@ class NearbyViewModelTest {
           routeLauncher = NearbyNoOpRouteLauncher,
           permissionPrompter = NoOpPermissionPrompter,
           datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
         )
       stationsRepository.state.value =
         StationsState(
@@ -256,6 +330,8 @@ class NearbyViewModelTest {
           routeLauncher = NearbyNoOpRouteLauncher,
           permissionPrompter = NoOpPermissionPrompter,
           datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
         )
       stationsRepository.state.value =
         StationsState(
@@ -309,6 +385,8 @@ class NearbyViewModelTest {
           routeLauncher = NearbyNoOpRouteLauncher,
           permissionPrompter = prompter,
           datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
         )
 
       viewModel.setActive(true)
@@ -339,6 +417,8 @@ class NearbyViewModelTest {
           routeLauncher = NearbyNoOpRouteLauncher,
           permissionPrompter = prompter,
           datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
         )
 
       viewModel.setActive(true)
@@ -366,6 +446,8 @@ class NearbyViewModelTest {
           routeLauncher = NearbyNoOpRouteLauncher,
           permissionPrompter = prompter,
           datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
         )
 
       viewModel.setActive(true)
@@ -397,6 +479,8 @@ class NearbyViewModelTest {
           routeLauncher = NearbyNoOpRouteLauncher,
           permissionPrompter = prompter,
           datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
         )
 
       viewModel.setActive(true)
@@ -423,6 +507,8 @@ class NearbyViewModelTest {
           routeLauncher = NearbyNoOpRouteLauncher,
           permissionPrompter = prompter,
           datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
         )
 
       viewModel.onOnboardingLocationPermissionDenied()
@@ -444,6 +530,8 @@ class NearbyViewModelTest {
           routeLauncher = NearbyNoOpRouteLauncher,
           permissionPrompter = NoOpPermissionPrompter,
           datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
         )
       stationsRepository.state.value =
         StationsState(
@@ -523,6 +611,8 @@ class NearbyViewModelTest {
           routeLauncher = NearbyNoOpRouteLauncher,
           permissionPrompter = NoOpPermissionPrompter,
           datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
         )
       stationsRepository.state.value =
         StationsState(
@@ -552,6 +642,8 @@ class NearbyViewModelTest {
           routeLauncher = NearbyNoOpRouteLauncher,
           permissionPrompter = NoOpPermissionPrompter,
           datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
         )
       stationsRepository.state.value =
         StationsState(
@@ -595,6 +687,8 @@ class NearbyViewModelTest {
           routeLauncher = NearbyNoOpRouteLauncher,
           permissionPrompter = NoOpPermissionPrompter,
           datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
         )
       stationsRepository.state.value =
         StationsState(
@@ -635,6 +729,8 @@ class NearbyViewModelTest {
           routeLauncher = NearbyNoOpRouteLauncher,
           permissionPrompter = NoOpPermissionPrompter,
           datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
         )
       stationsRepository.state.value =
         StationsState(
@@ -688,6 +784,8 @@ class NearbyViewModelTest {
           routeLauncher = NearbyNoOpRouteLauncher,
           permissionPrompter = NoOpPermissionPrompter,
           datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
         )
       val stations =
         (0 until 15).map { index ->

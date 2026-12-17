@@ -58,11 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.FavoriteCategoryIds
-import com.gcaguilar.biciradar.core.SavedPlaceAlertCondition
-import com.gcaguilar.biciradar.core.SavedPlaceAlertRule
-import com.gcaguilar.biciradar.core.SavedPlaceAlertTarget
 import com.gcaguilar.biciradar.core.epochMillisForUi
-import com.gcaguilar.biciradar.core.findSavedPlaceAlertRule
 import com.gcaguilar.biciradar.core.geo.currentLocalTimeSnapshot
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.back
@@ -91,21 +87,19 @@ import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import com.gcaguilar.biciradar.mobileui.PlatformBackHandler
 import com.gcaguilar.biciradar.mobileui.PlatformStationMap
-import com.gcaguilar.biciradar.mobileui.SavedPlaceAlertEditorSheet
 import com.gcaguilar.biciradar.mobileui.biziCardBorder
 import com.gcaguilar.biciradar.mobileui.biziCardColors
 import com.gcaguilar.biciradar.mobileui.biziCardElevation
 import com.gcaguilar.biciradar.mobileui.components.SavedPlacePill
 import com.gcaguilar.biciradar.mobileui.components.cards.BiziSectionCard
 import com.gcaguilar.biciradar.mobileui.components.station.FavoritePill
-import com.gcaguilar.biciradar.mobileui.components.station.StationDetailAlertBell
+import com.gcaguilar.biciradar.mobileui.components.station.StationAlertsCard
 import com.gcaguilar.biciradar.mobileui.components.station.StationExpectationLine
 import com.gcaguilar.biciradar.mobileui.components.station.StationPatternCard
 import com.gcaguilar.biciradar.mobileui.pageBackgroundColor
 import com.gcaguilar.biciradar.mobileui.responsivePageWidth
 import com.gcaguilar.biciradar.mobileui.savedPlaceAlertPausedLabel
 import com.gcaguilar.biciradar.mobileui.stationExpectation
-import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsLoginState
 import com.gcaguilar.biciradar.mobileui.viewmodel.StationDetailUiState
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -121,11 +115,9 @@ internal fun StationDetailScreen(
   onToggleHome: () -> Unit,
   onToggleWork: () -> Unit,
   onRoute: () -> Unit,
-  onUpsertSavedPlaceAlert: (SavedPlaceAlertTarget, SavedPlaceAlertCondition) -> Unit,
-  onSignIn: () -> Unit,
-  alertsLoginState: SavedPlaceAlertsLoginState = SavedPlaceAlertsLoginState(),
-  onSignInDismissed: () -> Unit = {},
-  onRemoveSavedPlaceAlertForTarget: (SavedPlaceAlertTarget) -> Unit,
+  onSetStationAlertEnabled: (String, Boolean) -> Unit,
+  /** Opens the aviso editor for this station: `ruleId` null creates, otherwise edits that alert. */
+  onOpenAlertEditor: (stationId: String, stationName: String, ruleId: String?) -> Unit,
   onRefresh: () -> Unit = {},
   /**
    * Whether the top bar renders the back arrow. Two-pane list-detail layouts hide it
@@ -146,7 +138,10 @@ internal fun StationDetailScreen(
   val patternsError = state.patternsError
   val stationUpdatedAtEpoch = state.stationUpdatedAtEpoch
   PlatformBackHandler(enabled = true, onBack = onBack)
-  var alertEditor by remember { mutableStateOf<Pair<SavedPlaceAlertTarget, SavedPlaceAlertRule?>?>(null) }
+  val stationAlertRules =
+    remember(savedPlaceAlertRules, station.id, savedPlaceAlertsCityId) {
+      savedPlaceAlertRules.filter { it.target.stationId == station.id && it.target.cityId == savedPlaceAlertsCityId }
+    }
   var showWeekend by rememberSaveable { mutableStateOf(false) }
   val mapStations = remember(station) { listOf(station) }
   Box(Modifier.fillMaxSize()) {
@@ -287,78 +282,15 @@ internal fun StationDetailScreen(
               }
             }
           }
-          if (isFavorite || isHomeStation || isWorkStation) {
-            item {
-              val homeTarget =
-                SavedPlaceAlertTarget.CategoryStation(
-                  stationId = station.id,
-                  cityId = savedPlaceAlertsCityId,
-                  stationName = station.name,
-                  categoryId = FavoriteCategoryIds.HOME,
-                  categoryLabel = stringResource(Res.string.home),
-                )
-              val workTarget =
-                SavedPlaceAlertTarget.CategoryStation(
-                  stationId = station.id,
-                  cityId = savedPlaceAlertsCityId,
-                  stationName = station.name,
-                  categoryId = FavoriteCategoryIds.WORK,
-                  categoryLabel = stringResource(Res.string.work),
-                )
-              val favoriteTarget =
-                SavedPlaceAlertTarget.CategoryStation(
-                  stationId = station.id,
-                  cityId = savedPlaceAlertsCityId,
-                  stationName = station.name,
-                  categoryId = FavoriteCategoryIds.FAVORITE,
-                  categoryLabel = stringResource(Res.string.favorite),
-                )
-              val pausedLabel = savedPlaceAlertPausedLabel(state.savedPlaceAlertsAccess)
-              BiziSectionCard(
-                title = stringResource(Res.string.savedPlaceAlertsTitle),
-                description = stringResource(Res.string.savedPlaceAlertsStationDetailHint),
-                contentSpacing = BiziSpacing.xLarge,
-              ) {
-                Row(
-                  horizontalArrangement = Arrangement.spacedBy(BiziSpacing.xLarge),
-                  verticalAlignment = Alignment.Top,
-                ) {
-                  if (isHomeStation) {
-                    StationDetailAlertBell(
-                      label = stringResource(Res.string.home),
-                      active = findSavedPlaceAlertRule(savedPlaceAlertRules, homeTarget) != null,
-                      pausedLabel = pausedLabel,
-                      onClick = {
-                        alertEditor = homeTarget to findSavedPlaceAlertRule(savedPlaceAlertRules, homeTarget)
-                      },
-                      testTag = BiziTestTags.stationAlert("home"),
-                    )
-                  }
-                  if (isWorkStation) {
-                    StationDetailAlertBell(
-                      label = stringResource(Res.string.work),
-                      active = findSavedPlaceAlertRule(savedPlaceAlertRules, workTarget) != null,
-                      pausedLabel = pausedLabel,
-                      onClick = {
-                        alertEditor = workTarget to findSavedPlaceAlertRule(savedPlaceAlertRules, workTarget)
-                      },
-                      testTag = BiziTestTags.stationAlert("work"),
-                    )
-                  }
-                  if (isFavorite) {
-                    StationDetailAlertBell(
-                      label = stringResource(Res.string.favorite),
-                      active = findSavedPlaceAlertRule(savedPlaceAlertRules, favoriteTarget) != null,
-                      pausedLabel = pausedLabel,
-                      onClick = {
-                        alertEditor = favoriteTarget to findSavedPlaceAlertRule(savedPlaceAlertRules, favoriteTarget)
-                      },
-                      testTag = BiziTestTags.stationAlert("favorite"),
-                    )
-                  }
-                }
-              }
-            }
+          item {
+            StationAlertsCard(
+              rules = stationAlertRules,
+              access = state.savedPlaceAlertsAccess,
+              pausedLabel = savedPlaceAlertPausedLabel(state.savedPlaceAlertsAccess),
+              onAdd = { onOpenAlertEditor(station.id, station.name, null) },
+              onEdit = { rule -> onOpenAlertEditor(station.id, station.name, rule.id) },
+              onSetEnabled = onSetStationAlertEnabled,
+            )
           }
           item {
             Card(
@@ -389,27 +321,6 @@ internal fun StationDetailScreen(
             }
           }
         }
-      }
-    }
-    if (isFavorite || isHomeStation || isWorkStation) {
-      alertEditor?.let { (target, rule) ->
-        SavedPlaceAlertEditorSheet(
-          target = target,
-          existingRule = rule,
-          access = state.savedPlaceAlertsAccess,
-          onSignIn = onSignIn,
-          loginState = alertsLoginState,
-          onSignInDismissed = onSignInDismissed,
-          onDismiss = { alertEditor = null },
-          onSave = { cond ->
-            onUpsertSavedPlaceAlert(target, cond)
-            alertEditor = null
-          },
-          onRemove = {
-            onRemoveSavedPlaceAlertForTarget(target)
-            alertEditor = null
-          },
-        )
       }
     }
   }

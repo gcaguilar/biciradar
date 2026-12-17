@@ -62,11 +62,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.DataFreshness
 import com.gcaguilar.biciradar.core.FavoriteCategoryIds
-import com.gcaguilar.biciradar.core.SavedPlaceAlertCondition
 import com.gcaguilar.biciradar.core.SavedPlaceAlertRule
-import com.gcaguilar.biciradar.core.SavedPlaceAlertTarget
 import com.gcaguilar.biciradar.core.Station
-import com.gcaguilar.biciradar.core.findSavedPlaceAlertRule
 import com.gcaguilar.biciradar.core.formatDistance
 import com.gcaguilar.biciradar.core.geo.currentLocalTimeSnapshot
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
@@ -111,11 +108,11 @@ import com.gcaguilar.biciradar.mobileui.DataFreshnessBanner
 import com.gcaguilar.biciradar.mobileui.LocalBiziCardShape
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
-import com.gcaguilar.biciradar.mobileui.SavedPlaceAlertEditorSheet
 import com.gcaguilar.biciradar.mobileui.StationExpectation
 import com.gcaguilar.biciradar.mobileui.biziCardBorder
 import com.gcaguilar.biciradar.mobileui.biziCardColors
 import com.gcaguilar.biciradar.mobileui.biziCardElevation
+import com.gcaguilar.biciradar.mobileui.components.AlertsBellButton
 import com.gcaguilar.biciradar.mobileui.components.EmptyStatePlaceholder
 import com.gcaguilar.biciradar.mobileui.components.cards.BiziSectionCard
 import com.gcaguilar.biciradar.mobileui.components.favorites.AvailabilityStatCell
@@ -128,6 +125,7 @@ import com.gcaguilar.biciradar.mobileui.components.favorites.StatusPill
 import com.gcaguilar.biciradar.mobileui.components.station.OutlineActionPill
 import com.gcaguilar.biciradar.mobileui.components.station.StationExpectationLine
 import com.gcaguilar.biciradar.mobileui.components.station.StationRow
+import com.gcaguilar.biciradar.mobileui.components.station.stationAlertCountLabel
 import com.gcaguilar.biciradar.mobileui.favoriteCategoryLabel
 import com.gcaguilar.biciradar.mobileui.layout.BiziStationGridMinCellWidth
 import com.gcaguilar.biciradar.mobileui.pageBackgroundColor
@@ -136,7 +134,6 @@ import com.gcaguilar.biciradar.mobileui.routeIcon
 import com.gcaguilar.biciradar.mobileui.savedPlaceAlertConditionLabel
 import com.gcaguilar.biciradar.mobileui.savedPlaceAlertPausedLabel
 import com.gcaguilar.biciradar.mobileui.stationExpectation
-import com.gcaguilar.biciradar.mobileui.usecases.SavedPlaceAlertsLoginState
 import com.gcaguilar.biciradar.mobileui.usecases.isSavedPlaceAlertPaused
 import com.gcaguilar.biciradar.mobileui.viewmodel.FavoritesUiState
 import org.jetbrains.compose.resources.stringResource
@@ -163,11 +160,8 @@ internal fun FavoritesScreen(
   onAssignCandidateToCategory: (String) -> Unit,
   onRemoveCustomCategory: (String) -> Unit,
   onClearCategoryAssignment: (String) -> Unit,
-  onUpsertSavedPlaceAlert: ((SavedPlaceAlertTarget, SavedPlaceAlertCondition) -> Unit)?,
-  onRemoveSavedPlaceAlertForTarget: ((SavedPlaceAlertTarget) -> Unit)?,
-  onSignIn: () -> Unit,
-  alertsLoginState: SavedPlaceAlertsLoginState = SavedPlaceAlertsLoginState(),
-  onSignInDismissed: () -> Unit = {},
+  /** Opens the alerts list filtered to one station. */
+  onOpenStationAlerts: (stationId: String, stationName: String) -> Unit,
   onAcceptHomeWorkSuggestion: () -> Unit = {},
   onDismissHomeWorkSuggestion: () -> Unit = {},
 ) {
@@ -185,7 +179,10 @@ internal fun FavoritesScreen(
   val categories = state.categories
   val stationCategory = state.stationCategory
   val routeIcon = state.tripMode.routeIcon()
-  var alertEditor by remember { mutableStateOf<Pair<SavedPlaceAlertTarget, SavedPlaceAlertRule?>?>(null) }
+  val alertRulesByStation =
+    remember(savedPlaceAlertRules, savedPlaceAlertsCityId) {
+      savedPlaceAlertRules.filter { it.target.cityId == savedPlaceAlertsCityId }.groupBy { it.target.stationId }
+    }
   val newCategoryName = state.newCategoryName
   val colors = LocalBiziColors.current
   val customCategories =
@@ -216,27 +213,6 @@ internal fun FavoritesScreen(
     } else {
       stringResource(Res.string.myStations)
     }
-  val currentAlertEditor = alertEditor
-  if (onUpsertSavedPlaceAlert != null && onRemoveSavedPlaceAlertForTarget != null && currentAlertEditor != null) {
-    val (target, rule) = currentAlertEditor
-    SavedPlaceAlertEditorSheet(
-      target = target,
-      existingRule = rule,
-      access = alertsAccess,
-      onSignIn = onSignIn,
-      loginState = alertsLoginState,
-      onSignInDismissed = onSignInDismissed,
-      onDismiss = { alertEditor = null },
-      onSave = { cond ->
-        onUpsertSavedPlaceAlert(target, cond)
-        alertEditor = null
-      },
-      onRemove = {
-        onRemoveSavedPlaceAlertForTarget(target)
-        alertEditor = null
-      },
-    )
-  }
   Box(
     modifier =
       Modifier
@@ -286,30 +262,11 @@ internal fun FavoritesScreen(
             )
           }
           Spacer(Modifier.width(12.dp))
-          BadgedBox(
-            badge = {
-              if (activeAlertCount > 0) {
-                Badge(containerColor = colors.red, contentColor = colors.onAccent) {
-                  Text(activeAlertCount.toString())
-                }
-              }
-            },
-          ) {
-            Surface(
-              onClick = onOpenSavedPlaceAlerts,
-              modifier = Modifier.testTag(BiziTestTags.FavoritesAlertsButton),
-              shape = MaterialTheme.shapes.large,
-              color = colors.surface,
-              border = if (mobilePlatform == MobileUiPlatform.IOS) BorderStroke(1.dp, colors.panel) else null,
-            ) {
-              Icon(
-                imageVector = Icons.Filled.Notifications,
-                contentDescription = stringResource(Res.string.savedPlaceAlertsTitle),
-                tint = colors.red,
-                modifier = Modifier.padding(12.dp),
-              )
-            }
-          }
+          AlertsBellButton(
+            activeCount = activeAlertCount,
+            onClick = onOpenSavedPlaceAlerts,
+            testTag = BiziTestTags.FavoritesAlertsButton,
+          )
         }
       }
       state.homeWorkSuggestion?.let { suggestion ->
@@ -344,34 +301,10 @@ internal fun FavoritesScreen(
         )
       }
       item(span = { GridItemSpan(maxLineSpan) }) {
-        val rule =
-          homeStation?.let { station ->
-            findSavedPlaceAlertRule(
-              savedPlaceAlertRules,
-              SavedPlaceAlertTarget.CategoryStation(
-                stationId = station.id,
-                cityId = savedPlaceAlertsCityId,
-                stationName = station.name,
-                categoryId = FavoriteCategoryIds.HOME,
-                categoryLabel = homeLabel,
-              ),
-            )
-          }
-        val homeSavedPlaceAlertLabel = rule?.let { savedPlaceAlertConditionLabel(it.condition) }
-        val workRule =
-          workStation?.let { station ->
-            findSavedPlaceAlertRule(
-              savedPlaceAlertRules,
-              SavedPlaceAlertTarget.CategoryStation(
-                stationId = station.id,
-                cityId = savedPlaceAlertsCityId,
-                stationName = station.name,
-                categoryId = FavoriteCategoryIds.WORK,
-                categoryLabel = workLabel,
-              ),
-            )
-          }
-        val workSavedPlaceAlertLabel = workRule?.let { savedPlaceAlertConditionLabel(it.condition) }
+        val homeAlertRules = homeStation?.let { alertRulesByStation[it.id] }.orEmpty()
+        val homeSavedPlaceAlertLabel = stationAlertSummaryLabel(homeAlertRules)
+        val workAlertRules = workStation?.let { alertRulesByStation[it.id] }.orEmpty()
+        val workSavedPlaceAlertLabel = stationAlertSummaryLabel(workAlertRules)
 
         // Only with live data: an expectation next to stale numbers would look like current availability.
         val now = currentLocalTimeSnapshot()
@@ -402,39 +335,12 @@ internal fun FavoritesScreen(
                 onQuickRoute = onQuickRoute,
                 routeIcon = routeIcon,
                 onSavedPlaceAlertClick =
-                  run {
-                    val s = homeStation
-                    if (s != null && onUpsertSavedPlaceAlert != null) {
-                      {
-                        val t =
-                          SavedPlaceAlertTarget.CategoryStation(
-                            stationId = s.id,
-                            cityId = savedPlaceAlertsCityId,
-                            stationName = s.name,
-                            categoryId = FavoriteCategoryIds.HOME,
-                            categoryLabel = homeLabel,
-                          )
-                        alertEditor = t to findSavedPlaceAlertRule(savedPlaceAlertRules, t)
-                      }
-                    } else {
-                      null
-                    }
+                  homeStation?.let { station ->
+                    { onOpenStationAlerts(station.id, station.name) }
                   },
                 savedPlaceAlertLabel = homeSavedPlaceAlertLabel,
                 savedPlaceAlertPausedLabel = alertsPausedLabel,
-                savedPlaceAlertActive =
-                  homeStation?.let { s ->
-                    findSavedPlaceAlertRule(
-                      savedPlaceAlertRules,
-                      SavedPlaceAlertTarget.CategoryStation(
-                        stationId = s.id,
-                        cityId = savedPlaceAlertsCityId,
-                        stationName = s.name,
-                        categoryId = FavoriteCategoryIds.HOME,
-                        categoryLabel = homeLabel,
-                      ),
-                    ) != null
-                  } == true,
+                savedPlaceAlertActive = homeStation?.let { alertRulesByStation[it.id].orEmpty().isNotEmpty() } == true,
               )
             }
             add {
@@ -451,58 +357,19 @@ internal fun FavoritesScreen(
                 onQuickRoute = onQuickRoute,
                 routeIcon = routeIcon,
                 onSavedPlaceAlertClick =
-                  run {
-                    val s = workStation
-                    if (s != null && onUpsertSavedPlaceAlert != null) {
-                      {
-                        val t =
-                          SavedPlaceAlertTarget.CategoryStation(
-                            stationId = s.id,
-                            cityId = savedPlaceAlertsCityId,
-                            stationName = s.name,
-                            categoryId = FavoriteCategoryIds.WORK,
-                            categoryLabel = workLabel,
-                          )
-                        alertEditor = t to findSavedPlaceAlertRule(savedPlaceAlertRules, t)
-                      }
-                    } else {
-                      null
-                    }
+                  workStation?.let { station ->
+                    { onOpenStationAlerts(station.id, station.name) }
                   },
                 savedPlaceAlertLabel = workSavedPlaceAlertLabel,
                 savedPlaceAlertPausedLabel = alertsPausedLabel,
-                savedPlaceAlertActive =
-                  workStation?.let { s ->
-                    findSavedPlaceAlertRule(
-                      savedPlaceAlertRules,
-                      SavedPlaceAlertTarget.CategoryStation(
-                        stationId = s.id,
-                        cityId = savedPlaceAlertsCityId,
-                        stationName = s.name,
-                        categoryId = FavoriteCategoryIds.WORK,
-                        categoryLabel = workLabel,
-                      ),
-                    ) != null
-                  } == true,
+                savedPlaceAlertActive = workStation?.let { alertRulesByStation[it.id].orEmpty().isNotEmpty() } == true,
               )
             }
             customCategories.forEach { category ->
               val assignedStationId = stationCategory.entries.firstOrNull { it.value == category.id }?.key
               val assignedStation = allStations.find { it.id == assignedStationId }
-              val categoryRule =
-                assignedStation?.let { station ->
-                  findSavedPlaceAlertRule(
-                    savedPlaceAlertRules,
-                    SavedPlaceAlertTarget.CategoryStation(
-                      stationId = station.id,
-                      cityId = savedPlaceAlertsCityId,
-                      stationName = station.name,
-                      categoryId = category.id,
-                      categoryLabel = favoriteCategoryLabel(category, homeLabel, workLabel, favoriteLabel),
-                    ),
-                  )
-                }
-              val categorySavedPlaceAlertLabel = categoryRule?.let { savedPlaceAlertConditionLabel(it.condition) }
+              val categorySavedPlaceAlertLabel =
+                stationAlertSummaryLabel(assignedStation?.let { alertRulesByStation[it.id] }.orEmpty())
               add {
                 SavedPlaceCard(
                   mobilePlatform = mobilePlatform,
@@ -516,39 +383,13 @@ internal fun FavoritesScreen(
                   onQuickRoute = onQuickRoute,
                   routeIcon = routeIcon,
                   onSavedPlaceAlertClick =
-                    run {
-                      val s = assignedStation
-                      if (s != null && onUpsertSavedPlaceAlert != null) {
-                        {
-                          val t =
-                            SavedPlaceAlertTarget.CategoryStation(
-                              stationId = s.id,
-                              cityId = savedPlaceAlertsCityId,
-                              stationName = s.name,
-                              categoryId = category.id,
-                              categoryLabel = favoriteCategoryLabel(category, homeLabel, workLabel, favoriteLabel),
-                            )
-                          alertEditor = t to findSavedPlaceAlertRule(savedPlaceAlertRules, t)
-                        }
-                      } else {
-                        null
-                      }
+                    assignedStation?.let { station ->
+                      { onOpenStationAlerts(station.id, station.name) }
                     },
                   savedPlaceAlertLabel = categorySavedPlaceAlertLabel,
                   savedPlaceAlertPausedLabel = alertsPausedLabel,
                   savedPlaceAlertActive =
-                    assignedStation?.let { s ->
-                      findSavedPlaceAlertRule(
-                        savedPlaceAlertRules,
-                        SavedPlaceAlertTarget.CategoryStation(
-                          stationId = s.id,
-                          cityId = savedPlaceAlertsCityId,
-                          stationName = s.name,
-                          categoryId = category.id,
-                          categoryLabel = favoriteCategoryLabel(category, homeLabel, workLabel, favoriteLabel),
-                        ),
-                      ) != null
-                    } == true,
+                    assignedStation?.let { alertRulesByStation[it.id].orEmpty().isNotEmpty() } == true,
                 )
               }
             }
@@ -655,34 +496,9 @@ internal fun FavoritesScreen(
             onQuickRoute = { onQuickRoute(station) },
             routeIcon = routeIcon,
             onRemoveFavorite = { onRemoveFavorite(station) },
-            onSavedPlaceAlertClick =
-              if (onUpsertSavedPlaceAlert != null) {
-                {
-                  val t =
-                    SavedPlaceAlertTarget.CategoryStation(
-                      stationId = station.id,
-                      cityId = savedPlaceAlertsCityId,
-                      stationName = station.name,
-                      categoryId = FavoriteCategoryIds.FAVORITE,
-                      categoryLabel = favoriteLabel,
-                    )
-                  alertEditor = t to findSavedPlaceAlertRule(savedPlaceAlertRules, t)
-                }
-              } else {
-                null
-              },
+            onSavedPlaceAlertClick = { onOpenStationAlerts(station.id, station.name) },
             savedPlaceAlertPausedLabel = alertsPausedLabel,
-            savedPlaceAlertActive =
-              findSavedPlaceAlertRule(
-                savedPlaceAlertRules,
-                SavedPlaceAlertTarget.CategoryStation(
-                  stationId = station.id,
-                  cityId = savedPlaceAlertsCityId,
-                  stationName = station.name,
-                  categoryId = FavoriteCategoryIds.FAVORITE,
-                  categoryLabel = favoriteLabel,
-                ),
-              ) != null,
+            savedPlaceAlertActive = alertRulesByStation[station.id].orEmpty().isNotEmpty(),
           )
         }
       }
@@ -1054,4 +870,12 @@ private fun countLabelForFavorites(count: Int): String =
     0 -> stringResource(Res.string.favoritesNoFavoritesCount)
     1 -> stringResource(Res.string.favoritesOneFavoriteCount)
     else -> stringResource(Res.string.favoritesManyFavoritesCount, count)
+  }
+
+@Composable
+private fun stationAlertSummaryLabel(rules: List<SavedPlaceAlertRule>): String? =
+  when (rules.size) {
+    0 -> null
+    1 -> savedPlaceAlertConditionLabel(rules.single().condition)
+    else -> stationAlertCountLabel(rules.size)
   }
