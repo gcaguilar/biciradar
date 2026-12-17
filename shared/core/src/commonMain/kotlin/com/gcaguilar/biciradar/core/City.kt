@@ -74,7 +74,7 @@ enum class City(
   BILBAO(
     id = "bilbao",
     displayName = "Bilbao",
-    gbfsDiscoveryUrl = "https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_bw/gbfs.json",
+    gbfsDiscoveryUrl = "https://bilbao.publicbikesystem.net/customer/gbfs/v3.0/gbfs.json",
     defaultLatitude = 43.2630,
     defaultLongitude = -2.9350,
     supportsUsagePatterns = false,
@@ -83,7 +83,7 @@ enum class City(
   BIZKAIA(
     id = "bizkaia",
     displayName = "Bizkaia",
-    gbfsDiscoveryUrl = "https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_bn/gbfs.json",
+    gbfsDiscoveryUrl = "https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_bw/gbfs.json",
     defaultLatitude = 43.2565,
     defaultLongitude = -2.9236,
     supportsUsagePatterns = false,
@@ -92,7 +92,7 @@ enum class City(
   LEON(
     id = "leon",
     displayName = "León",
-    gbfsDiscoveryUrl = "https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_le/gbfs.json",
+    gbfsDiscoveryUrl = "https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_sl/gbfs.json",
     defaultLatitude = 42.5987,
     defaultLongitude = -5.5701,
     supportsUsagePatterns = false,
