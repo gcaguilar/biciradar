@@ -102,12 +102,7 @@ class MainActivity : ComponentActivity() {
       }
       suspendCoroutine { cont ->
         locationPermissionContinuation = cont
-        locationPermissionLauncher.launch(
-          arrayOf(
-            Manifest.permission.ACCESS_COARSE_LOCATION,
-            Manifest.permission.ACCESS_FINE_LOCATION,
-          ),
-        )
+        locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION))
       }
     }
 
@@ -239,12 +234,8 @@ class MainActivity : ComponentActivity() {
   private fun hasLocationPermission(): Boolean =
     ContextCompat.checkSelfPermission(
       this,
-      Manifest.permission.ACCESS_FINE_LOCATION,
-    ) == PackageManager.PERMISSION_GRANTED ||
-      ContextCompat.checkSelfPermission(
-        this,
-        Manifest.permission.ACCESS_COARSE_LOCATION,
-      ) == PackageManager.PERMISSION_GRANTED
+      Manifest.permission.ACCESS_COARSE_LOCATION,
+    ) == PackageManager.PERMISSION_GRANTED
 
   private fun applyLaunchPayload(intent: Intent) {
     val payload = intent.toLaunchPayload()

@@ -356,7 +356,7 @@
     <string name="onboardingAllow">Baimendu</string>
     <string name="onboardingLater">Geroago</string>
     <string name="onboardingLocationTitle">Zure kokapena</string>
-    <string name="onboardingLocationBody">Zure kokapen zehatza erabiltzen dugu geltokiak distantziaz ordenatzeko. Aplikazioa irekita dagoenean soilik erabiltzen da.</string>
+    <string name="onboardingLocationBody">Zure kokapena erabiltzen dugu geltokiak distantziaz ordenatzeko. Aplikazioa irekita dagoenean soilik erabiltzen da.</string>
     <string name="onboardingSkip">Saltatu</string>
     <string name="profileSetupCardTitle">Osatu konfigurazioa</string>
     <string name="profileSetupCardBody">Urrats erabilgarri bat falta zaizu.</string>

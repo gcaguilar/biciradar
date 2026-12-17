@@ -461,8 +461,19 @@ private class AndroidLocationProvider(
     }
   }
 
+  /**
+   * Providers this app may query. GPS and passive need ACCESS_FINE_LOCATION, which the phone app
+   * no longer declares (approximate location only); querying them without it throws.
+   */
+  private fun usableProviders(): List<String> {
+    val hasFine = hasFineLocationPermission()
+    return locationManager.getProviders(true).filter { provider ->
+      hasFine || (provider != LocationManager.GPS_PROVIDER && provider != LocationManager.PASSIVE_PROVIDER)
+    }
+  }
+
   private fun bestAvailableProvider(): String? {
-    val providers = locationManager.getProviders(true)
+    val providers = usableProviders()
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
       providers.contains(LocationManager.FUSED_PROVIDER)
     ) {
@@ -475,11 +486,16 @@ private class AndroidLocationProvider(
 
   @SuppressLint("MissingPermission")
   private fun bestCachedLocation(): Location? =
-    locationManager
-      .getProviders(true)
+    usableProviders()
       .asSequence()
       .mapNotNull { provider -> runCatching { locationManager.getLastKnownLocation(provider) }.getOrNull() }
       .maxByOrNull { it.time }
+
+  private fun hasFineLocationPermission(): Boolean =
+    ContextCompat.checkSelfPermission(
+      context,
+      Manifest.permission.ACCESS_FINE_LOCATION,
+    ) == PackageManager.PERMISSION_GRANTED
 
   private fun hasLocationPermission(): Boolean =
     ContextCompat.checkSelfPermission(

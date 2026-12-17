@@ -356,7 +356,7 @@
     <string name="onboardingAllow">Permetre</string>
     <string name="onboardingLater">Més tard</string>
     <string name="onboardingLocationTitle">La teva ubicació</string>
-    <string name="onboardingLocationBody">Fem servir la teva ubicació precisa per ordenar les estacions per distància. Només s\'utilitza amb l\'app oberta.</string>
+    <string name="onboardingLocationBody">Fem servir la teva ubicació per ordenar les estacions per distància. Només s\'utilitza amb l\'app oberta.</string>
     <string name="onboardingSkip">Saltar</string>
     <string name="profileSetupCardTitle">Completa la configuració</string>
     <string name="profileSetupCardBody">Et falta algun pas útil.</string>

@@ -392,7 +392,7 @@
     <string name="onboardingAllow">Permitir</string>
     <string name="onboardingLater">Máis tarde</string>
     <string name="onboardingLocationTitle">A túa localización</string>
-    <string name="onboardingLocationBody">Usamos a túa localización precisa para ordenar as estacións por distancia e amosarche as máis próximas. Só se usa coa app aberta. Podes activala agora ou máis tarde desde Preto ou o mapa.</string>
+    <string name="onboardingLocationBody">Usamos a túa localización para ordenar as estacións por distancia e amosarche as máis próximas. Só se usa coa app aberta. Podes activala agora ou máis tarde desde Preto ou o mapa.</string>
     <string name="onboardingSkip">Saltar</string>
     <string name="profileSetupCardTitle">Completa a túa configuración</string>
     <string name="profileSetupCardBody">Fáltache algún paso útil (permisos, favoritas ou Casa/Traballo).</string>
