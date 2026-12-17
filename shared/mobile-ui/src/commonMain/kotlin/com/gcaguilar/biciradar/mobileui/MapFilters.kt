@@ -76,6 +76,32 @@ internal fun orderedMapFiltersForTripMode(
   return orderedAvailability.filter { it in availableFilters }
 }
 
+/** Filters that always get their own chip in the map row. */
+internal val fixedMapFilters: Set<MapFilter> = linkedSetOf(MapFilter.HAS_BIKES, MapFilter.HAS_SLOTS)
+
+/** Visible row layout: fixed chips, then the "More" entry point, then active extra filters. */
+internal data class MapFilterChipLayout(
+  val fixed: List<MapFilter>,
+  /** Extra filters that can be picked in the "More" sheet (available and not fixed). */
+  val sheetOptions: List<MapFilter>,
+  /** Extra filters currently active; they get a removable chip after the fixed ones. */
+  val activeExtras: List<MapFilter>,
+)
+
+internal fun mapFilterChipLayout(
+  tripMode: TripMode,
+  activeFilters: Set<MapFilter>,
+  availableFilters: Set<MapFilter>,
+): MapFilterChipLayout {
+  val ordered = orderedMapFiltersForTripMode(tripMode, availableFilters)
+  val extras = ordered.filter { it !in fixedMapFilters }
+  return MapFilterChipLayout(
+    fixed = ordered.filter { it in fixedMapFilters },
+    sheetOptions = extras,
+    activeExtras = extras.filter { it in activeFilters },
+  )
+}
+
 internal fun toggleMapFilterSelection(
   activeFilters: Set<MapFilter>,
   toggledFilter: MapFilter,

@@ -12,6 +12,8 @@
     <string name="mapFilterOnlySlots">Solo huecos</string>
     <string name="mapFilterHasBikes">Con bicis</string>
     <string name="mapFilterHasSlots">Con huecos</string>
+    <string name="mapFilterOthers">Otros</string>
+    <string name="mapFiltersMoreTitle">Más filtros</string>
     <string name="mapSearchStationOrAddress">Buscar estación o dirección</string>
     <string name="mapMyLocation">Mi ubicación</string>
     <string name="mapUpdateFailed">No hemos podido actualizar el mapa</string>

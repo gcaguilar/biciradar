@@ -12,6 +12,8 @@
     <string name="mapFilterOnlySlots">Lekuak bakarrik</string>
     <string name="mapFilterHasBikes">Bizikletekin</string>
     <string name="mapFilterHasSlots">Leku libreak</string>
+    <string name="mapFilterOthers">Besteak</string>
+    <string name="mapFiltersMoreTitle">Iragazki gehiago</string>
     <string name="mapSearchStationOrAddress">Bilatu geltokia edo helbidea</string>
     <string name="mapMyLocation">Nire kokapena</string>
     <string name="mapUpdateFailed">Ezin izan dugu mapa eguneratu</string>

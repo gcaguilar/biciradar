@@ -12,6 +12,8 @@
     <string name="mapFilterOnlySlots">Só ocos</string>
     <string name="mapFilterHasBikes">Con bicis</string>
     <string name="mapFilterHasSlots">Con ocos</string>
+    <string name="mapFilterOthers">Outros</string>
+    <string name="mapFiltersMoreTitle">Máis filtros</string>
     <string name="mapSearchStationOrAddress">Buscar estación ou enderezo</string>
     <string name="mapMyLocation">A miña localización</string>
     <string name="mapUpdateFailed">Non puidemos actualizar o mapa</string>

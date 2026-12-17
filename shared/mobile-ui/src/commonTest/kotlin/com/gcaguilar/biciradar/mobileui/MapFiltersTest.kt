@@ -10,6 +10,49 @@ import kotlin.test.assertTrue
 
 class MapFiltersTest {
   @Test
+  fun `chip layout keeps has bikes and has slots fixed and moves the rest to the sheet`() {
+    val layout =
+      mapFilterChipLayout(TripMode.Pedestrian, emptySet(), MapFilter.entries.toSet())
+
+    assertEquals(listOf(MapFilter.HAS_BIKES, MapFilter.HAS_SLOTS), layout.fixed)
+    assertEquals(
+      setOf(
+        MapFilter.BIKES_AND_SLOTS,
+        MapFilter.ONLY_BIKES,
+        MapFilter.ONLY_SLOTS,
+        MapFilter.ONLY_EBIKES,
+        MapFilter.ONLY_REGULAR_BIKES,
+      ),
+      layout.sheetOptions.toSet(),
+    )
+    assertTrue(layout.activeExtras.isEmpty())
+  }
+
+  @Test
+  fun `activating and removing an extra filter shows and hides its chip`() {
+    val available = MapFilter.entries.toSet()
+    val active = toggleMapFilterSelection(emptySet(), MapFilter.ONLY_EBIKES)
+
+    assertEquals(
+      listOf(MapFilter.ONLY_EBIKES),
+      mapFilterChipLayout(TripMode.Pedestrian, active, available).activeExtras,
+    )
+
+    val cleared = toggleMapFilterSelection(active, MapFilter.ONLY_EBIKES)
+    assertTrue(mapFilterChipLayout(TripMode.Pedestrian, cleared, available).activeExtras.isEmpty())
+  }
+
+  @Test
+  fun `chip layout omits unavailable extras and the sheet when none remain`() {
+    val available = setOf(MapFilter.HAS_BIKES, MapFilter.HAS_SLOTS)
+    val layout = mapFilterChipLayout(TripMode.Cyclist, setOf(MapFilter.HAS_SLOTS), available)
+
+    assertEquals(listOf(MapFilter.HAS_SLOTS, MapFilter.HAS_BIKES), layout.fixed)
+    assertTrue(layout.sheetOptions.isEmpty())
+    assertTrue(layout.activeExtras.isEmpty())
+  }
+
+  @Test
   fun `available filters hide regular bikes when city has only ebikes`() {
     val stations =
       listOf(

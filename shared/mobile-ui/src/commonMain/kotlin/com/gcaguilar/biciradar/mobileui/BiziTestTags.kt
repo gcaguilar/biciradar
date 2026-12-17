@@ -84,6 +84,8 @@ internal object BiziTestTags {
   fun stationRoute(stationId: String): String = "station_route_$stationId"
 
   fun stationFavorite(stationId: String): String = "station_favorite_$stationId"
+  const val MapFilterOthers = "map_filter_others"
+  const val MapFilterOthersSheet = "map_filter_others_sheet"
 
   fun stationAssignRole(
     stationId: String,
@@ -95,6 +97,8 @@ internal object BiziTestTags {
   fun stationSearchCategory(stationId: String): String = "station_search_category_$stationId"
 
   fun savedPlaceAction(
+  fun mapFilterSheetOption(filterName: String): String = "map_filter_sheet_$filterName"
+
     key: String,
     action: String,
   ): String = "saved_place_${key}_$action"

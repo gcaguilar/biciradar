@@ -12,6 +12,8 @@
     <string name="mapFilterOnlySlots">Només ancoratges</string>
     <string name="mapFilterHasBikes">Amb bicis</string>
     <string name="mapFilterHasSlots">Amb ancoratges</string>
+    <string name="mapFilterOthers">Altres</string>
+    <string name="mapFiltersMoreTitle">Més filtres</string>
     <string name="mapSearchStationOrAddress">Cerca estació o adreça</string>
     <string name="mapMyLocation">La meva ubicació</string>
     <string name="mapUpdateFailed">No hem pogut actualitzar el mapa</string>

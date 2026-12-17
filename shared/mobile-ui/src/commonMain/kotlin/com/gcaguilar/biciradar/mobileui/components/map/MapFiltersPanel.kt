@@ -1,15 +1,36 @@
 package com.gcaguilar.biciradar.mobileui.components.map
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -18,12 +39,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.TripMode
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.mapFilterOthers
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.mapFiltersMoreTitle
 import com.gcaguilar.biciradar.mobileui.BiziAlpha
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MapFilter
+import com.gcaguilar.biciradar.mobileui.components.BiziBottomSheet
 import com.gcaguilar.biciradar.mobileui.components.BiziSelectableChip
-import com.gcaguilar.biciradar.mobileui.orderedMapFiltersForTripMode
+import com.gcaguilar.biciradar.mobileui.mapFilterChipLayout
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -41,12 +66,25 @@ internal fun MapFiltersPanel(
   onToggleFilter: (MapFilter) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  FlowRow(
-    modifier = modifier.fillMaxWidth(),
+  val layout = mapFilterChipLayout(tripMode, activeFilters, availableFilters)
+  var showMoreSheet by rememberSaveable { mutableStateOf(false) }
+  val scrollState = rememberScrollState()
+  // A newly applied extra filter lands past the right edge: bring it into view. Only when the
+  // count grows, so restoring the screen with filters already on keeps the fixed chips visible.
+  var lastExtrasCount by remember { mutableIntStateOf(layout.activeExtras.size) }
+  LaunchedEffect(layout.activeExtras.size) {
+    if (layout.activeExtras.size > lastExtrasCount) {
+      withFrameNanos { }
+      scrollState.animateScrollTo(scrollState.maxValue)
+    }
+    lastExtrasCount = layout.activeExtras.size
+  }
+  Row(
+    modifier = modifier.fillMaxWidth().horizontalScroll(scrollState),
     horizontalArrangement = Arrangement.spacedBy(8.dp),
-    verticalArrangement = Arrangement.spacedBy(8.dp),
+    verticalAlignment = Alignment.CenterVertically,
   ) {
-    orderedMapFiltersForTripMode(tripMode, availableFilters).forEach { filter ->
+    layout.fixed.forEach { filter ->
       MapFilterChip(
         filter = filter,
         label = stringResource(filter.labelKey),
@@ -54,6 +92,101 @@ internal fun MapFiltersPanel(
         onClick = { onToggleFilter(filter) },
         modifier = Modifier.testTag(BiziTestTags.mapFilter(filter.name)),
       )
+    }
+    if (layout.sheetOptions.isNotEmpty()) {
+      MapMoreFiltersChip(
+        onClick = { showMoreSheet = true },
+        modifier = Modifier.testTag(BiziTestTags.MapFilterOthers),
+      )
+    }
+    layout.activeExtras.forEach { filter ->
+      MapFilterChip(
+        filter = filter,
+        label = stringResource(filter.labelKey),
+        selected = true,
+        onClick = { onToggleFilter(filter) },
+        modifier = Modifier.testTag(BiziTestTags.mapFilter(filter.name)),
+        removable = true,
+      )
+    }
+  }
+  if (showMoreSheet && layout.sheetOptions.isNotEmpty()) {
+    MapMoreFiltersSheet(
+      options = layout.sheetOptions,
+      activeFilters = activeFilters,
+      onToggleFilter = onToggleFilter,
+      onDismiss = { showMoreSheet = false },
+    )
+  }
+}
+
+@Composable
+private fun MapMoreFiltersChip(
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val c = LocalBiziColors.current
+  BiziSelectableChip(
+    selected = false,
+    onClick = onClick,
+    modifier = modifier,
+    tint = c.ink,
+  ) { contentColor ->
+    Icon(
+      imageVector = Icons.Filled.Tune,
+      contentDescription = null,
+      tint = contentColor,
+      modifier = Modifier.size(16.dp),
+    )
+    Text(
+      text = stringResource(Res.string.mapFilterOthers),
+      color = contentColor,
+      style = MaterialTheme.typography.bodySmall,
+      fontWeight = FontWeight.SemiBold,
+    )
+  }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun MapMoreFiltersSheet(
+  options: List<MapFilter>,
+  activeFilters: Set<MapFilter>,
+  onToggleFilter: (MapFilter) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  BiziBottomSheet(
+    onDismissRequest = onDismiss,
+    modifier = Modifier.testTag(BiziTestTags.MapFilterOthersSheet),
+  ) {
+    Column(
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 24.dp)
+          .padding(bottom = 24.dp)
+          .navigationBarsPadding(),
+      verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+      Text(
+        text = stringResource(Res.string.mapFiltersMoreTitle),
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.Bold,
+      )
+      FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        options.forEach { filter ->
+          MapFilterChip(
+            filter = filter,
+            label = stringResource(filter.labelKey),
+            selected = filter in activeFilters,
+            onClick = { onToggleFilter(filter) },
+            modifier = Modifier.testTag(BiziTestTags.mapFilterSheetOption(filter.name)),
+          )
+        }
+      }
     }
   }
 }
@@ -65,6 +198,7 @@ private fun MapFilterChip(
   selected: Boolean,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
+  removable: Boolean = false,
 ) {
   val c = LocalBiziColors.current
   val accent =
@@ -98,6 +232,14 @@ private fun MapFilterChip(
       style = MaterialTheme.typography.bodySmall,
       fontWeight = FontWeight.SemiBold,
     )
+    if (removable) {
+      Icon(
+        imageVector = Icons.Filled.Close,
+        contentDescription = null,
+        tint = contentColor,
+        modifier = Modifier.size(14.dp),
+      )
+    }
   }
 }
 

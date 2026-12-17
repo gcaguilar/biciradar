@@ -12,6 +12,8 @@
     <string name="mapFilterOnlySlots">Slots only</string>
     <string name="mapFilterHasBikes">With bikes</string>
     <string name="mapFilterHasSlots">With slots</string>
+    <string name="mapFilterOthers">More</string>
+    <string name="mapFiltersMoreTitle">More filters</string>
     <string name="mapSearchStationOrAddress">Search station or address</string>
     <string name="mapMyLocation">My location</string>
     <string name="mapUpdateFailed">We couldn't update the map</string>
