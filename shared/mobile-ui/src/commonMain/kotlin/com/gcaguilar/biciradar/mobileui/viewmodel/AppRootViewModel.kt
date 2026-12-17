@@ -134,20 +134,13 @@ internal class AppRootViewModel(
 
   fun onOnboardingLocationDecisionMade() {
     viewModelScope.launch {
-      onboardingCoordinator.updateChecklist { it.copy(locationDecisionMade = true) }
+      onboardingCoordinator.completeLocationStep()
     }
   }
 
   fun onOnboardingLocationPermissionResult(granted: Boolean) {
     _uiState.update { it.copy(locationPermissionDenied = !granted) }
     onOnboardingLocationDecisionMade()
-  }
-
-  /** Last onboarding step (allowed or "later"): records the decision and completes onboarding. */
-  fun onOnboardingNotificationsStepFinished() {
-    viewModelScope.launch {
-      onboardingCoordinator.completeNotificationsStep()
-    }
   }
 
   fun onSkipOnboarding() {

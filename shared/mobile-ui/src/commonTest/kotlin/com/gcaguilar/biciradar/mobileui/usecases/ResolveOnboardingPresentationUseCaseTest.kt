@@ -38,11 +38,11 @@ class ResolveOnboardingPresentationUseCaseTest {
   }
 
   @Test
-  fun `keeps guided onboarding while notifications decision is pending`() {
+  fun `pending notifications decision does not keep guided onboarding open`() {
     val result =
       resolve(OnboardingChecklistSnapshot(cityConfirmed = true, locationDecisionMade = true))
 
-    assertEquals(true, result.shouldShowGuidedOnboarding)
+    assertEquals(false, result.shouldShowGuidedOnboarding)
   }
 
   @Test
@@ -85,12 +85,11 @@ class ResolveOnboardingPresentationUseCaseTest {
   }
 
   @Test
-  fun `settings launch reopens undecided permission steps after completion`() {
+  fun `settings launch reopens the location step after completion when it is undecided`() {
     val result =
       resolve(
         OnboardingChecklistSnapshot(
           cityConfirmed = true,
-          locationDecisionMade = true,
           completedAtEpoch = 1L,
         ),
         OnboardingLaunchSource.Settings,

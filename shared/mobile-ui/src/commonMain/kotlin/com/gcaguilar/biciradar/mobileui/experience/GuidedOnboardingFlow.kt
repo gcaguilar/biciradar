@@ -31,27 +31,24 @@ import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * First-run steps after the city choice. Notifications are only needed for alerts and trip
- * watching (both require an account), so that step is optional and ends the flow.
+ * First-run steps after the city choice. Only location is asked up front: notifications are
+ * requested in context, when the user saves an alert, a routine or starts a trip watch (all of
+ * which need an account), so a new user never grants a permission that nothing uses yet.
  */
 enum class GuidedOnboardingStep {
   LocationPermission,
-  NotificationsPermission,
   Completed,
 }
 
 data class GuidedOnboardingCallbacks(
   val onRequestLocationPermission: () -> Unit,
   val onDismissLocationStep: () -> Unit,
-  val onRequestNotificationsPermission: () -> Unit,
-  val onDismissNotificationsStep: () -> Unit,
   val onSkipAll: () -> Unit,
 )
 
 internal fun OnboardingChecklistSnapshot.guidedOnboardingStep(): GuidedOnboardingStep =
   when {
     !locationDecisionMade -> GuidedOnboardingStep.LocationPermission
-    !notificationsDecisionMade -> GuidedOnboardingStep.NotificationsPermission
     else -> GuidedOnboardingStep.Completed
   }
 
@@ -99,30 +96,6 @@ fun GuidedOnboardingFlow(
           Spacer(Modifier.height(8.dp))
           OutlinedButton(
             onClick = callbacks.onDismissLocationStep,
-            modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.OnboardingLater),
-          ) { Text(stringResource(Res.string.onboardingLater)) }
-        }
-
-        GuidedOnboardingStep.NotificationsPermission -> {
-          Text(
-            stringResource(Res.string.onboardingNotificationsTitle),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-          )
-          Spacer(Modifier.height(12.dp))
-          Text(
-            stringResource(Res.string.onboardingNotificationsBody),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-          Spacer(Modifier.height(24.dp))
-          Button(
-            onClick = callbacks.onRequestNotificationsPermission,
-            modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.OnboardingAllow),
-          ) { Text(stringResource(Res.string.onboardingAllow)) }
-          Spacer(Modifier.height(8.dp))
-          OutlinedButton(
-            onClick = callbacks.onDismissNotificationsStep,
             modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.OnboardingLater),
           ) { Text(stringResource(Res.string.onboardingLater)) }
         }

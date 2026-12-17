@@ -14,7 +14,8 @@ First launch is short:
 
 1. Pick your city bike network.
 2. Allow location (precise location, only while the app is open) so stations are sorted by distance. You can choose "Later" and enable it from Nearby or the map.
-3. Optionally allow notifications, or choose "Later". Notifications are only needed for alerts and trip watching, which require an account; you can enable them later from Profile.
+
+Notifications are not requested at first launch. BiciRadar asks for them the first time you save an alert or a routine, or start watching a trip, because those are the only features that need them (and they require an account). If you decline, the alert or routine stays saved but paused; you can enable notifications later from Profile.
 
 If location is denied, the app shows a compact banner in Nearby with a button to open system settings so you can re-enable it later. Some features may use a fallback city-center location and be less precise until then.
 

@@ -51,12 +51,13 @@ internal class OnboardingCoordinator(
   }
 
   /**
-   * Finishes the guided flow. Favorites, Casa/Trabajo and surfaces are no longer blocking steps:
-   * they stay reachable from the Profile setup card, so only the permission decisions gate completion.
+   * Location is the only permission asked during onboarding, so deciding it finishes the guided
+   * flow. Notifications are requested in context (alerts, routines, trip watching); favorites,
+   * Casa/Trabajo and surfaces stay reachable from the Profile setup card.
    */
-  suspend fun completeNotificationsStep() {
+  suspend fun completeLocationStep() {
     startupUseCase.updateOnboardingChecklist {
-      val decided = it.copy(featureHighlightsSeen = true, notificationsDecisionMade = true, surfacesDiscovered = true)
+      val decided = it.copy(featureHighlightsSeen = true, locationDecisionMade = true, surfacesDiscovered = true)
       if (decided.isCompleted()) decided else decided.markCompleted()
     }
   }
@@ -66,13 +67,12 @@ internal class OnboardingCoordinator(
     runtime: AppRootRuntimeState,
   ) {
     if (!settingsBootstrapped) return
-    // Users who stopped on a removed step (highlights/surfaces) already made both permission
-    // decisions: close the flow instead of leaving them on an empty screen.
+    // Users who stopped on a removed step (highlights/surfaces/notifications) already made the
+    // location decision: close the flow instead of leaving them on an empty screen.
     val checklist = runtime.latestOnboardingChecklist
     if (checklist.cityConfirmed &&
       !checklist.isCompleted() &&
-      checklist.locationDecisionMade &&
-      checklist.notificationsDecisionMade
+      checklist.locationDecisionMade
     ) {
       startupUseCase.updateOnboardingChecklist { snapshot ->
         if (snapshot.isCompleted()) snapshot else snapshot.markCompleted()

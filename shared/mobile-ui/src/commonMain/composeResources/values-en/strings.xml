@@ -397,8 +397,6 @@
     <string name="onboardingLater">Not now</string>
     <string name="onboardingLocationTitle">Your location</string>
     <string name="onboardingLocationBody">We use your precise location to sort stations by distance and show the closest ones. It is only used while the app is open. You can enable it now or later from Nearby or the map.</string>
-    <string name="onboardingNotificationsTitle">Notifications (optional)</string>
-    <string name="onboardingNotificationsBody">Notifications are only needed for alerts and for watching a station, which require an account. You can enable them now or later.</string>
     <string name="onboardingSkip">Skip</string>
     <string name="profileSetupCardTitle">Finish setup</string>
     <string name="profileSetupCardBody">You’re missing a useful step (permissions, favorites, or Home/Work).</string>

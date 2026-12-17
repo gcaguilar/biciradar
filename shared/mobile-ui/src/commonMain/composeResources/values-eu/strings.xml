@@ -357,8 +357,6 @@
     <string name="onboardingLater">Geroago</string>
     <string name="onboardingLocationTitle">Zure kokapena</string>
     <string name="onboardingLocationBody">Zure kokapen zehatza erabiltzen dugu geltokiak distantziaz ordenatzeko. Aplikazioa irekita dagoenean soilik erabiltzen da.</string>
-    <string name="onboardingNotificationsTitle">Jakinarazpenak (aukerakoa)</string>
-    <string name="onboardingNotificationsBody">Jakinarazpenak alertetarako eta geltoki bat zaintzeko bakarrik behar dira, eta kontu bat behar dute. Orain edo geroago aktiba ditzakezu.</string>
     <string name="onboardingSkip">Saltatu</string>
     <string name="profileSetupCardTitle">Osatu konfigurazioa</string>
     <string name="profileSetupCardBody">Urrats erabilgarri bat falta zaizu.</string>

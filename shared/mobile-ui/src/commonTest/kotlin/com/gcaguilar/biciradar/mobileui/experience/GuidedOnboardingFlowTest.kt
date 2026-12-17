@@ -20,20 +20,8 @@ class GuidedOnboardingFlowTest {
   }
 
   @Test
-  fun `guided onboarding moves to the optional notifications step after location`() {
+  fun `guided onboarding is done once the location decision is made without asking for notifications`() {
     val checklist = OnboardingChecklistSnapshot(cityConfirmed = true, locationDecisionMade = true)
-
-    assertEquals(GuidedOnboardingStep.NotificationsPermission, checklist.guidedOnboardingStep())
-  }
-
-  @Test
-  fun `guided onboarding is done once both permission decisions are made`() {
-    val checklist =
-      OnboardingChecklistSnapshot(
-        cityConfirmed = true,
-        locationDecisionMade = true,
-        notificationsDecisionMade = true,
-      )
 
     assertEquals(GuidedOnboardingStep.Completed, checklist.guidedOnboardingStep())
   }

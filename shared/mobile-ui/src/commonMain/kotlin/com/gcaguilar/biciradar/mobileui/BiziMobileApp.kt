@@ -320,15 +320,6 @@ fun BiziMobileApp(
                   onDismissLocationStep = {
                     appRootViewModel.onOnboardingLocationDecisionMade()
                   },
-                  onRequestNotificationsPermission = {
-                    scope.launch {
-                      platformBindings.localNotifier.requestPermission()
-                      appRootViewModel.onOnboardingNotificationsStepFinished()
-                    }
-                  },
-                  onDismissNotificationsStep = {
-                    appRootViewModel.onOnboardingNotificationsStepFinished()
-                  },
                   onSkipAll = {
                     appRootViewModel.onSkipOnboarding()
                   },

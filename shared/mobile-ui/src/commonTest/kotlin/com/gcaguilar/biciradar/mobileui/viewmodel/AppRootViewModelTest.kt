@@ -525,7 +525,7 @@ class AppRootViewModelTest {
             OnboardingChecklistSnapshot(
               cityConfirmed = true,
               featureHighlightsSeen = true,
-              locationDecisionMade = true,
+              locationDecisionMade = false,
               completedAtEpoch = null,
             ),
         )

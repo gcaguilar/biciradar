@@ -393,8 +393,6 @@
     <string name="onboardingLater">Más tarde</string>
     <string name="onboardingLocationTitle">Tu ubicación</string>
     <string name="onboardingLocationBody">Usamos tu ubicación precisa para ordenar las estaciones por distancia y mostrarte las más cercanas. Solo se usa con la app abierta. Puedes activarla ahora o más tarde desde Cerca o el mapa.</string>
-    <string name="onboardingNotificationsTitle">Avisos (opcional)</string>
-    <string name="onboardingNotificationsBody">Los avisos solo hacen falta para las alertas y para vigilar una estación, que requieren una cuenta. Puedes activarlos ahora o más tarde.</string>
     <string name="onboardingSkip">Saltar</string>
     <string name="profileSetupCardTitle">Completa tu configuración</string>
     <string name="profileSetupCardBody">Te falta algún paso útil (permisos, favoritas o Casa/Trabajo).</string>

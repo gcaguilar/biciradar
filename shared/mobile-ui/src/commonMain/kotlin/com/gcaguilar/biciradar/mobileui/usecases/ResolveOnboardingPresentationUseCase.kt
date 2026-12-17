@@ -35,5 +35,4 @@ internal class ResolveOnboardingPresentationUseCase
       )
   }
 
-private fun OnboardingChecklistSnapshot.hasPendingPermissionDecision(): Boolean =
-  !locationDecisionMade || !notificationsDecisionMade
+private fun OnboardingChecklistSnapshot.hasPendingPermissionDecision(): Boolean = !locationDecisionMade
