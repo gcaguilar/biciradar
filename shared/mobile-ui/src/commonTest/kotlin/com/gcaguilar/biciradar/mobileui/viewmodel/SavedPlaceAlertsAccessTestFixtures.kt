@@ -36,10 +36,12 @@ internal const val ALERTS_TEST_BACKEND_URL = "https://backend.test"
 internal fun alertsAccess(
   authProvider: AuthProvider,
   backendConfigured: Boolean = true,
+  localNotifier: TestLocalNotifier = TestLocalNotifier(notificationGranted = true),
 ): SavedPlaceAlertsAccessUseCase =
   SavedPlaceAlertsAccessUseCase(
     authProvider = authProvider,
     backendConfig = BackendConfig(if (backendConfigured) ALERTS_TEST_BACKEND_URL else null),
+    localNotifier = localNotifier,
   )
 
 internal fun signedInAlertsAccess(): SavedPlaceAlertsAccessUseCase =

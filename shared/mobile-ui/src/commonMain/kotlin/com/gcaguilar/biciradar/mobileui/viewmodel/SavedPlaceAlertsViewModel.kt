@@ -75,6 +75,7 @@ class SavedPlaceAlertsViewModel(
     if (savedPlaceAlertsAccessUseCase.currentAccess() != SavedPlaceAlertsAccess.Available) return
     viewModelScope.launch {
       savedPlaceAlertsRepository.upsertRule(target, condition)
+      savedPlaceAlertsAccessUseCase.requestNotificationPermission()
     }
   }
 

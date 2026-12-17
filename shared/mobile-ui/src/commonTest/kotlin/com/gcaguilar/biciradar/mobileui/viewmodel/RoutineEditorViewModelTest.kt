@@ -50,6 +50,7 @@ class RoutineEditorViewModelTest {
     prefillStationName: String? = null,
     prefillHour: Int? = null,
     prefillMinute: Int? = null,
+    localNotifier: TestLocalNotifier = TestLocalNotifier(notificationGranted = true),
   ): Triple<RoutineEditorViewModel, FakeRoutineRepository, FakeFavoriteRepository> {
     val stationsRepo = FakeStationsRepository()
     val favoritesRepo = FakeFavoriteRepository()
@@ -63,6 +64,7 @@ class RoutineEditorViewModelTest {
             FakeSettingsRepository(),
             NoOpAuthProvider,
             BackendConfig(),
+            localNotifier,
           ),
         favoritesManagementUseCase =
           FavoritesManagementUseCase(
@@ -169,6 +171,29 @@ class RoutineEditorViewModelTest {
       assertEquals(5, persisted.minute)
       assertEquals(1, persisted.steps.size)
       assertEquals(SurfaceMonitoringKind.Docks, persisted.steps.single().kind)
+    }
+
+  @Test
+  fun `saving a routine asks for the notification permission in context`() =
+    runTest(dispatcher) {
+      val notifier = TestLocalNotifier(notificationGranted = false)
+      val (viewModel, routineRepo, favoritesRepo) = buildViewModel(localNotifier = notifier)
+      favoritesRepo.favoriteIds.value = setOf("station-1")
+      advanceUntilIdle()
+      viewModel.onDayToggle(RoutineDay.MONDAY)
+      viewModel.onAddStep(
+        viewModel.uiState.value.favoriteStations
+          .single(),
+      )
+      advanceUntilIdle()
+      assertEquals(0, notifier.requestPermissionCalls)
+
+      viewModel.onSave()
+      advanceUntilIdle()
+
+      // The routine is kept even when the user declines the permission.
+      assertNotNull(routineRepo.lastSaved)
+      assertEquals(1, notifier.requestPermissionCalls)
     }
 
   @Test

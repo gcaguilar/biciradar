@@ -115,6 +115,31 @@ class SavedPlaceAlertsAccessViewModelTest {
     }
 
   @Test
+  fun `saving an alert asks for the notification permission only when it can be delivered`() =
+    runTest(dispatcher) {
+      val signedInNotifier = TestLocalNotifier(notificationGranted = false)
+      val signedIn =
+        SavedPlaceAlertsViewModel(
+          RecordingAlertsRepository(),
+          alertsAccess(AlertsTestAuthProvider(AuthState.Authenticated), localNotifier = signedInNotifier),
+        )
+      val signedOutNotifier = TestLocalNotifier(notificationGranted = false)
+      val signedOut =
+        SavedPlaceAlertsViewModel(
+          RecordingAlertsRepository(),
+          alertsAccess(AlertsTestAuthProvider(AuthState.Anonymous), localNotifier = signedOutNotifier),
+        )
+      advanceUntilIdle()
+
+      signedIn.onUpsert(target, SavedPlaceAlertCondition.BikesAtLeast(3))
+      signedOut.onUpsert(target, SavedPlaceAlertCondition.BikesAtLeast(3))
+      advanceUntilIdle()
+
+      assertEquals(1, signedInNotifier.requestPermissionCalls)
+      assertEquals(0, signedOutNotifier.requestPermissionCalls)
+    }
+
+  @Test
   fun `signed in alert is saved as before`() =
     runTest(dispatcher) {
       val repository = RecordingAlertsRepository()

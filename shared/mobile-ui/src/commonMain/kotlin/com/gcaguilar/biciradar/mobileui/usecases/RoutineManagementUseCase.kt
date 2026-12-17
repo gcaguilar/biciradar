@@ -1,5 +1,6 @@
 package com.gcaguilar.biciradar.mobileui.usecases
 
+import com.gcaguilar.biciradar.core.LocalNotifier
 import com.gcaguilar.biciradar.core.Routine
 import com.gcaguilar.biciradar.core.RoutineRepository
 import com.gcaguilar.biciradar.core.SettingsRepository
@@ -22,6 +23,7 @@ class RoutineManagementUseCase(
   private val settingsRepository: SettingsRepository,
   private val authProvider: AuthProvider,
   private val backendConfig: BackendConfig,
+  private val localNotifier: LocalNotifier,
 ) {
   val routines: StateFlow<List<Routine>> = routineRepository.state
   val stationsState: StateFlow<StationsState> = stationsRepository.state
@@ -30,6 +32,9 @@ class RoutineManagementUseCase(
   val authState: StateFlow<AuthState> = authProvider.credentialsState
 
   val isBackendConfigured: Boolean get() = backendConfig.isConfigured
+
+  /** Routine pushes need the notification permission; asked when a routine is saved, not at first run. */
+  suspend fun requestNotificationPermission(): Boolean = localNotifier.requestPermission()
 
   /** Ciudad seleccionada actualmente; los pasos nuevos la heredan. */
   val currentCityId: String get() = settingsRepository.currentSelectedCity().id

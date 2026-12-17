@@ -767,6 +767,7 @@ private fun appRootRoutineManagementUseCase() =
     settingsRepository = FakeSettingsRepository(),
     authProvider = NoOpAuthProvider,
     backendConfig = BackendConfig(),
+    localNotifier = TestLocalNotifier(),
   )
 
 private class AppRootFakeSurfaceSnapshotRepository : SurfaceSnapshotRepository {

@@ -297,8 +297,11 @@ class RoutineEditorViewModel(
           steps = t.steps,
         )
       runCatching { routineManagementUseCase.upsert(routine) }
-        .onSuccess { eventsFlow.emit(RoutineEditorEvent.Saved) }
-        .onFailure { error ->
+        .onSuccess {
+          // Asked here, not at onboarding: the routine only works with push notifications.
+          routineManagementUseCase.requestNotificationPermission()
+          eventsFlow.emit(RoutineEditorEvent.Saved)
+        }.onFailure { error ->
           transient.update { state ->
             state.copy(isSaving = false, saveError = error.message ?: "Error al guardar la rutina")
           }

@@ -100,9 +100,14 @@ internal class TestPermissionPrompter(
 internal class TestLocalNotifier(
   var notificationGranted: Boolean = false,
 ) : LocalNotifier {
+  var requestPermissionCalls = 0
+
   override suspend fun hasPermission(): Boolean = notificationGranted
 
-  override suspend fun requestPermission(): Boolean = notificationGranted
+  override suspend fun requestPermission(): Boolean {
+    requestPermissionCalls += 1
+    return notificationGranted
+  }
 
   override suspend fun notify(
     title: String,

@@ -1,5 +1,6 @@
 package com.gcaguilar.biciradar.mobileui.usecases
 
+import com.gcaguilar.biciradar.core.LocalNotifier
 import com.gcaguilar.biciradar.core.SavedPlaceAlertRule
 import com.gcaguilar.biciradar.core.auth.AuthProvider
 import com.gcaguilar.biciradar.core.auth.AuthState
@@ -53,10 +54,18 @@ data class SavedPlaceAlertsLoginState(
 class SavedPlaceAlertsAccessUseCase(
   private val authProvider: AuthProvider,
   private val backendConfig: BackendConfig,
+  private val localNotifier: LocalNotifier,
 ) {
   val authState: StateFlow<AuthState> = authProvider.credentialsState
 
   val isBackendConfigured: Boolean get() = backendConfig.isConfigured
+
+  /**
+   * Asks for the notification permission at the moment an alert is saved, the first time it is
+   * actually useful. The alert is kept even if the user declines: it stays paused on the device
+   * and Profile shows the permission status with a shortcut to the system settings.
+   */
+  suspend fun requestNotificationPermission(): Boolean = localNotifier.requestPermission()
 
   fun currentAccess(): SavedPlaceAlertsAccess = savedPlaceAlertsAccess(authState.value, isBackendConfigured)
 
