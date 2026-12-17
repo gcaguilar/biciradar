@@ -476,6 +476,24 @@ enum class City(
     supportsUsagePatterns = false,
     supportsEbikes = false,
   ),
+  ALMERIA(
+    id = "almeria",
+    displayName = "Almería (Roquetas de Mar)",
+    gbfsDiscoveryUrl = "https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_ra/gbfs.json",
+    defaultLatitude = 36.7644,
+    defaultLongitude = -2.6069,
+    supportsUsagePatterns = false,
+    supportsEbikes = true,
+  ),
+  AMBICI(
+    id = "ambici",
+    displayName = "AMBici (Barcelona metropolitana)",
+    gbfsDiscoveryUrl = "https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_bs/gbfs.json",
+    defaultLatitude = 41.3684,
+    defaultLongitude = 2.0862,
+    supportsUsagePatterns = false,
+    supportsEbikes = true,
+  ),
   ;
 
   companion object {
