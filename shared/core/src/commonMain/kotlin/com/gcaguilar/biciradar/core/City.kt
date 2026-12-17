@@ -404,6 +404,15 @@ enum class City(
     supportsUsagePatterns = false,
     supportsEbikes = true,
   ),
+  ENKARTERRI(
+    id = "enkarterri",
+    displayName = "Enkarterri",
+    gbfsDiscoveryUrl = "https://api.citybik.es/gbfs/2/enkbike/gbfs.json",
+    defaultLatitude = 43.2781,
+    defaultLongitude = -3.1183,
+    supportsUsagePatterns = false,
+    supportsEbikes = false,
+  ),
   ;
 
   companion object {
