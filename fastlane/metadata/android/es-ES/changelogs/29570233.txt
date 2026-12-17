@@ -1,0 +1,1 @@
+Aspecto renovado: tema oscuro en tonos azules, tipografía propia y tarjetas que reaccionan al pulsarlas. Además, una única lista de Alertas, filtros del mapa más claros y avisos solo al guardar una alerta.

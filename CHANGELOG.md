@@ -5,6 +5,26 @@ usuario (también se refleja en `ChangelogCatalog`, en las notas de Play y en la
 notas de la App Store). Las secciones **Release** y **CI** documentan los cambios
 internos de empaquetado, versionado y automatización que acompañan a la versión.
 
+## 0.25.1
+
+`versionName` 0.25.1 · Android `29570233` · Wear OS `29570234` · Apple
+`29570233`.
+
+### App
+
+- **Aspecto**: tema oscuro en tonos azules (en lugar de grises neutros),
+  tipografía propia y tarjetas que se encogen y ajustan las esquinas al pulsarlas
+  (Material 3 Expressive). Las pantallas y componentes adoptan los nuevos
+  tokens del tema.
+
+### Release
+
+- `bump_version.sh --patch`: 0.25.0 queda sin publicar como versión propia, así
+  que 0.25.1 continúa desde los códigos usados (Android e iOS `29570233`,
+  Wear OS `29570234`, `BUILD_NUMBER` 2159) e incluye todo lo de 0.25.0.
+- Los cambios de aspecto se commitearon sin compilar ni probar de forma
+  aislada: validar antes de publicar.
+
 ## 0.25.0
 
 `versionName` 0.25.0 · Android `29570231` · Wear OS `29570232` · Apple

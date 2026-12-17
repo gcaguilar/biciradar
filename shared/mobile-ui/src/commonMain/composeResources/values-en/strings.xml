@@ -316,6 +316,8 @@
     <string name="changelogMapOtherFiltersDescription">The map shows "With bikes" and "With docks", and the "Other" chip opens the remaining filters. The ones you pick appear next to the fixed ones so you can remove them right away.</string>
     <string name="changelogNotificationsContextTitle">Notifications when needed</string>
     <string name="changelogNotificationsContextDescription">The app no longer asks for notifications at first launch: it only asks when you save an alert or routine. If you decline, the alert is still saved.</string>
+    <string name="changelogDesignRefreshTitle">A refreshed look</string>
+    <string name="changelogDesignRefreshDescription">Dark theme in deep blues, custom typography and cards that react when pressed, with corners that tighten and a smooth animation.</string>
     <string name="changelogWatchWidgetsTitle">More widgets on Apple Watch</string>
     <string name="changelogWatchWidgetsDescription">Apple Watch gets a nearby stations widget alongside the favorite complication, for watch faces and the Smart Stack.</string>
     <string name="changelogWatchRoutesTitle">More reliable watch routes</string>

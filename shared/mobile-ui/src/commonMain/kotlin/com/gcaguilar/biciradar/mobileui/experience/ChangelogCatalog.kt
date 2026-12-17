@@ -23,6 +23,13 @@ data class ChangelogVersionSection(
 object ChangelogCatalog {
   private val entriesByVersion: Map<String, List<ChangelogCatalogEntry>> =
     mapOf(
+      "0.25.1" to
+        listOf(
+          ChangelogCatalogEntry(
+            Res.string.changelogDesignRefreshTitle,
+            Res.string.changelogDesignRefreshDescription,
+          ),
+        ),
       "0.25.0" to
         listOf(
           ChangelogCatalogEntry(

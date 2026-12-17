@@ -278,6 +278,8 @@
     <string name="changelogMapOtherFiltersDescription">Mapak «Bizikletarekin» eta «Hutsuneekin» erakusten ditu, eta «Besteak» txipak gainerako iragazkiak irekitzen ditu. Aukeratzen dituzunak finkoen ondoan agertzen dira, berehala kentzeko.</string>
     <string name="changelogNotificationsContextTitle">Jakinarazpenak behar direnean</string>
     <string name="changelogNotificationsContextDescription">Aplikazioak ez ditu jakinarazpenak eskatzen hasieran: alerta edo errutina bat gordetzean bakarrik eskatzen ditu. Baztertzen badituzu, alerta gordetzen da.</string>
+    <string name="changelogDesignRefreshTitle">Itxura berritua</string>
+    <string name="changelogDesignRefreshDescription">Gai iluna urdin-tonuetan, tipografia propioa eta sakatzean erreakzionatzen duten txartelak, ertzak doitzen direla eta animazio leun batekin.</string>
     <string name="changelogWatchWidgetsTitle">Widget gehiago Apple Watch-ean</string>
     <string name="changelogWatchWidgetsDescription">Apple Watch-ak gertuko geltokien widgeta estreinatzen du, gogokoaren complication-aren osagarri, esferetarako eta Smart Stack-erako.</string>
     <string name="changelogWatchRoutesTitle">Erlojuko ibilbide fidagarriagoak</string>
