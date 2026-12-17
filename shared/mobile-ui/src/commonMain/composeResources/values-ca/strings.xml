@@ -272,6 +272,12 @@
     <string name="changelogAssistantDescription">Siri, el rellotge i l\'assistent d\'Android responen amb frases més clares i en el teu idioma. Tocar un widget o tile desactualitzat el refresca a l\'instant.</string>
     <string name="changelogCleanupTitle">Ajustos més simples</string>
     <string name="changelogCleanupDescription">Els ajustos de Perfil s\'agrupen en menys seccions, les dues distàncies diuen què fa cadascuna, «Valorar l\'app» obre la botiga i es retiren les capes de qualitat de l\'aire i pol·len.</string>
+    <string name="changelogAlertsUnifiedTitle">Alertes unificades</string>
+    <string name="changelogAlertsUnifiedDescription">Les alertes i les rutines es creen en un únic editor: «Sempre» avisa per bicis o forats i «Amb horari» és l\'antiga rutina. Una estació pot tenir diverses alertes i les veus totes a la llista Alertes.</string>
+    <string name="changelogMapOtherFiltersTitle">Filtres del mapa més clars</string>
+    <string name="changelogMapOtherFiltersDescription">El mapa mostra «Amb bicis» i «Amb forats», i el xip «Altres» obre la resta de filtres. Els que triïs apareixen al costat dels fixos per llevar-los a l\'instant.</string>
+    <string name="changelogNotificationsContextTitle">Avisos quan calen</string>
+    <string name="changelogNotificationsContextDescription">L\'app ja no demana notificacions en començar: només te les demana en guardar una alerta o rutina. Si les rebutges, l\'alerta es guarda igualment.</string>
     <string name="changelogWatchWidgetsTitle">Més ginys a l\'Apple Watch</string>
     <string name="changelogWatchWidgetsDescription">L\'Apple Watch estrena el giny d\'estacions properes, a més de la complicació de preferida, per a esferes i Smart Stack.</string>
     <string name="changelogWatchRoutesTitle">Rutes del rellotge més fiables</string>

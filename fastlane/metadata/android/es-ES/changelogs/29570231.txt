@@ -1,0 +1,1 @@
+Una única lista de Alertas: alertas y rutinas se crean en un solo editor y una estación puede tener varias. Filtros del mapa más claros con el chip Otros, y los avisos solo se piden al guardar una alerta.

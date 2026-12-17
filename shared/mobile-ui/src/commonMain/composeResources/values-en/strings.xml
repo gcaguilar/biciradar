@@ -310,6 +310,12 @@
     <string name="changelogAssistantDescription">Siri, the watch and the Android assistant reply with clearer phrases in your language. Tapping a stale widget or tile refreshes it right away.</string>
     <string name="changelogCleanupTitle">Simpler settings</string>
     <string name="changelogCleanupDescription">Profile settings are grouped into fewer sections, the two distance settings say what each one does, Rate app opens the store, and the air quality and pollen layers are gone.</string>
+    <string name="changelogAlertsUnifiedTitle">Unified alerts</string>
+    <string name="changelogAlertsUnifiedDescription">Alerts and routines are created in a single editor: "Always" notifies by bikes or docks and "On a schedule" is the former routine. A station can have several alerts and they all show in the Alerts list.</string>
+    <string name="changelogMapOtherFiltersTitle">Clearer map filters</string>
+    <string name="changelogMapOtherFiltersDescription">The map shows "With bikes" and "With docks", and the "Other" chip opens the remaining filters. The ones you pick appear next to the fixed ones so you can remove them right away.</string>
+    <string name="changelogNotificationsContextTitle">Notifications when needed</string>
+    <string name="changelogNotificationsContextDescription">The app no longer asks for notifications at first launch: it only asks when you save an alert or routine. If you decline, the alert is still saved.</string>
     <string name="changelogWatchWidgetsTitle">More widgets on Apple Watch</string>
     <string name="changelogWatchWidgetsDescription">Apple Watch gets a nearby stations widget alongside the favorite complication, for watch faces and the Smart Stack.</string>
     <string name="changelogWatchRoutesTitle">More reliable watch routes</string>

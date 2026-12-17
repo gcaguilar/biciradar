@@ -1,0 +1,1 @@
+One Alerts list: alerts and routines are created in a single editor, and a station can have several. Clearer map filters with an Other chip, and notifications are only requested when you save an alert.

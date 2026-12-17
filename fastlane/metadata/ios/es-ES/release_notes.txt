@@ -1,1 +1,1 @@
-Alertas y rutinas juntas en Perfil (las alertas requieren cuenta), planifica viajes sin cuenta, mira qué suele haber en cada estación a cada hora, respuestas de Siri y del reloj más naturales y ajustes más simples.
+Una única lista de Alertas: alertas y rutinas se crean en un solo editor y una estación puede tener varias. Filtros del mapa más claros con el chip Otros, y los avisos solo se piden al guardar una alerta.

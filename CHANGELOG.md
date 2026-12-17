@@ -5,6 +5,32 @@ usuario (también se refleja en `ChangelogCatalog`, en las notas de Play y en la
 notas de la App Store). Las secciones **Release** y **CI** documentan los cambios
 internos de empaquetado, versionado y automatización que acompañan a la versión.
 
+## 0.25.0
+
+`versionName` 0.25.0 · Android `29570231` · Wear OS `29570232` · Apple
+`29570231`.
+
+### App
+
+- **Alertas**: alertas y rutinas se crean en un único editor («Siempre» o «Con
+  horario»); una estación puede tener varias y todas aparecen en la lista
+  Alertas, accesible desde Favoritos, Cerca, la ficha de estación y Ajustes.
+  Viaje conserva una única alerta temporal «Avísame si se llena».
+- **Mapa**: filtros «Con bicis» y «Con huecos» fijos; el chip «Otros» abre el
+  resto en una hoja inferior.
+- **Primer arranque**: solo se pide la ubicación; las notificaciones se piden al
+  guardar una alerta o rutina (se guarda aunque se rechacen).
+
+### Release
+
+- `bump_version.sh --minor`: 0.24.0 ya estaba subido, así que Android e iOS
+  pasan a `29570231`, Wear OS a `29570232` y `BUILD_NUMBER` a 2157.
+- Notas de Play para ambos códigos y de App Store en es y en; entrada en
+  `ChangelogCatalog` con textos en es, en, ca, gl y eu.
+- iOS registra el dispositivo con el Firebase Installation ID (`fid`) en lugar
+  del token FCM (`Messaging.register`). Requiere un backend con soporte de `fid`
+  desplegado antes de publicar esta versión.
+
 ## 0.24.0
 
 `versionName` 0.24.0 · Android `29570229` · Wear OS `29570230` · Apple

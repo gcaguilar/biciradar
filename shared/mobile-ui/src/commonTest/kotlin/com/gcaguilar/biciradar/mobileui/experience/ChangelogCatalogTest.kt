@@ -22,12 +22,14 @@ class ChangelogCatalogTest {
     assertEquals("0.23.3", ChangelogCatalog.latestVersionAtOrBefore("0.23.3"))
     assertEquals("0.23.4", ChangelogCatalog.latestVersionAtOrBefore("0.23.4"))
     assertEquals("0.24.0", ChangelogCatalog.latestVersionAtOrBefore("0.24.0"))
+    assertEquals("0.25.0", ChangelogCatalog.latestVersionAtOrBefore("0.25.0"))
   }
 
   @Test
   fun `history is sorted from newest to oldest`() {
     assertEquals(
       listOf(
+        "0.25.0",
         "0.24.0",
         "0.23.4",
         "0.23.3",

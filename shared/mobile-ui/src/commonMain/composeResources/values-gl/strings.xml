@@ -311,6 +311,12 @@
     <string name="changelogAssistantDescription">Siri, o reloxo e o asistente de Android responden con frases máis claras e no teu idioma. Tocar un widget ou tile desactualizado actualízao ao momento.</string>
     <string name="changelogCleanupTitle">Axustes máis simples</string>
     <string name="changelogCleanupDescription">Os axustes de Perfil agrúpanse en menos seccións, as dúas distancias din o que fai cada unha, «Valorar a app» abre a tenda e retíranse as capas de calidade do aire e pole.</string>
+    <string name="changelogAlertsUnifiedTitle">Alertas unificadas</string>
+    <string name="changelogAlertsUnifiedDescription">As alertas e as rutinas créanse nun único editor: «Sempre» avisa por bicis ou ocos e «Con horario» é a antiga rutina. Unha estación pode ter varias alertas e vense todas na lista Alertas.</string>
+    <string name="changelogMapOtherFiltersTitle">Filtros do mapa máis claros</string>
+    <string name="changelogMapOtherFiltersDescription">O mapa mostra «Con bicis» e «Con ocos», e o chip «Outros» abre o resto de filtros. Os que escollas aparecen xunto aos fixos para quitalos ao momento.</string>
+    <string name="changelogNotificationsContextTitle">Avisos cando fan falta</string>
+    <string name="changelogNotificationsContextDescription">A app xa non pide notificacións ao comezar: só llas pide ao gardar unha alerta ou rutina. Se as rexeitas, a alerta gárdase igualmente.</string>
     <string name="changelogWatchWidgetsTitle">Máis widgets no Apple Watch</string>
     <string name="changelogWatchWidgetsDescription">O Apple Watch estrea o widget de estacións próximas, ademais da complicación de favorita, para esferas e Smart Stack.</string>
     <string name="changelogWatchRoutesTitle">Rutas do reloxo máis fiables</string>

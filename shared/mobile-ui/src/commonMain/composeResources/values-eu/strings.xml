@@ -272,6 +272,12 @@
     <string name="changelogAssistantDescription">Siri, erlojua eta Androiden laguntzailea esaldi argiagoekin eta zure hizkuntzan erantzuten dute. Widget edo tile zaharkitu bat ukitzean berehala eguneratzen da.</string>
     <string name="changelogCleanupTitle">Ezarpen sinpleagoak</string>
     <string name="changelogCleanupDescription">Profileko ezarpenak atal gutxiagotan taldekatu dira, bi distantziek zer egiten duten diote, «Baloratu aplikazioa» dendara eramaten du eta airearen kalitate eta polen geruzak kendu dira.</string>
+    <string name="changelogAlertsUnifiedTitle">Alerta bateratuak</string>
+    <string name="changelogAlertsUnifiedDescription">Alertak eta errutinak editore bakar batean sortzen dira: «Beti» bizikleen edo aparkalekuen arabera ohartarazten du eta «Ordutegiarekin» lehengo errutina da. Geltoki batek alerta asko izan ditzake, eta guztiak Alertak zerrendan ikusten dira.</string>
+    <string name="changelogMapOtherFiltersTitle">Mapako iragazki argiagoak</string>
+    <string name="changelogMapOtherFiltersDescription">Mapak «Bizikletarekin» eta «Hutsuneekin» erakusten ditu, eta «Besteak» txipak gainerako iragazkiak irekitzen ditu. Aukeratzen dituzunak finkoen ondoan agertzen dira, berehala kentzeko.</string>
+    <string name="changelogNotificationsContextTitle">Jakinarazpenak behar direnean</string>
+    <string name="changelogNotificationsContextDescription">Aplikazioak ez ditu jakinarazpenak eskatzen hasieran: alerta edo errutina bat gordetzean bakarrik eskatzen ditu. Baztertzen badituzu, alerta gordetzen da.</string>
     <string name="changelogWatchWidgetsTitle">Widget gehiago Apple Watch-ean</string>
     <string name="changelogWatchWidgetsDescription">Apple Watch-ak gertuko geltokien widgeta estreinatzen du, gogokoaren complication-aren osagarri, esferetarako eta Smart Stack-erako.</string>
     <string name="changelogWatchRoutesTitle">Erlojuko ibilbide fidagarriagoak</string>
