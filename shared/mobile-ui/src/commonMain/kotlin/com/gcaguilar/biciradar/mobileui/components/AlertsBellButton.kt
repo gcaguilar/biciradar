@@ -1,7 +1,7 @@
 package com.gcaguilar.biciradar.mobileui.components
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.FilledTonalIconButton
@@ -50,7 +50,7 @@ internal fun AlertsBellButton(
           contentColor = colors.red,
         ),
     ) {
-      Icon(imageVector = Icons.Filled.Notifications, contentDescription = description)
+      Icon(imageVector = Icons.Rounded.Notifications, contentDescription = description)
     }
   }
 }

@@ -14,10 +14,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -153,7 +153,7 @@ internal fun RoutineListScreen(
         navigationIcon = {
           IconButton(onClick = onBack) {
             Icon(
-              imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+              imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
               contentDescription = stringResource(Res.string.cancel),
             )
           }
@@ -162,7 +162,7 @@ internal fun RoutineListScreen(
     },
     floatingActionButton = {
       FloatingActionButton(onClick = onCreate) {
-        Icon(imageVector = Icons.Filled.Add, contentDescription = stringResource(Res.string.routineCreateTitle))
+        Icon(imageVector = Icons.Rounded.Add, contentDescription = stringResource(Res.string.routineCreateTitle))
       }
     },
     containerColor = pageBackgroundColor(mobilePlatform),
@@ -253,7 +253,9 @@ private fun LazyListScope.alertItems(
   onDelete: (String) -> Unit,
 ) {
   items(rules, key = { "alert-${it.id}" }) { rule ->
-    SwipeToDelete(name = savedPlaceAlertTargetLabel(rule.target), onDelete = { onDelete(rule.id) }) {
+    SwipeToDelete(modifier = Modifier.animateItem(), name = savedPlaceAlertTargetLabel(rule.target), onDelete = {
+      onDelete(rule.id)
+    }) {
       AlertRuleCard(
         rule = rule,
         access = access,
@@ -271,7 +273,7 @@ private fun LazyListScope.routineItems(
   onDelete: (String) -> Unit,
 ) {
   items(routines, key = { "routine-${it.id}" }) { routine ->
-    SwipeToDelete(name = routine.displayName, onDelete = { onDelete(routine.id) }) {
+    SwipeToDelete(modifier = Modifier.animateItem(), name = routine.displayName, onDelete = { onDelete(routine.id) }) {
       RoutineListCard(
         routine = routine,
         onEdit = { onEdit(routine.id) },
@@ -285,6 +287,7 @@ private fun LazyListScope.routineItems(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SwipeToDelete(
+  modifier: Modifier = Modifier,
   name: String,
   onDelete: () -> Unit,
   content: @Composable () -> Unit,
@@ -299,6 +302,7 @@ private fun SwipeToDelete(
       },
     )
   SwipeToDismissBox(
+    modifier = modifier,
     state = dismissState,
     enableDismissFromStartToEnd = false,
     backgroundContent = {
@@ -312,7 +316,7 @@ private fun SwipeToDelete(
         contentAlignment = Alignment.CenterEnd,
       ) {
         Icon(
-          imageVector = Icons.Filled.Delete,
+          imageVector = Icons.Rounded.Delete,
           contentDescription = stringResource(Res.string.delete),
           tint = MaterialTheme.colorScheme.onErrorContainer,
         )

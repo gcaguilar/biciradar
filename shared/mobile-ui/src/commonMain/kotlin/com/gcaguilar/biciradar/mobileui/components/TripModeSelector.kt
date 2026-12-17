@@ -1,8 +1,8 @@
 package com.gcaguilar.biciradar.mobileui.components
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsBike
-import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
+import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
+import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SegmentedButton
@@ -62,8 +62,8 @@ internal fun TripModeSelector(
 
 private fun TripMode.icon(): ImageVector =
   when (this) {
-    TripMode.Pedestrian -> Icons.AutoMirrored.Filled.DirectionsWalk
-    TripMode.Cyclist -> Icons.AutoMirrored.Filled.DirectionsBike
+    TripMode.Pedestrian -> Icons.AutoMirrored.Rounded.DirectionsWalk
+    TripMode.Cyclist -> Icons.AutoMirrored.Rounded.DirectionsBike
   }
 
 private fun TripMode.labelResource(): StringResource =

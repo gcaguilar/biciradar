@@ -2,8 +2,8 @@ package com.gcaguilar.biciradar.mobileui.components.inputs
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,14 +39,14 @@ internal fun StationSearchField(
     singleLine = true,
     shape = MaterialTheme.shapes.extraLarge,
     leadingIcon = {
-      Icon(Icons.Filled.Search, contentDescription = null, tint = c.muted)
+      Icon(Icons.Rounded.Search, contentDescription = null, tint = c.muted)
     },
     trailingIcon =
       if (value.isNotEmpty()) {
         {
           IconButton(onClick = { onValueChange("") }) {
             Icon(
-              imageVector = Icons.Filled.Close,
+              imageVector = Icons.Rounded.Close,
               contentDescription = stringResource(Res.string.clearSearch),
               tint = c.muted,
             )

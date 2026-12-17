@@ -27,10 +27,10 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -486,6 +486,7 @@ internal fun FavoritesScreen(
         }
         items(stations.distinctBy { it.id }, key = { it.id }) { station ->
           DismissibleFavoriteStationRow(
+            modifier = Modifier.animateItem(),
             mobilePlatform = mobilePlatform,
             station = station,
             canAssignHome = homeStation == null,
@@ -508,6 +509,7 @@ internal fun FavoritesScreen(
 
 @Composable
 internal fun DismissibleFavoriteStationRow(
+  modifier: Modifier = Modifier,
   mobilePlatform: MobileUiPlatform,
   station: Station,
   canAssignHome: Boolean,
@@ -531,6 +533,7 @@ internal fun DismissibleFavoriteStationRow(
     }
   }
   SwipeToDismissBox(
+    modifier = modifier,
     state = dismissState,
     enableDismissFromStartToEnd = false,
     backgroundContent = {
@@ -558,7 +561,7 @@ internal fun DismissibleFavoriteStationRow(
                     .testTag(BiziTestTags.stationAlertBell(station.id)),
               ) {
                 Icon(
-                  imageVector = if (alertDeliverable) Icons.Filled.Notifications else Icons.Outlined.Notifications,
+                  imageVector = if (alertDeliverable) Icons.Rounded.Notifications else Icons.Outlined.Notifications,
                   contentDescription =
                     stringResource(
                       Res.string.savedPlaceAlertsBellFor,
@@ -666,7 +669,7 @@ internal fun SavedPlaceCard(
                   .testTag(BiziTestTags.savedPlaceAction(tagKey, "clear")),
             ) {
               Icon(
-                imageVector = Icons.Filled.Close,
+                imageVector = Icons.Rounded.Close,
                 contentDescription = stringResource(Res.string.remove),
                 tint = colors.muted,
                 modifier = Modifier.size(14.dp),
@@ -841,7 +844,7 @@ private fun FavoritesSearchLauncher(
       ),
   ) {
     Icon(
-      imageVector = Icons.Filled.Search,
+      imageVector = Icons.Rounded.Search,
       contentDescription = null,
       tint = colors.muted,
       modifier = Modifier.size(18.dp),

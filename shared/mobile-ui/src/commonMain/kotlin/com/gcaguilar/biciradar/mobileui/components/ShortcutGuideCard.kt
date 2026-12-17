@@ -26,8 +26,12 @@ internal data class ShortcutGuide(
 )
 
 @Composable
-internal fun ShortcutGuideCard(guide: ShortcutGuide) {
+internal fun ShortcutGuideCard(
+  guide: ShortcutGuide,
+  modifier: Modifier = Modifier,
+) {
   Card(
+    modifier = modifier,
     colors = biziCardColors(),
     border = biziCardBorder(),
     elevation = biziCardElevation(),

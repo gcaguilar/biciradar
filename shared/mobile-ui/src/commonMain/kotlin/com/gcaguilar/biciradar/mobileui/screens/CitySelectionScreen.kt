@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsBike
+import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -148,7 +148,7 @@ internal fun CitySelectionScreen(onCitySelected: (City) -> Unit) {
               }
             }
             Icon(
-              imageVector = Icons.AutoMirrored.Filled.DirectionsBike,
+              imageVector = Icons.AutoMirrored.Rounded.DirectionsBike,
               contentDescription = null,
               tint = colors.red,
             )

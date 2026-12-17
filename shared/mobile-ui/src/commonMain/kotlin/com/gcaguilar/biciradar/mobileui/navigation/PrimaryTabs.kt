@@ -1,5 +1,7 @@
 package com.gcaguilar.biciradar.mobileui.navigation
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsBike
 import androidx.compose.material.icons.automirrored.outlined.DirectionsBike
@@ -12,7 +14,11 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavDestination
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
@@ -66,8 +72,24 @@ internal fun PrimaryTabIcon(
   tab: PrimaryTab,
   selected: Boolean,
 ) {
-  Icon(
-    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-    contentDescription = stringResource(tab.labelKey),
+  val scale by animateFloatAsState(
+    targetValue = if (selected) 1.12f else 1f,
+    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    label = "primary-tab-icon-scale",
   )
+  Crossfade(
+    targetState = selected,
+    animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+    modifier =
+      Modifier.graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+      },
+    label = "primary-tab-icon",
+  ) { isSelected ->
+    Icon(
+      imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
+      contentDescription = stringResource(tab.labelKey),
+    )
+  }
 }

@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -127,7 +127,7 @@ internal fun TripMonitoringActiveCard(
         border = BorderStroke(1.dp, c.red),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = c.red),
       ) {
-        Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(18.dp))
+        Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(BiziSpacing.small))
         Text(stringResource(Res.string.stopMonitoring))
       }

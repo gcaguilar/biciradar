@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsBike
+import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,20 +39,21 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun StationRow(
+  modifier: Modifier = Modifier,
   mobilePlatform: MobileUiPlatform,
   station: Station,
   isFavorite: Boolean,
   onClick: () -> Unit,
   onFavoriteToggle: () -> Unit,
   onQuickRoute: (() -> Unit)? = null,
-  routeIcon: ImageVector = Icons.AutoMirrored.Filled.DirectionsBike,
+  routeIcon: ImageVector = Icons.AutoMirrored.Rounded.DirectionsBike,
   savedPlaceAlertSlot: @Composable (() -> Unit)? = null,
   extraActions: @Composable (() -> Unit)? = null,
   showFavoriteCta: Boolean = true,
 ) {
   BiziCard(
     modifier =
-      Modifier
+      modifier
         .fillMaxWidth()
         .testTag(BiziTestTags.stationRow(station.id))
         .animateContentSize(

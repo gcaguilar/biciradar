@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -58,7 +58,7 @@ private fun MapRecenterButton(
     shadowElevation = 6.dp,
   ) {
     Icon(
-      imageVector = Icons.Filled.MyLocation,
+      imageVector = Icons.Rounded.MyLocation,
       contentDescription = stringResource(Res.string.mapMyLocation),
       tint = if (enabled) c.green else c.muted,
       modifier = Modifier.padding(14.dp).size(22.dp),

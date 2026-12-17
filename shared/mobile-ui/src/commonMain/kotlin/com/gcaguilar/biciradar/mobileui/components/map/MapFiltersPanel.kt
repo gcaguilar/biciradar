@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -133,7 +133,7 @@ private fun MapMoreFiltersChip(
     tint = c.ink,
   ) { contentColor ->
     Icon(
-      imageVector = Icons.Filled.Tune,
+      imageVector = Icons.Rounded.Tune,
       contentDescription = null,
       tint = contentColor,
       modifier = Modifier.size(16.dp),
@@ -234,7 +234,7 @@ private fun MapFilterChip(
     )
     if (removable) {
       Icon(
-        imageVector = Icons.Filled.Close,
+        imageVector = Icons.Rounded.Close,
         contentDescription = null,
         tint = contentColor,
         modifier = Modifier.size(14.dp),

@@ -2,9 +2,9 @@ package com.gcaguilar.biciradar.mobileui.components.station
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsBike
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,7 +24,7 @@ internal fun RoutePill(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   onDarkBackground: Boolean = false,
-  icon: ImageVector = Icons.AutoMirrored.Filled.DirectionsBike,
+  icon: ImageVector = Icons.AutoMirrored.Rounded.DirectionsBike,
 ) {
   val c = LocalBiziColors.current
   val pillColor = if (onDarkBackground) c.onAccent else c.blue
@@ -70,7 +70,7 @@ internal fun FavoritePill(
     unselectedScale = 0.97f,
   ) { contentColor ->
     Icon(
-      imageVector = if (active) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+      imageVector = if (active) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
       contentDescription = null,
       tint = contentColor,
       modifier = Modifier.size(16.dp),

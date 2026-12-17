@@ -14,7 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,10 +66,10 @@ internal fun NearbyFiltersButton(
           }
         },
       ) {
-        Icon(Icons.Filled.Tune, contentDescription = null)
+        Icon(Icons.Rounded.Tune, contentDescription = null)
       }
     } else {
-      Icon(Icons.Filled.Tune, contentDescription = null)
+      Icon(Icons.Rounded.Tune, contentDescription = null)
     }
     Spacer(Modifier.width(8.dp))
     Text(stringResource(Res.string.nearbyFiltersButton))

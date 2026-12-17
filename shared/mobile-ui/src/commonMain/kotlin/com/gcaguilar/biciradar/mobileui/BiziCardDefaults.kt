@@ -1,14 +1,27 @@
 package com.gcaguilar.biciradar.mobileui
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CardElevation
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -57,11 +70,24 @@ internal fun BiziCard(
   content: @Composable ColumnScope.() -> Unit,
 ) {
   if (onClick != null) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+      targetValue = if (pressed) PRESSED_CARD_SCALE else 1f,
+      animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+      label = "bizi-card-scale",
+    )
+    val morphedShape = shape.pressMorph(pressed)
     Card(
       onClick = onClick,
-      modifier = modifier,
+      modifier =
+        modifier.graphicsLayer {
+          scaleX = scale
+          scaleY = scale
+        },
       enabled = enabled,
-      shape = shape,
+      interactionSource = interactionSource,
+      shape = morphedShape,
       colors = biziCardColors(),
       border = biziCardBorder(),
       elevation = biziCardElevation(),
@@ -77,4 +103,35 @@ internal fun BiziCard(
       content = content,
     )
   }
+}
+
+private const val PRESSED_CARD_SCALE = 0.985f
+private val PressedCornerReduction = 8.dp
+
+/** Tightens the corners of a [RoundedCornerShape] while pressed (Material 3 Expressive shape morph). */
+@Composable
+private fun Shape.pressMorph(pressed: Boolean): Shape {
+  if (this !is RoundedCornerShape) return this
+  val density = LocalDensity.current
+  val topStart = animatedCorner(topStart.toPx(Size.Unspecified, density), pressed, density)
+  val topEnd = animatedCorner(this.topEnd.toPx(Size.Unspecified, density), pressed, density)
+  val bottomEnd = animatedCorner(this.bottomEnd.toPx(Size.Unspecified, density), pressed, density)
+  val bottomStart = animatedCorner(this.bottomStart.toPx(Size.Unspecified, density), pressed, density)
+  return RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart)
+}
+
+@Composable
+private fun animatedCorner(
+  restingPx: Float,
+  pressed: Boolean,
+  density: Density,
+): Dp {
+  val resting = with(density) { restingPx.toDp() }
+  val target = if (pressed) (resting - PressedCornerReduction).coerceAtLeast(0.dp) else resting
+  val value by animateDpAsState(
+    targetValue = target,
+    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    label = "bizi-card-corner",
+  )
+  return value.coerceAtLeast(0.dp)
 }

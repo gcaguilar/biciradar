@@ -13,8 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -211,7 +211,7 @@ internal fun StationDetailCard(
           // IconButton keeps the 48dp touch target the bare 20dp icon lacked.
           IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
             Icon(
-              imageVector = Icons.Filled.Close,
+              imageVector = Icons.Rounded.Close,
               contentDescription = stringResource(Res.string.close),
               tint = if (mobilePlatform == MobileUiPlatform.IOS) c.muted else overlayBody,
               modifier = Modifier.size(20.dp),
@@ -313,7 +313,7 @@ private fun StationAlertsMarker(
     horizontalArrangement = Arrangement.spacedBy(4.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Icon(Icons.Filled.Notifications, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
+    Icon(Icons.Rounded.Notifications, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
     Text(stationAlertCountLabel(count), style = MaterialTheme.typography.labelSmall, color = tint)
   }
 }

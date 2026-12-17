@@ -10,12 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.DirectionsBike
-import androidx.compose.material.icons.filled.Directions
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Navigation
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
+import androidx.compose.material.icons.rounded.Directions
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Navigation
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -111,7 +111,7 @@ internal fun ShortcutsScreen(
         },
         navigationIcon = {
           IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.back))
           }
         },
       )
@@ -209,7 +209,7 @@ internal fun ShortcutsScreen(
           }
         }
         items(shortcutGuides, key = { it.title }) { guide ->
-          ShortcutGuideCard(guide = guide)
+          ShortcutGuideCard(guide = guide, modifier = Modifier.animateItem())
         }
       }
     }
@@ -234,7 +234,7 @@ private fun shortcutGuidesFor(mobilePlatform: MobileUiPlatform): List<ShortcutGu
           stringResource(Res.string.guideNearestStationExampleNearest),
           stringResource(Res.string.guideNearestStationExampleClosest),
         ),
-      icon = Icons.Filled.Navigation,
+      icon = Icons.Rounded.Navigation,
     ),
     ShortcutGuide(
       title = stringResource(Res.string.guideNearestWithBikesOrSlots),
@@ -246,7 +246,7 @@ private fun shortcutGuidesFor(mobilePlatform: MobileUiPlatform): List<ShortcutGu
           stringResource(Res.string.guideNearestWithBikesOrSlotsExampleSlots),
           stringResource(Res.string.guideNearestWithBikesOrSlotsExampleSlotsAlt),
         ),
-      icon = Icons.AutoMirrored.Filled.DirectionsBike,
+      icon = Icons.AutoMirrored.Rounded.DirectionsBike,
     ),
     ShortcutGuide(
       title = stringResource(Res.string.guideStationStatus),
@@ -257,7 +257,7 @@ private fun shortcutGuidesFor(mobilePlatform: MobileUiPlatform): List<ShortcutGu
           stringResource(Res.string.guideStationStatusExampleHomeBikes),
           stringResource(Res.string.guideStationStatusExampleStationSlots),
         ),
-      icon = Icons.Filled.Search,
+      icon = Icons.Rounded.Search,
     ),
     ShortcutGuide(
       title = stringResource(Res.string.favorites),
@@ -267,7 +267,7 @@ private fun shortcutGuidesFor(mobilePlatform: MobileUiPlatform): List<ShortcutGu
           stringResource(Res.string.guideFavoritesExampleOpen),
           stringResource(Res.string.guideFavoritesExampleShort),
         ),
-      icon = Icons.Filled.Favorite,
+      icon = Icons.Rounded.Favorite,
     ),
     ShortcutGuide(
       title = stringResource(Res.string.guideRouteToStation),
@@ -277,6 +277,6 @@ private fun shortcutGuidesFor(mobilePlatform: MobileUiPlatform): List<ShortcutGu
           stringResource(Res.string.guideRouteToStationExamplePlazaEspana),
           stringResource(Res.string.guideRouteToStationExampleWork),
         ),
-      icon = Icons.Filled.Directions,
+      icon = Icons.Rounded.Directions,
     ),
   )

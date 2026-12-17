@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -141,7 +141,7 @@ internal fun FavoritesSearchScreen(
         navigationIcon = {
           IconButton(onClick = onBack) {
             Icon(
-              imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+              imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
               contentDescription = stringResource(Res.string.back),
             )
           }
@@ -197,6 +197,7 @@ internal fun FavoritesSearchScreen(
       } else {
         items(searchResults, key = { it.id }) { station ->
           SearchResultCard(
+            modifier = Modifier.animateItem(),
             mobilePlatform = mobilePlatform,
             station = station,
             categories = assignableCategories,
@@ -227,6 +228,7 @@ internal fun FavoritesSearchScreen(
 
 @Composable
 private fun SearchResultCard(
+  modifier: Modifier = Modifier,
   mobilePlatform: MobileUiPlatform,
   station: Station,
   categories: List<FavoriteCategory>,
@@ -253,7 +255,7 @@ private fun SearchResultCard(
     } ?: selectCategoryLabel
   Card(
     onClick = onOpenStationDetails,
-    modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.stationSearchResult(station.id)),
+    modifier = modifier.fillMaxWidth().testTag(BiziTestTags.stationSearchResult(station.id)),
     shape = LocalBiziCardShape.current,
     border = biziCardBorder(),
     colors = biziCardColors(),
@@ -307,7 +309,7 @@ private fun SearchResultCard(
           onClick = { categoryMenuExpanded = true },
           trailingIcon = {
             Icon(
-              imageVector = Icons.Filled.ArrowDropDown,
+              imageVector = Icons.Rounded.ArrowDropDown,
               contentDescription = null,
             )
           },
@@ -343,7 +345,7 @@ private fun SearchResultCard(
               leadingIcon = {
                 if (selected) {
                   Icon(
-                    imageVector = Icons.Filled.Check,
+                    imageVector = Icons.Rounded.Check,
                     contentDescription = null,
                     tint = colors.blue,
                   )

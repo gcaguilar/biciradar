@@ -25,10 +25,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.DirectionsBike
-import androidx.compose.material.icons.filled.Directions
-import androidx.compose.material.icons.filled.LocalParking
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
+import androidx.compose.material.icons.rounded.Directions
+import androidx.compose.material.icons.rounded.LocalParking
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -160,7 +160,7 @@ internal fun StationDetailScreen(
         ) {
           if (showBackButton) {
             IconButton(onClick = onBack) {
-              Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+              Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.back))
             }
           }
           Text(
@@ -173,7 +173,7 @@ internal fun StationDetailScreen(
           )
           IconButton(onClick = onRoute) {
             Icon(
-              Icons.Filled.Directions,
+              Icons.Rounded.Directions,
               contentDescription = stringResource(Res.string.openRoute),
             )
           }
@@ -204,7 +204,7 @@ internal fun StationDetailScreen(
                 modifier = Modifier.weight(1f),
                 label = stringResource(Res.string.slots),
                 value = station.slotsFree.toString(),
-                icon = Icons.Filled.LocalParking,
+                icon = Icons.Rounded.LocalParking,
                 tint = LocalBiziColors.current.blue,
                 mobilePlatform = mobilePlatform,
               )
@@ -212,7 +212,7 @@ internal fun StationDetailScreen(
                 modifier = Modifier.weight(1f),
                 label = stringResource(Res.string.bikes),
                 value = station.bikesAvailable.toString(),
-                icon = Icons.AutoMirrored.Filled.DirectionsBike,
+                icon = Icons.AutoMirrored.Rounded.DirectionsBike,
                 tint = LocalBiziColors.current.red,
                 mobilePlatform = mobilePlatform,
               )

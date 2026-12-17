@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsBike
+import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
@@ -87,7 +87,7 @@ private fun RailHeader() {
       color = colors.red,
     ) {
       Icon(
-        imageVector = Icons.AutoMirrored.Filled.DirectionsBike,
+        imageVector = Icons.AutoMirrored.Rounded.DirectionsBike,
         contentDescription = null,
         tint = colors.onAccent,
         modifier = Modifier.padding(12.dp).size(22.dp),

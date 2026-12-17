@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Navigation
+import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -51,7 +51,7 @@ internal fun SearchRadiusSelector(
           color = colors.ink,
         )
         Icon(
-          imageVector = Icons.Filled.Navigation,
+          imageVector = Icons.Rounded.Navigation,
           contentDescription = null,
           tint = colors.red,
         )

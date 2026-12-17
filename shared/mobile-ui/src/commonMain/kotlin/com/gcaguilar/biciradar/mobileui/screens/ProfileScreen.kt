@@ -17,9 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Navigation
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -685,7 +685,7 @@ private fun SettingsActionRow(
       }
     }
     Icon(
-      imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+      imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
       contentDescription = null,
       tint = colors.muted,
     )
@@ -800,7 +800,7 @@ private fun CitySelector(
           color = colors.ink,
         )
         androidx.compose.material3.Icon(
-          imageVector = Icons.Filled.Navigation,
+          imageVector = Icons.Rounded.Navigation,
           contentDescription = null,
           tint = colors.red,
         )
@@ -841,7 +841,7 @@ private fun CitySelector(
           leadingIcon = {
             if (city == selectedCity) {
               androidx.compose.material3.Icon(
-                imageVector = Icons.Filled.Favorite,
+                imageVector = Icons.Rounded.Favorite,
                 contentDescription = null,
                 tint = colors.red,
               )

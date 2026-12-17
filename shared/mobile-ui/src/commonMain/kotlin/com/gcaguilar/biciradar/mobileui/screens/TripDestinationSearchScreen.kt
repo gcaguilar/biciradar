@@ -13,8 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -91,7 +91,7 @@ internal fun TripDestinationSearchScreen(
         navigationIcon = {
           IconButton(onClick = onBack) {
             Icon(
-              imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+              imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
               contentDescription = stringResource(Res.string.back),
             )
           }
@@ -99,7 +99,7 @@ internal fun TripDestinationSearchScreen(
         actions = {
           IconButton(onClick = onOpenMapPicker) {
             Icon(
-              imageVector = Icons.Filled.Map,
+              imageVector = Icons.Rounded.Map,
               contentDescription = stringResource(Res.string.tripMapDestinationTitle),
             )
           }

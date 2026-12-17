@@ -24,9 +24,9 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsBike
-import androidx.compose.material.icons.filled.LocalParking
-import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
+import androidx.compose.material.icons.rounded.LocalParking
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -223,7 +223,7 @@ internal fun NearbyScreen(
               title = stringResource(Res.string.nearbyNearestWithBikes),
               emptyTitle = stringResource(Res.string.nearbyNoBikesNearby),
               selection = state.nearestWithBikesSelection,
-              icon = Icons.AutoMirrored.Filled.DirectionsBike,
+              icon = Icons.AutoMirrored.Rounded.DirectionsBike,
               tint = LocalBiziColors.current.red,
               mobilePlatform = mobilePlatform,
               onRoute = onQuickRoute,
@@ -233,7 +233,7 @@ internal fun NearbyScreen(
               title = stringResource(Res.string.nearbyNearestWithSlots),
               emptyTitle = stringResource(Res.string.nearbyNoSlotsNearby),
               selection = state.nearestWithSlotsSelection,
-              icon = Icons.Filled.LocalParking,
+              icon = Icons.Rounded.LocalParking,
               tint = LocalBiziColors.current.blue,
               mobilePlatform = mobilePlatform,
               onRoute = onQuickRoute,
@@ -315,7 +315,7 @@ internal fun NearbyScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
               Text(state.errorMessage.orEmpty(), color = LocalBiziColors.current.red)
               OutlinedButton(onClick = onRetry) {
-                Icon(Icons.Filled.Sync, contentDescription = null)
+                Icon(Icons.Rounded.Sync, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(Res.string.retry))
               }
@@ -358,6 +358,7 @@ internal fun NearbyScreen(
 
       items(state.stations, key = { it.id }) { station ->
         StationRow(
+          modifier = Modifier.animateItem(),
           mobilePlatform = mobilePlatform,
           station = station,
           isFavorite = station.id in state.favoriteIds,

@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.ThemePreference
 import com.gcaguilar.biciradar.mobileui.layout.BiziWindowLayout
@@ -40,11 +41,11 @@ private val BiziNeutral = Color(0xFF64779D)
 
 // --- Dark-mode palette raw tokens ---
 private val BiziDarkBackground = Color(0xFF0F172A)
-private val BiziDarkGrouped = Color(0xFF1C1C1E)
-private val BiziDarkSurface = Color(0xFF1E1E1E)
+private val BiziDarkGrouped = Color(0xFF111827)
+private val BiziDarkSurface = Color(0xFF172033)
 private val BiziDarkInk = Color(0xFFF1EDED)
 private val BiziDarkMuted = Color(0xFF94A3B8)
-private val BiziDarkPanel = Color(0xFF2A2A2C)
+private val BiziDarkPanel = Color(0xFF263149)
 private val BiziDarkPrimary = Color(0xFF1070CA)
 private val BiziDarkSecondary = Color(0xFF64C832)
 private val BiziDarkTertiary = Color(0xFFA05ABA)
@@ -176,11 +177,29 @@ internal fun BiziTheme(
           mobilePlatform = mobilePlatform,
         ),
       shapes = BiziShapes,
-      typography = Typography(),
+      typography = biziTypography(),
       motionScheme = MotionScheme.expressive(),
       content = content,
     )
   }
+}
+
+/**
+ * Expressive-leaning type scale: the default Material 3 sizes with heavier weights on
+ * titles and labels so hierarchy reads without extra size (layouts are unchanged).
+ */
+internal fun biziTypography(): Typography {
+  val base = Typography()
+  return base.copy(
+    headlineLarge = base.headlineLarge.copy(fontWeight = FontWeight.Bold),
+    headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.Bold),
+    headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+    titleLarge = base.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+    titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+    labelLarge = base.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+    labelMedium = base.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+    labelSmall = base.labelSmall.copy(fontWeight = FontWeight.Medium),
+  )
 }
 
 /**
@@ -215,6 +234,9 @@ internal fun biziColorScheme(
   val primary = colors.red
   val secondary = colors.green
   val tertiary = colors.blue
+  // Light accent hues (the brand green) need dark content to reach AA contrast.
+  val onSecondary = Color(0xFF0B2100)
+  val onTertiary = colors.onAccent
   val primaryContainer = containerOf(primary, surface, isDark)
   val secondaryContainer = containerOf(secondary, surface, isDark)
   val tertiaryContainer = containerOf(tertiary, surface, isDark)
@@ -227,11 +249,11 @@ internal fun biziColorScheme(
       onPrimaryContainer = onContainerOf(primary, colors.ink, isDark = true),
       inversePrimary = lerp(primary, Color.Black, 0.25f),
       secondary = secondary,
-      onSecondary = colors.onAccent,
+      onSecondary = onSecondary,
       secondaryContainer = secondaryContainer,
       onSecondaryContainer = onContainerOf(secondary, colors.ink, isDark = true),
       tertiary = tertiary,
-      onTertiary = colors.onAccent,
+      onTertiary = onTertiary,
       tertiaryContainer = tertiaryContainer,
       onTertiaryContainer = onContainerOf(tertiary, colors.ink, isDark = true),
       background = background,
@@ -252,6 +274,10 @@ internal fun biziColorScheme(
       outlineVariant = colors.panel,
       inverseSurface = colors.ink,
       inverseOnSurface = surface,
+      error = Color(0xFFFFB4AB),
+      onError = Color(0xFF690005),
+      errorContainer = Color(0xFF93000A),
+      onErrorContainer = Color(0xFFFFDAD6),
     )
   } else {
     lightColorScheme(
@@ -261,11 +287,11 @@ internal fun biziColorScheme(
       onPrimaryContainer = onContainerOf(primary, colors.ink, isDark = false),
       inversePrimary = lerp(primary, Color.White, 0.45f),
       secondary = secondary,
-      onSecondary = colors.onAccent,
+      onSecondary = onSecondary,
       secondaryContainer = secondaryContainer,
       onSecondaryContainer = onContainerOf(secondary, colors.ink, isDark = false),
       tertiary = tertiary,
-      onTertiary = colors.onAccent,
+      onTertiary = onTertiary,
       tertiaryContainer = tertiaryContainer,
       onTertiaryContainer = onContainerOf(tertiary, colors.ink, isDark = false),
       background = background,
@@ -286,9 +312,20 @@ internal fun biziColorScheme(
       outlineVariant = colors.panel,
       inverseSurface = colors.ink,
       inverseOnSurface = surface,
+      error = Color(0xFFBA1A1A),
+      onError = Color.White,
+      errorContainer = Color(0xFFFFDAD6),
+      onErrorContainer = Color(0xFF410002),
     )
   }
 }
+
+private const val STATUS_HARMONIZATION = 0.12f
+
+private fun harmonizeStatus(
+  status: Color,
+  primary: Color,
+): Color = lerp(status, primary, STATUS_HARMONIZATION)
 
 internal fun dynamicBiziColors(
   colorScheme: ColorScheme,
@@ -304,8 +341,10 @@ internal fun dynamicBiziColors(
     panel = colorScheme.surfaceVariant,
     red = colorScheme.primary,
     blue = colorScheme.tertiary,
-    green = colorScheme.secondary,
-    orange = colorScheme.tertiary,
+    // Availability states keep their meaning under dynamic color: the fixed status hues are
+    // only nudged toward the wallpaper-derived primary (Material "harmonization").
+    green = harmonizeStatus(if (isDark) BiziDarkSecondary else BiziSecondary, colorScheme.primary),
+    orange = harmonizeStatus(BiziOrange, colorScheme.primary),
     purple = colorScheme.secondary,
     onAccent = colorScheme.onPrimary,
     navBar = colorScheme.surface,

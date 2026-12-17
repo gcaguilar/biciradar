@@ -4,8 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +40,7 @@ internal fun StationDetailAlertBell(
       modifier = Modifier.size(44.dp).testTag(testTag),
     ) {
       Icon(
-        imageVector = if (active && pausedLabel == null) Icons.Filled.Notifications else Icons.Outlined.Notifications,
+        imageVector = if (active && pausedLabel == null) Icons.Rounded.Notifications else Icons.Outlined.Notifications,
         contentDescription = stringResource(Res.string.savedPlaceAlertsBellFor, label),
         tint = if (active && pausedLabel == null) LocalBiziColors.current.blue else LocalBiziColors.current.muted,
       )

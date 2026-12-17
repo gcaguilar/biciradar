@@ -13,8 +13,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -75,7 +75,7 @@ internal fun StationListFallback(
           color = colors.red.copy(alpha = 0.10f),
         ) {
           Icon(
-            imageVector = Icons.Filled.Map,
+            imageVector = Icons.Rounded.Map,
             contentDescription = null,
             tint = colors.red,
             modifier = Modifier.padding(12.dp),
@@ -212,7 +212,7 @@ private fun StationListItem(
       }
       if (highlighted) {
         Icon(
-          imageVector = Icons.Filled.LocationOn,
+          imageVector = Icons.Rounded.LocationOn,
           contentDescription = null,
           tint = colors.red,
         )

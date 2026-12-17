@@ -15,13 +15,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsBike
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -144,7 +144,7 @@ internal fun TripScreen(
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(BiziSpacing.medium),
             ) {
-              Icon(Icons.Filled.Sync, contentDescription = null, tint = colors.red)
+              Icon(Icons.Rounded.Sync, contentDescription = null, tint = colors.red)
               Text(
                 text =
                   stringResource(
@@ -210,7 +210,7 @@ internal fun TripScreen(
               modifier = Modifier.fillMaxWidth(),
             ) {
               Icon(
-                imageVector = Icons.Filled.Search,
+                imageVector = Icons.Rounded.Search,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
               )
@@ -222,7 +222,7 @@ internal fun TripScreen(
               modifier = Modifier.fillMaxWidth(),
             ) {
               Icon(
-                imageVector = Icons.Filled.Map,
+                imageVector = Icons.Rounded.Map,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
               )
@@ -245,7 +245,7 @@ internal fun TripScreen(
               horizontalArrangement = Arrangement.spacedBy(BiziSpacing.xLarge),
             ) {
               Icon(
-                imageVector = Icons.Filled.LocationOn,
+                imageVector = Icons.Rounded.LocationOn,
                 contentDescription = null,
                 tint = colors.red,
                 modifier = Modifier.size(22.dp),
@@ -275,7 +275,7 @@ internal fun TripScreen(
                     .background(colors.panel.copy(alpha = 0.7f), CircleShape),
               ) {
                 Icon(
-                  imageVector = Icons.Filled.Close,
+                  imageVector = Icons.Rounded.Close,
                   contentDescription = stringResource(Res.string.clear),
                   tint = colors.muted,
                   modifier = Modifier.size(16.dp),
@@ -365,7 +365,7 @@ internal fun TripScreen(
               colors = ButtonDefaults.buttonColors(containerColor = colors.red, contentColor = colors.onAccent),
             ) {
               Icon(
-                imageVector = Icons.AutoMirrored.Filled.DirectionsBike,
+                imageVector = Icons.AutoMirrored.Rounded.DirectionsBike,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
               )
@@ -378,7 +378,7 @@ internal fun TripScreen(
                 modifier = Modifier.fillMaxWidth(),
               ) {
                 Icon(
-                  imageVector = Icons.Filled.Map,
+                  imageVector = Icons.Rounded.Map,
                   contentDescription = null,
                   modifier = Modifier.size(18.dp),
                 )

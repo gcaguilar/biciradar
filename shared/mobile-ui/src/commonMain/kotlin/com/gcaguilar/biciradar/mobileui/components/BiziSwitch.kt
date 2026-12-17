@@ -2,7 +2,7 @@ package com.gcaguilar.biciradar.mobileui.components
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -30,7 +30,7 @@ internal fun BiziSwitch(
       if (checked) {
         {
           Icon(
-            imageVector = Icons.Filled.Check,
+            imageVector = Icons.Rounded.Check,
             contentDescription = null,
             modifier = Modifier.size(SwitchDefaults.IconSize),
           )

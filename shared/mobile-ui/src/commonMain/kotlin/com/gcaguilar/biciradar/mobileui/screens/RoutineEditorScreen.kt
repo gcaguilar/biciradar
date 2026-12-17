@@ -14,10 +14,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -182,7 +182,7 @@ internal fun RoutineEditorScreen(
         navigationIcon = {
           IconButton(onClick = onBack) {
             Icon(
-              imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+              imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
               contentDescription = stringResource(Res.string.back),
             )
           }
@@ -464,7 +464,7 @@ private fun LazyListScope.scheduleItems(
       onClick = onAddStation,
       modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.RoutineAddStation),
     ) {
-      Icon(imageVector = Icons.Filled.Add, contentDescription = null)
+      Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
       Text(
         text = stringResource(Res.string.routineAddStation),
         modifier = Modifier.padding(start = 8.dp),
@@ -500,7 +500,7 @@ private fun RoutineStepCard(
           modifier = Modifier.testTag(BiziTestTags.routineRemoveStep(step.id)),
         ) {
           Icon(
-            imageVector = Icons.Filled.Close,
+            imageVector = Icons.Rounded.Close,
             contentDescription = stringResource(Res.string.routineRemoveStation),
           )
         }
@@ -558,7 +558,7 @@ private fun LabeledDropdown(
         modifier = Modifier.testTag(testTag),
       ) {
         Text(value)
-        Icon(imageVector = Icons.Filled.ArrowDropDown, contentDescription = null)
+        Icon(imageVector = Icons.Rounded.ArrowDropDown, contentDescription = null)
       }
       DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
         options.forEachIndexed { index, option ->
@@ -589,7 +589,7 @@ internal fun TimeDropdown(
       modifier = Modifier.testTag(testTag),
     ) {
       Text(label, style = MaterialTheme.typography.titleMedium)
-      Icon(imageVector = Icons.Filled.ArrowDropDown, contentDescription = null)
+      Icon(imageVector = Icons.Rounded.ArrowDropDown, contentDescription = null)
     }
     DropdownMenu(
       expanded = expanded,

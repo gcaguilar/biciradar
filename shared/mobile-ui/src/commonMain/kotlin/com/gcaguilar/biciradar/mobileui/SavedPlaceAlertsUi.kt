@@ -17,9 +17,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -435,7 +435,7 @@ internal fun ThresholdStepper(
       enabled = state.count > SAVED_PLACE_ALERT_THRESHOLD_MIN,
       modifier = Modifier.testTag(BiziTestTags.AlertThresholdDecrease),
     ) {
-      Icon(Icons.Filled.Remove, contentDescription = stringResource(Res.string.alertThresholdDecrease))
+      Icon(Icons.Rounded.Remove, contentDescription = stringResource(Res.string.alertThresholdDecrease))
     }
     Text(
       text = savedPlaceAlertThresholdLabel(state),
@@ -451,7 +451,7 @@ internal fun ThresholdStepper(
       enabled = state.count < SAVED_PLACE_ALERT_THRESHOLD_MAX,
       modifier = Modifier.testTag(BiziTestTags.AlertThresholdIncrease),
     ) {
-      Icon(Icons.Filled.Add, contentDescription = stringResource(Res.string.alertThresholdIncrease))
+      Icon(Icons.Rounded.Add, contentDescription = stringResource(Res.string.alertThresholdIncrease))
     }
   }
 }

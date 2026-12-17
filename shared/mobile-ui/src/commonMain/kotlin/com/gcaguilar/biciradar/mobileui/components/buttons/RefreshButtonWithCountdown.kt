@@ -3,7 +3,7 @@ package com.gcaguilar.biciradar.mobileui.components.buttons
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -50,7 +50,7 @@ internal fun RefreshButtonWithCountdown(
         // Same 24dp slot as the icon, so the countdown below doesn't jump.
         LoadingIndicator(modifier = Modifier.size(24.dp))
       } else {
-        Icon(Icons.Filled.Sync, contentDescription = stringResource(Res.string.refreshStations))
+        Icon(Icons.Rounded.Sync, contentDescription = stringResource(Res.string.refreshStations))
       }
     }
     if (countdown > 0 && !loading) {

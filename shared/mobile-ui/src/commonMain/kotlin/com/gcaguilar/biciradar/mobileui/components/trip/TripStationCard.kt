@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsBike
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,7 +54,7 @@ internal fun TripStationCard(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         Icon(
-          Icons.AutoMirrored.Filled.DirectionsBike,
+          Icons.AutoMirrored.Rounded.DirectionsBike,
           contentDescription = null,
           tint = c.red,
         )
@@ -71,7 +71,7 @@ internal fun TripStationCard(
             modifier = Modifier.size(28.dp),
           ) {
             Icon(
-              imageVector = Icons.Filled.Close,
+              imageVector = Icons.Rounded.Close,
               contentDescription = stringResource(Res.string.clear),
               tint = c.muted,
               modifier = Modifier.size(16.dp),
