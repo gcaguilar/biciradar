@@ -459,7 +459,7 @@ santander→nextbike_ek · torrent→nextbike_en
 **Otros operadores**:
 
 ```text
-vitoria_gasteiz→https://gbfs.partners.fifteen.eu/gbfs/2.2/vitoria/en/gbfs.json
+vitoria_gasteiz→https://gbfs.partners.fifteen.eu/gbfs/3.0/vitoria/en/gbfs.json
 reus→https://gbfs.ganxeta.cat/v3/gbfs.json
 ```
 

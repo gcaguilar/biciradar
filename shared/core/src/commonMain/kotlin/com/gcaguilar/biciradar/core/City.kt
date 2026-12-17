@@ -209,7 +209,7 @@ enum class City(
   VITORIA_GASTEIZ(
     id = "vitoria_gasteiz",
     displayName = "Vitoria-Gasteiz",
-    gbfsDiscoveryUrl = "https://gbfs.partners.fifteen.eu/gbfs/2.2/vitoria/en/gbfs.json",
+    gbfsDiscoveryUrl = "https://gbfs.partners.fifteen.eu/gbfs/3.0/vitoria/en/gbfs.json",
     defaultLatitude = 42.8512,
     defaultLongitude = -2.6805,
     supportsUsagePatterns = false,
