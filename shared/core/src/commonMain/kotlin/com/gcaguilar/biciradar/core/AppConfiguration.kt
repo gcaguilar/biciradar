@@ -6,7 +6,6 @@ import kotlinx.serialization.Serializable
 data class AppConfiguration(
   val city: City = City.ZARAGOZA,
   val stationsApiUrl: String = "https://www.zaragoza.es/sede/servicio/urbanismo-infraestructuras/estacion-bicicleta.json",
-  val stationsFallbackApiUrl: String = "https://api.citybik.es/v2/networks/bizi",
   val defaultLatitude: Double = 41.6488,
   val defaultLongitude: Double = -0.8891,
   val feedbackFormUrl: String = "https://tally.so/r/A7bYRk",

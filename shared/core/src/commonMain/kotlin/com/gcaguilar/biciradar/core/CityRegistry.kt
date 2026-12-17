@@ -4,12 +4,17 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
+@Serializable
 enum class BiziApiStrategy {
   Gbfs,
-  CityBikes,
+
+  /** City-council open-data API (Zaragoza), with GBFS as fallback. */
+  @SerialName("CityBikes")
+  Official,
 }
 
 @Serializable
@@ -97,6 +102,6 @@ fun cityFallbackCatalog(): List<CityCatalogEntry> =
 
 fun City.apiStrategy(): BiziApiStrategy =
   when (this) {
-    City.ZARAGOZA -> BiziApiStrategy.CityBikes
+    City.ZARAGOZA -> BiziApiStrategy.Official
     else -> BiziApiStrategy.Gbfs
   }

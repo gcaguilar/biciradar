@@ -225,15 +225,20 @@ class GbfsBiziApi(
   }
 }
 
-class CityBikesBiziApi(
+/**
+ * Zaragoza provider: reads the city council's open-data API and falls back to the
+ * operator's GBFS feed, which shares the same station ids.
+ */
+class ZaragozaBiziApi(
   private val httpClient: HttpClient,
   private val configuration: AppConfiguration,
+  private val fallback: BiziApi,
 ) : BiziApi {
   override suspend fun fetchStations(origin: GeoPoint): List<Station> =
     runCatching {
       fetchOfficialStations(origin)
     }.getOrElse {
-      fetchFallbackStations(origin)
+      fallback.fetchStations(origin)
     }
 
   override suspend fun fetchAvailability(stationIds: List<String>): Map<String, StationAvailability> =
@@ -295,34 +300,13 @@ class CityBikesBiziApi(
       .takeIf { it.isNotEmpty() }
       ?: error("Official Zaragoza Bizi feed returned no stations.")
   }
-
-  private suspend fun fetchFallbackStations(origin: GeoPoint): List<Station> {
-    val response = httpClient.get(configuration.stationsFallbackApiUrl).body<CityBikesNetworkEnvelope>()
-    return response.network.stations.map { station ->
-      val location = GeoPoint(station.latitude, station.longitude)
-      Station(
-        id = station.id ?: station.name,
-        name = station.name,
-        address =
-          station.extra
-            ?.address
-            .orEmpty()
-            .ifBlank { station.name },
-        location = location,
-        bikesAvailable = station.freeBikes ?: 0,
-        slotsFree = station.emptySlots ?: 0,
-        distanceMeters = distanceBetween(origin, location),
-        sourceLabel = "CityBikes",
-      )
-    }
-  }
 }
 
 class RoutingBiziApi(
   private val settingsRepository: SettingsRepository,
   private val cityRegistry: CityRegistry,
   private val gbfsBiziApi: GbfsBiziApi,
-  private val cityBikesBiziApi: CityBikesBiziApi,
+  private val zaragozaBiziApi: ZaragozaBiziApi,
 ) : BiziApi {
   override suspend fun fetchStations(origin: GeoPoint): List<Station> = delegate().fetchStations(origin)
 
@@ -333,37 +317,11 @@ class RoutingBiziApi(
     val currentCity = settingsRepository.currentSelectedCity()
     val strategy = cityRegistry.cityById(currentCity.id)?.apiStrategy ?: currentCity.apiStrategy()
     return when (strategy) {
-      BiziApiStrategy.CityBikes -> cityBikesBiziApi
+      BiziApiStrategy.Official -> zaragozaBiziApi
       BiziApiStrategy.Gbfs -> gbfsBiziApi
     }
   }
 }
-
-@Serializable
-private data class CityBikesNetworkEnvelope(
-  val network: CityBikesNetwork,
-)
-
-@Serializable
-private data class CityBikesNetwork(
-  val stations: List<CityBikesStation>,
-)
-
-@Serializable
-private data class CityBikesStation(
-  val id: String? = null,
-  val name: String,
-  val latitude: Double,
-  val longitude: Double,
-  @SerialName("free_bikes") val freeBikes: Int? = null,
-  @SerialName("empty_slots") val emptySlots: Int? = null,
-  val extra: CityBikesExtra? = null,
-)
-
-@Serializable
-private data class CityBikesExtra(
-  val address: String? = null,
-)
 
 @Serializable
 private data class ZaragozaStationsEnvelope(

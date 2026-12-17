@@ -2,7 +2,6 @@ package com.gcaguilar.biciradar.core.di
 
 import com.gcaguilar.biciradar.core.BiziApi
 import com.gcaguilar.biciradar.core.BiziHttpClientFactory
-import com.gcaguilar.biciradar.core.CityBikesBiziApi
 import com.gcaguilar.biciradar.core.CityRegistry
 import com.gcaguilar.biciradar.core.DatosBiziApi
 import com.gcaguilar.biciradar.core.DatosBiziApiImpl
@@ -13,6 +12,7 @@ import com.gcaguilar.biciradar.core.Logger
 import com.gcaguilar.biciradar.core.RoutingBiziApi
 import com.gcaguilar.biciradar.core.RoutingDatosBiziApi
 import com.gcaguilar.biciradar.core.SettingsRepository
+import com.gcaguilar.biciradar.core.ZaragozaBiziApi
 import com.gcaguilar.biciradar.core.auth.AuthProvider
 import com.gcaguilar.biciradar.core.auth.AuthTokenProvider
 import com.gcaguilar.biciradar.core.auth.asTokenProvider
@@ -58,12 +58,14 @@ object NetworkBindings {
     cityRegistry: CityRegistry,
     logger: Logger,
   ): BiziApi =
-    RoutingBiziApi(
-      settingsRepository = settingsRepository,
-      cityRegistry = cityRegistry,
-      gbfsBiziApi = GbfsBiziApi(httpClient, appConfiguration, settingsRepository, logger),
-      cityBikesBiziApi = CityBikesBiziApi(httpClient, appConfiguration),
-    )
+    GbfsBiziApi(httpClient, appConfiguration, settingsRepository, logger).let { gbfsBiziApi ->
+      RoutingBiziApi(
+        settingsRepository = settingsRepository,
+        cityRegistry = cityRegistry,
+        gbfsBiziApi = gbfsBiziApi,
+        zaragozaBiziApi = ZaragozaBiziApi(httpClient, appConfiguration, gbfsBiziApi),
+      )
+    }
 
   @SingleIn(AppScope::class)
   @Provides
