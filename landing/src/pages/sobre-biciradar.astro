@@ -1,4 +1,5 @@
 ---
+import { withBase } from '../utils/paths';
 import InfoPage from '../components/marketing/InfoPage.astro';
 import { absolutePageUrl, resolveSiteUrl } from '../utils/site';
 import { siteConfig } from '../lib/site-config';
@@ -79,7 +80,7 @@ const structuredData = [
     </a>. Las incidencias y sugerencias también se pueden enviar desde el
     <a
       class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700"
-      href="/contacto/"
+      href={withBase('/contacto/', import.meta.env.BASE_URL)}
     >
       apartado de contacto
     </a>.
@@ -125,7 +126,7 @@ const structuredData = [
     está recogida en la
     <a
       class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700"
-      href="/politica-editorial/"
+      href={withBase('/politica-editorial/', import.meta.env.BASE_URL)}
     >
       política editorial
     </a>.
