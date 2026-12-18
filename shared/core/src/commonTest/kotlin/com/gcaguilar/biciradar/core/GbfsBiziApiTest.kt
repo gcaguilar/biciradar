@@ -211,4 +211,40 @@ class GbfsBiziApiTest {
       assertEquals(1_710_000_000_000L, stations.getValue("1406").updatedAtEpoch)
       assertNull(stations.getValue("1407").updatedAtEpoch)
     }
+
+  @Test
+  fun `maps ISO-8601 last_reported from GBFS 3 station status`() =
+    runTest {
+      val api =
+        api(
+          discovery =
+            """
+            {"data":{"feeds":[
+              {"name":"station_information","url":"$infoUrl"},
+              {"name":"station_status","url":"$statusUrl"}
+            ]}}
+            """.trimIndent(),
+          info =
+            """
+            {"data":{"stations":[
+              {"station_id":"1","name":"Plaza","lat":40.4168,"lon":-3.7038},
+              {"station_id":"2","name":"Sol","lat":40.4170,"lon":-3.7040}
+            ]}}
+            """.trimIndent(),
+          status =
+            """
+            {"data":{"stations":[
+              {"station_id":"1","num_vehicles_available":4,"num_docks_available":6,
+               "last_reported":"2026-12-18T11:26:20.361Z"},
+              {"station_id":"2","num_vehicles_available":1,"num_docks_available":9,
+               "last_reported":"2026-12-18T11:26:20Z"}
+            ]}}
+            """.trimIndent(),
+        )
+
+      val stations = api.fetchStations(origin).associateBy(Station::id)
+
+      assertEquals(1_797_593_180_361L, stations.getValue("1").updatedAtEpoch)
+      assertEquals(1_797_593_180_000L, stations.getValue("2").updatedAtEpoch)
+    }
 }
