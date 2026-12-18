@@ -1,1 +1,1 @@
-A refreshed look: dark theme in deep blues, custom typography and cards that react when pressed. Plus one Alerts list, clearer map filters and notifications only when you save an alert.
+Fixed stations in more cities (Madrid, Barcelona, Valencia, Sevilla, Bilbao and other GBFS 3.0 networks) and 19 restored networks including Gijón, Girona, Elx and Pamplona. On iPhone, first launch no longer asks for notifications or widget location.

@@ -5,6 +5,33 @@ usuario (también se refleja en `ChangelogCatalog`, en las notas de Play y en la
 notas de la App Store). Las secciones **Release** y **CI** documentan los cambios
 internos de empaquetado, versionado y automatización que acompañan a la versión.
 
+## 0.25.2
+
+`versionName` 0.25.2 · Android `29570235` · Wear OS `29570236` · Apple
+`29570235`.
+
+### App
+
+- **Estaciones**: se corrigen las redes GBFS 3.0 que publican `last_reported`
+  como fecha ISO-8601 (Madrid, Barcelona, Valencia, Sevilla, Bilbao, Valladolid,
+  A Coruña, Rivas, Donostia, Reus y el respaldo de Zaragoza). El refresco de
+  disponibilidad usa el mismo parser.
+- **Ciudades**: vuelven 19 redes activas que se habían retirado: Albacete,
+  Alcázar de San Juan, Aller, Avilés, Badajoz, Burgos, Castro-Urdiales,
+  Cenicientos, Elx, Ferrol, Fuerteventura, Gijón, Girona, Gran Canaria, A Illa
+  de Arousa, Lanzarote, Pamplona, Vilagarcía de Arousa y Villarcayo.
+- **Primer arranque iOS**: ya no se piden notificaciones ni ubicación para
+  widgets al abrir la app; los permisos se solicitan en contexto y los widgets
+  usan la ubicación guardada en el snapshot compartido.
+
+### Release
+
+- `bump_version.sh --patch`: Android/iOS `29570235`, Wear OS `29570236`,
+  `BUILD_NUMBER` 2161.
+- Notas de Play para `29570235` y `29570236` y de App Store en es y en; entrada
+  en `ChangelogCatalog` con textos en es, en, ca, gl y eu.
+- Flujos Maestro de primer arranque alineados con el onboarding sin permisos.
+
 ## 0.25.1
 
 `versionName` 0.25.1 · Android `29570233` · Wear OS `29570234` · Apple

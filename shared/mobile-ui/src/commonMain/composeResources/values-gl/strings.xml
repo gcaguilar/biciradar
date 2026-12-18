@@ -317,6 +317,10 @@
     <string name="changelogMapOtherFiltersDescription">O mapa mostra «Con bicis» e «Con ocos», e o chip «Outros» abre o resto de filtros. Os que escollas aparecen xunto aos fixos para quitalos ao momento.</string>
     <string name="changelogNotificationsContextTitle">Avisos cando fan falta</string>
     <string name="changelogNotificationsContextDescription">A app xa non pide notificacións ao comezar: só llas pide ao gardar unha alerta ou rutina. Se as rexeitas, a alerta gárdase igualmente.</string>
+    <string name="changelogCityFeedsFixTitle">Máis cidades e estacións arranxadas</string>
+    <string name="changelogCityFeedsFixDescription">Corríxense as estacións das redes GBFS 3.0 (Madrid, Barcelona, Valencia, Sevilla, Bilbao e outras) e volven 19 redes activas como Gijón, Girona, Elx ou Pamplona.</string>
+    <string name="changelogQuietOnboardingTitle">Primeiro arrinque sen permisos innecesarios</string>
+    <string name="changelogQuietOnboardingDescription">No iPhone xa non se piden notificacións nin localización para widgets ao abrir a app: só se pide o necesario e cando fai falta.</string>
     <string name="changelogDesignRefreshTitle">Un aspecto renovado</string>
     <string name="changelogDesignRefreshDescription">Tema escuro en tons azuis, tipografía propia e tarxetas que reaccionan ao premelas, con esquinas que se axustan e unha animación suave.</string>
     <string name="changelogWatchWidgetsTitle">Máis widgets no Apple Watch</string>

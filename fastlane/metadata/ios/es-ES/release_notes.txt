@@ -1,1 +1,1 @@
-Aspecto renovado: tema oscuro en tonos azules, tipografía propia y tarjetas que reaccionan al pulsarlas. Además, una única lista de Alertas, filtros del mapa más claros y avisos solo al guardar una alerta.
+Estaciones arregladas en más ciudades (Madrid, Barcelona, Valencia, Sevilla, Bilbao y otras redes GBFS 3.0) y 19 redes recuperadas como Gijón, Girona, Elx o Pamplona. En iPhone, el primer arranque ya no pide notificaciones ni ubicación para widgets.

@@ -71,8 +71,8 @@ android {
     applicationId = wearApplicationId
     minSdk = 30
     targetSdk = 37
-    versionCode = 29570234
-    versionName = "0.25.1"
+    versionCode = 29570236
+    versionName = "0.25.2"
   }
 
   flavorDimensions += "tier"

@@ -1,0 +1,1 @@
+Fixed stations in more cities (Madrid, Barcelona, Valencia, Sevilla, Bilbao and other GBFS 3.0 networks) and 19 restored networks including Gijón, Girona, Elx and Pamplona.

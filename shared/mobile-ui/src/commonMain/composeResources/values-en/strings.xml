@@ -316,6 +316,10 @@
     <string name="changelogMapOtherFiltersDescription">The map shows "With bikes" and "With docks", and the "Other" chip opens the remaining filters. The ones you pick appear next to the fixed ones so you can remove them right away.</string>
     <string name="changelogNotificationsContextTitle">Notifications when needed</string>
     <string name="changelogNotificationsContextDescription">The app no longer asks for notifications at first launch: it only asks when you save an alert or routine. If you decline, the alert is still saved.</string>
+    <string name="changelogCityFeedsFixTitle">More cities and fixed stations</string>
+    <string name="changelogCityFeedsFixDescription">Stations from GBFS 3.0 networks (Madrid, Barcelona, Valencia, Sevilla, Bilbao and others) are fixed, and 19 active networks are back, including Gijón, Girona, Elx and Pamplona.</string>
+    <string name="changelogQuietOnboardingTitle">No unnecessary permissions on first launch</string>
+    <string name="changelogQuietOnboardingDescription">On iPhone the app no longer asks for notifications or widget location on launch: it only asks for what is needed, when it is needed.</string>
     <string name="changelogDesignRefreshTitle">A refreshed look</string>
     <string name="changelogDesignRefreshDescription">Dark theme in deep blues, custom typography and cards that react when pressed, with corners that tighten and a smooth animation.</string>
     <string name="changelogWatchWidgetsTitle">More widgets on Apple Watch</string>
