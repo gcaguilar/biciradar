@@ -11,6 +11,8 @@ const updateSmartCtas = () => {
     link.setAttribute('href', href);
     link.setAttribute('target', '_blank');
     link.setAttribute('rel', 'noopener noreferrer');
+    link.dataset.trackEvent = 'store_download_click';
+    delete link.dataset.trackCtaId;
     link.dataset.trackStore = os === 'ios' ? 'app_store' : 'play_store';
   });
 };
