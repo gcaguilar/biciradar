@@ -291,11 +291,11 @@ const webMcpConfig = {
 
     <p class="mt-6 max-w-3xl text-sm leading-6 text-slate-600">
       {home.sources.editorialNote}
-      <a class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700" href="/sobre-biciradar/">
+      <a class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700" href={withBase('/sobre-biciradar/', import.meta.env.BASE_URL)}>
         {home.sources.aboutLabel}
       </a>
       ·
-      <a class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700" href="/politica-editorial/">
+      <a class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700" href={withBase('/politica-editorial/', import.meta.env.BASE_URL)}>
         {home.sources.editorialLabel}
       </a>
     </p>

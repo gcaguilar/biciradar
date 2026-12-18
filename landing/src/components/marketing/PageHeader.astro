@@ -1,4 +1,6 @@
 ---
+import { withBase } from '../../utils/paths';
+import { withBasePage } from '../../utils/site';
 import LanguageSwitcher from './LanguageSwitcher.astro';
 import Icon from '../Icon.astro';
 import { siteConfig } from '../../lib/site-config';
@@ -52,14 +54,14 @@ const primaryCtaIsExternal = Boolean(primaryCtaHref?.startsWith('http'));
 
 <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur">
   <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 md:px-6">
-    <a class="text-lg font-black tracking-tight text-slate-950 md:text-xl" href={homeHref}>
+    <a class="text-lg font-black tracking-tight text-slate-950 md:text-xl" href={withBasePage(homeHref, import.meta.env.BASE_URL)}>
       {siteName}
     </a>
 
     {navLinks.length > 0 && (
       <nav aria-label="Primary" class="hidden items-center gap-6 text-sm font-medium text-slate-600 lg:flex">
         {navLinks.map((link) => (
-          <a class="transition hover:text-slate-950" href={link.href}>
+          <a class="transition hover:text-slate-950" href={withBase(link.href, import.meta.env.BASE_URL)}>
             {link.label}
           </a>
         ))}
@@ -89,7 +91,7 @@ const primaryCtaIsExternal = Boolean(primaryCtaHref?.startsWith('http'));
       {primaryCtaLabel && (
         <a
           class="inline-flex min-h-10 items-center justify-center rounded-full bg-slate-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
-          href={primaryCtaHref}
+          href={withBase(primaryCtaHref, import.meta.env.BASE_URL)}
           target={primaryCtaIsExternal ? '_blank' : undefined}
           rel={primaryCtaIsExternal ? 'noopener noreferrer' : undefined}
           data-track-event="cta_click"

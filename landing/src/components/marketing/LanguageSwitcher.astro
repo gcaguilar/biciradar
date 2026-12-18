@@ -1,4 +1,5 @@
 ---
+import { withBasePage } from '../../utils/site';
 interface LinkItem {
   href: string;
   label: string;
@@ -28,7 +29,7 @@ const current = links.find((link) => link.current) ?? links[0];
     <ul>
       {links.map((link) => (
         <li>
-          <a href={link.href} hreflang={link.localeLabel.toLowerCase()} aria-current={link.current ? 'true' : undefined}>
+          <a href={withBasePage(link.href, import.meta.env.BASE_URL)} hreflang={link.localeLabel.toLowerCase()} aria-current={link.current ? 'true' : undefined}>
             <span class="font-semibold">{link.localeLabel}</span>
             <span class="text-slate-500">{link.label}</span>
           </a>
@@ -46,7 +47,7 @@ const current = links.find((link) => link.current) ?? links[0];
             ? 'border-slate-900 bg-slate-900 text-white'
             : 'border-slate-300 bg-white text-slate-600 hover:border-slate-900 hover:text-slate-900',
         ]}
-        href={link.href}
+        href={withBasePage(link.href, import.meta.env.BASE_URL)}
         aria-current={link.current ? 'true' : undefined}
       >
         <span class="sr-only">{link.label}</span>
