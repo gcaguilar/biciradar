@@ -1,15 +1,14 @@
 ---
 import type { HomeContent, Locale } from '../../content/marketing/types';
-import { appStoreUrlForLocale, playStoreUrlForLocale } from '../../lib/site-config';
 
 interface Props {
   locale: Locale;
   content: HomeContent['betaForm'];
+  appStoreHref: string;
+  playStoreHref: string;
 }
 
-const { locale, content } = Astro.props;
-const appStoreHref = appStoreUrlForLocale(locale);
-const playStoreHref = playStoreUrlForLocale(locale);
+const { locale, content, appStoreHref, playStoreHref } = Astro.props;
 
 const storeLabels: Record<Locale, { ios: string; android: string; note: string }> = {
   es: {
