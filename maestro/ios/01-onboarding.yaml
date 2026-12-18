@@ -6,16 +6,9 @@ tags:
 ---
 - launchApp:
     clearState: true
-- runFlow:
-    when:
-      visible: "${SYS_ALLOW}"
-    commands:
-      - tapOn: "${SYS_ALLOW}"
 - assertVisible: "${L_citySelectionTitle}"
-- scrollUntilVisible:
-    element:
-      text: "${CITY_NAME}"
-    direction: DOWN
+- tapOn: "${L_citySelectionSearchPlaceholder}"
+- inputText: "${CITY_SEARCH}"
 - tapOn: "${CITY_NAME}"
 - assertVisible: "${L_onboardingLocationTitle}"
 - assertVisible:
@@ -27,7 +20,4 @@ tags:
       visible: "${SYS_ALLOW_LOCATION}"
     commands:
       - tapOn: "${SYS_ALLOW_LOCATION}"
-- assertVisible: "${L_onboardingNotificationsTitle}"
-- tapOn:
-    id: "onboarding_later"
 - assertVisible: "${L_nearbyStations}"

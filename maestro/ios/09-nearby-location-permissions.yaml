@@ -15,10 +15,8 @@ tags:
     commands:
       - tapOn: "${SYS_ALLOW}"
 - assertVisible: "${L_citySelectionTitle}"
-- scrollUntilVisible:
-    element:
-      text: "${CITY_NAME}"
-    direction: DOWN
+- tapOn: "${L_citySelectionSearchPlaceholder}"
+- inputText: "${CITY_SEARCH}"
 - tapOn: "${CITY_NAME}"
 - assertVisible: "${L_onboardingLocationTitle}"
 - tapOn:
