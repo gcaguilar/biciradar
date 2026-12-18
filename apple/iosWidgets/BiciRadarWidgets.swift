@@ -1,5 +1,4 @@
 import AppIntents
-import CoreLocation
 import SwiftUI
 import WidgetKit
 
@@ -29,27 +28,23 @@ private struct SurfaceTimelineProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<SurfaceEntry>) -> Void) {
         let refreshDate = Calendar.current.date(byAdding: .minute, value: 15, to: .now) ?? .now.addingTimeInterval(900)
-
-        if #available(iOSApplicationExtension 17.0, *) {
-            Task {
-                let rawBundle = BiziSurfaceStore.readSnapshotBundle()
-                let bundle: AppleSurfaceSnapshotBundle?
-                if let rawBundle, let location = await WidgetLocationProvider.fetchLocation() {
-                    bundle = rawBundle.rebasedToLocation(
-                        latitude: location.coordinate.latitude,
-                        longitude: location.coordinate.longitude
-                    )
-                } else {
-                    bundle = rawBundle
-                }
-                let entry = SurfaceEntry(date: .now, bundle: bundle ?? sampleBundle)
-                completion(Timeline(entries: [entry], policy: .after(refreshDate)))
-            }
-        } else {
-            let entry = SurfaceEntry(date: .now, bundle: BiziSurfaceStore.readSnapshotBundle() ?? sampleBundle)
-            completion(Timeline(entries: [entry], policy: .after(refreshDate)))
-        }
+        let bundle = rebasedSnapshot(BiziSurfaceStore.readSnapshotBundle())
+        let entry = SurfaceEntry(date: .now, bundle: bundle ?? sampleBundle)
+        completion(Timeline(entries: [entry], policy: .after(refreshDate)))
     }
+}
+
+/// Uses the location already stored in the shared snapshot instead of asking the
+/// widget extension for its own location permission on first launch.
+private func rebasedSnapshot(_ rawBundle: AppleSurfaceSnapshotBundle?) -> AppleSurfaceSnapshotBundle? {
+    guard let rawBundle,
+          rawBundle.state.hasLocationPermission,
+          let latitude = rawBundle.state.userLatitude,
+          let longitude = rawBundle.state.userLongitude
+    else {
+        return rawBundle
+    }
+    return rawBundle.rebasedToLocation(latitude: latitude, longitude: longitude)
 }
 
 @main
@@ -243,16 +238,7 @@ private struct ConfigurableStationTimelineProvider: AppIntentTimelineProvider {
 
     func timeline(for configuration: ConfigurableStationIntent, in context: Context) async -> Timeline<ConfigurableStationEntry> {
         let refreshDate = Calendar.current.date(byAdding: .minute, value: 15, to: .now) ?? .now.addingTimeInterval(900)
-        let rawBundle = BiziSurfaceStore.readSnapshotBundle()
-        let bundle: AppleSurfaceSnapshotBundle?
-        if let rawBundle, let location = await WidgetLocationProvider.fetchLocation() {
-            bundle = rawBundle.rebasedToLocation(
-                latitude: location.coordinate.latitude,
-                longitude: location.coordinate.longitude
-            )
-        } else {
-            bundle = rawBundle
-        }
+        let bundle = rebasedSnapshot(BiziSurfaceStore.readSnapshotBundle())
         let entry = ConfigurableStationEntry(
             date: .now,
             bundle: bundle ?? sampleBundle,
@@ -780,32 +766,6 @@ private func statusColor(_ level: AppleSurfaceStatusLevel) -> Color {
 // MARK: - Widget Location Support
 
 @available(iOSApplicationExtension 17.0, *)
-private enum WidgetLocationProvider {
-    /// Attempts to get a fresh location with a 3-second timeout.
-    /// Returns nil if location is unavailable or times out.
-    static func fetchLocation() async -> CLLocation? {
-        await withTaskGroup(of: CLLocation?.self) { group in
-            group.addTask {
-                do {
-                    for try await update in CLLocationUpdate.liveUpdates(.default) {
-                        if let location = update.location {
-                            return location
-                        }
-                    }
-                } catch {}
-                return nil
-            }
-            group.addTask {
-                try? await Task.sleep(nanoseconds: 3_000_000_000)
-                return nil
-            }
-            let result = await group.next() ?? nil
-            group.cancelAll()
-            return result
-        }
-    }
-}
-
 private func haversineDistance(lat1: Double, lon1: Double, lat2: Double, lon2: Double) -> Int {
     let R = 6_371_000.0
     let dLat = (lat2 - lat1) * .pi / 180

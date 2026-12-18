@@ -50,8 +50,9 @@ struct BiciRadarApp: App {
                         reason: "initial app appear",
                         forceDataRefresh: false
                     )
-                    // Ask for notification permission so the backend push can be shown.
-                    requestNotificationPermission()
+                    // Register for APNs silently; notification authorization is requested in
+                    // context by the shared alert/routine flow, never on first launch.
+                    UIApplication.shared.registerForRemoteNotifications()
                 }
                 .onOpenURL { url in
                     guard let request = AppleDeepLinkParser.parse(url) else { return }
@@ -99,15 +100,6 @@ struct BiciRadarApp: App {
     private func applyPendingLaunchRequest() {
         guard let request = AppleLaunchRequestStore.shared.takePendingRequest() else { return }
         composeWrapper.updateLaunchRequest(request: request)
-    }
-
-    private func requestNotificationPermission() {
-        Task {
-            await BiziNotificationService.shared.requestAuthorization()
-            await MainActor.run {
-                UIApplication.shared.registerForRemoteNotifications()
-            }
-        }
     }
 
     @MainActor
