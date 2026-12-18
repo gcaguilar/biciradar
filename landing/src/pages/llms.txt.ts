@@ -13,6 +13,8 @@ export const GET: APIRoute = ({ site }) => {
   );
   const madridUrl = absolutePageUrl('/madrid-bicimad', siteUrl, import.meta.env.BASE_URL);
   const barcelonaUrl = absolutePageUrl('/barcelona-bicing', siteUrl, import.meta.env.BASE_URL);
+  const zaragozaUrl = absolutePageUrl('/zaragoza-bizi', siteUrl, import.meta.env.BASE_URL);
+  const pressUrl = absolutePageUrl('/prensa/', siteUrl, import.meta.env.BASE_URL);
   const aboutUrl = absolutePageUrl('/sobre-biciradar', siteUrl, import.meta.env.BASE_URL);
   const editorialUrl = absolutePageUrl('/politica-editorial', siteUrl, import.meta.env.BASE_URL);
   const contactUrl = absolutePageUrl('/contacto', siteUrl, import.meta.env.BASE_URL);
@@ -31,6 +33,8 @@ export const GET: APIRoute = ({ site }) => {
 - Home: ${homeUrl}
 - Madrid: ${madridUrl}
 - Barcelona: ${barcelonaUrl}
+- Zaragoza: ${zaragozaUrl}
+- Press kit: ${pressUrl}
 - Product reference: ${complementUrl}
 - About: ${aboutUrl}
 - Editorial policy: ${editorialUrl}

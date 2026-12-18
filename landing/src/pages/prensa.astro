@@ -1,0 +1,78 @@
+---
+import InfoPage from '../components/marketing/InfoPage.astro';
+import StoreButtons from '../components/marketing/StoreButtons.astro';
+import { getLocalizedCityLinks } from '../lib/marketing-pages';
+import { siteConfig } from '../lib/site-config';
+import { withBase } from '../utils/paths';
+
+const base = import.meta.env.BASE_URL;
+const iconHref = withBase('/favicon.svg', base);
+const designHref = `${siteConfig.githubUrl}/blob/main/design/biciradar-app-icon-source.png`;
+const linkClass = 'font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700';
+const featuredCities = getLocalizedCityLinks('es').filter(({ key }) =>
+  key === 'madrid' || key === 'barcelona' || key === 'zaragoza',
+);
+---
+
+<InfoPage
+  title="Kit de prensa de BiciRadar | Recursos y contacto"
+  description="Descripciones, icono, enlaces de descarga y contacto para hablar de BiciRadar, la app independiente de bici pública."
+  canonicalPath="/prensa/"
+  heading="Kit de prensa de BiciRadar"
+  kicker="Para medios y colaboradores"
+>
+  <h2 class="text-2xl font-bold tracking-tight text-slate-950">Descripción breve</h2>
+  <p>
+    BiciRadar es una app independiente y gratuita para saber si hay bicis o huecos libres en tu
+    estación de bici pública antes de salir.
+  </p>
+
+  <h2 class="text-2xl font-bold tracking-tight text-slate-950">Descripción ampliada</h2>
+  <p>
+    BiciRadar reúne datos abiertos de redes de bici pública en ciudades españolas. Permite consultar
+    estaciones cercanas, guardar Casa, Trabajo y favoritas, y buscar otra estación si la habitual
+    está vacía o llena. No hace falta una cuenta para consultar estaciones. Para recibir avisos de
+    disponibilidad, hay que iniciar sesión y activar las notificaciones.
+  </p>
+  <p>
+    Está disponible para iPhone y Android, con aplicaciones para Apple Watch y Wear OS. La
+    disponibilidad se actualiza al ritmo de cada operador. BiciRadar complementa a las apps oficiales:
+    no gestiona alquileres, abonos ni pagos.
+  </p>
+
+  <h2 class="text-2xl font-bold tracking-tight text-slate-950">Recursos gráficos</h2>
+  <div class="flex flex-wrap items-center gap-5 rounded-2xl border border-slate-200 p-4">
+    <img src={iconHref} width="64" height="64" alt="Icono de BiciRadar: bicicleta blanca sobre fondo azul" />
+    <ul class="space-y-1">
+      <li><a class={linkClass} href={iconHref} download="biciradar-icono.svg">Descargar icono web (SVG)</a></li>
+      <li><a class={linkClass} href={designHref}>Ver original del icono de la app (PNG, GitHub)</a></li>
+    </ul>
+  </div>
+  <p>Consulta las capturas publicadas en las fichas de App Store y Google Play.</p>
+
+  <h2 class="text-2xl font-bold tracking-tight text-slate-950">Ciudades y descargas</h2>
+  <p>
+    Páginas de ejemplo:
+    {featuredCities.map(({ href, label }, index) => (
+      <>{index > 0 && ' · '}<a class={linkClass} href={withBase(href, base)}>{label}</a></>
+    ))}.
+    <a class={linkClass} href={withBase('/#ciudades', base)}>Ver más ciudades y redes</a>.
+  </p>
+  <StoreButtons
+    appStoreHref={siteConfig.appStoreUrl}
+    playStoreHref={siteConfig.playStoreUrl}
+    appStoreLabel="Descargar en App Store"
+    playStoreLabel="Descargar en Google Play"
+    placement="press_kit"
+  />
+
+  <h2 class="text-2xl font-bold tracking-tight text-slate-950">Autor, código y contacto</h2>
+  <p>
+    BiciRadar es un proyecto de código abierto mantenido por Guillermo Castella.
+    <a class={linkClass} href={withBase('/sobre-biciradar/', base)}>Más sobre el proyecto y su autor</a>.
+  </p>
+  <ul class="list-disc space-y-1 pl-5">
+    <li><a class={linkClass} href={siteConfig.githubUrl}>Repositorio de BiciRadar en GitHub</a></li>
+    <li><a class={linkClass} href={withBase('/contacto/', base)}>Contacto para consultas de prensa</a></li>
+  </ul>
+</InfoPage>

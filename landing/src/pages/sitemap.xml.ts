@@ -38,6 +38,11 @@ const routes = [
     priority: '0.3',
   },
   {
+    path: '/prensa/',
+    changefreq: 'monthly',
+    priority: '0.4',
+  },
+  {
     path: '/contacto',
     changefreq: 'yearly',
     priority: '0.3',
