@@ -1,6 +1,7 @@
 ---
 import type { LocaleContent } from '../../content/marketing/types';
 import type { CityKey } from '../../content/marketing/types';
+import { discoveryCopy } from '../../content/marketing/discovery-copy';
 import FaqList from './FaqList.astro';
 import PageHeader from './PageHeader.astro';
 import PhoneShot from './PhoneShot.astro';
@@ -8,6 +9,7 @@ import SiteFooter from './SiteFooter.astro';
 import StoreButtons from './StoreButtons.astro';
 import Icon from '../Icon.astro';
 import { appStoreUrlForLocale, playStoreUrlForLocale } from '../../lib/site-config';
+import { withBase } from '../../utils/paths';
 
 interface LanguageLink {
   href: string;
@@ -30,12 +32,17 @@ interface Props {
   canonicalUrl: string;
 }
 
-const { content, languageLinks, homeHref, cityLinks, canonicalUrl } = Astro.props;
+const { content, languageLinks, homeHref, cityLinks: cityRoutes, canonicalUrl } = Astro.props;
+const cityLinks = cityRoutes.map((city) => ({
+  ...city,
+  href: withBase(city.href, import.meta.env.BASE_URL),
+}));
 const { home } = content;
+const discovery = discoveryCopy[content.locale];
 const appStoreHref = appStoreUrlForLocale(content.locale);
 const playStoreHref = playStoreUrlForLocale(content.locale);
 const [benefitsId, showcaseId, howId, citiesId, faqId] = home.header.sections.map((item) => item.id);
-const cityHrefByKey = new Map(cityLinks.map((item) => [item.key, item.href]));
+const cityLinkByKey = new Map(cityLinks.map((item) => [item.key, item]));
 const featuredKeys = new Set(home.cities.items.map((city) => city.key));
 const otherCities = cityLinks.filter((city) => !featuredKeys.has(city.key));
 const webMcpConfig = {
@@ -86,6 +93,10 @@ const webMcpConfig = {
             placement="hero"
           />
           <p class="text-sm font-medium text-slate-600">{home.hero.microcopy}</p>
+          <a class="inline-flex min-h-11 items-center gap-2 font-semibold text-slate-800 underline underline-offset-4 hover:text-sky-800" href={`#${citiesId}`}>
+            <Icon name="pin" class="size-4" />
+            {discovery.findCity}
+          </a>
         </div>
 
         <ul class="flex flex-wrap gap-2" aria-label={home.hero.microcopy}>
@@ -102,6 +113,72 @@ const webMcpConfig = {
         <PhoneShot shot="map" alt={home.hero.screenshotAlt} priority sizes="(min-width: 1024px) 320px, 300px" />
       </div>
     </div>
+  </section>
+
+  <section class="marketing-shell" id={citiesId} aria-labelledby="cities-title" data-city-finder data-results-template={discovery.results}>
+    <div class="space-y-3">
+      <h2 id="cities-title" class="marketing-section-title">{home.cities.title}</h2>
+      <p class="max-w-3xl text-base leading-7 text-slate-600">{home.cities.description}</p>
+    </div>
+
+    <div class="mt-5 max-w-md space-y-2" data-city-filter-controls hidden>
+      <label class="block text-sm font-semibold text-slate-800" for="city-filter">
+        {discovery.filterLabel}
+      </label>
+      <input
+        id="city-filter"
+        type="search"
+        class="w-full rounded-xl border border-slate-400 bg-white px-4 py-3 text-slate-950 focus-visible:outline-2 focus-visible:outline-sky-700"
+        placeholder={discovery.filterPlaceholder}
+        autocomplete="off"
+        spellcheck="false"
+        data-city-filter-input
+      />
+    </div>
+    <p class="sr-only" role="status" data-city-filter-status></p>
+    <p class="mt-3 text-sm text-slate-700" data-city-filter-empty hidden>{discovery.noResults}</p>
+
+    <div class="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-city-filter-group>
+      {home.cities.items.map((city) => (
+        <a
+          class="marketing-city-card"
+          href={cityLinkByKey.get(city.key)?.href}
+          data-track-event="city_page_click"
+          data-track-city-key={city.key}
+          data-track-placement="home_featured"
+          data-city-filter-label={`${city.name} ${city.system} ${cityLinkByKey.get(city.key)?.label ?? ''}`}
+        >
+          <div class="space-y-2">
+            <p class="text-sm font-semibold text-sky-700">{city.name} · {city.system}</p>
+            <h3 class="marketing-card-title">{city.description}</h3>
+          </div>
+          <span class="text-sm font-semibold text-slate-950">{content.common.cityPageCta}</span>
+        </a>
+      ))}
+    </div>
+
+    {otherCities.length > 0 && (
+      <div class="mt-6" data-city-filter-group>
+        <p class="text-sm font-semibold text-slate-700">{home.cities.otherCitiesLabel}</p>
+        <ul class="mt-3 flex flex-wrap gap-2">
+          {otherCities.map((city) => (
+            <li data-city-filter-label={city.label}>
+              <a
+                class="inline-flex min-h-10 items-center rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 transition hover:border-slate-900 hover:text-slate-950"
+                href={city.href}
+                data-track-event="city_page_click"
+                data-track-city-key={city.key}
+                data-track-placement="home_other"
+              >
+                {city.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
+
+    <p class="mt-4 text-sm text-slate-600">{home.cities.moreLabel}</p>
   </section>
 
   <section class="marketing-shell" id={benefitsId} aria-labelledby="benefits-title">
@@ -161,54 +238,6 @@ const webMcpConfig = {
         </li>
       ))}
     </ol>
-  </section>
-
-  <section class="marketing-shell" id={citiesId} aria-labelledby="cities-title">
-    <div class="space-y-3">
-      <h2 id="cities-title" class="marketing-section-title">{home.cities.title}</h2>
-      <p class="max-w-3xl text-base leading-7 text-slate-600">{home.cities.description}</p>
-    </div>
-
-    <div class="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {home.cities.items.map((city) => (
-        <a
-          class="marketing-city-card"
-          href={cityHrefByKey.get(city.key)}
-          data-track-event="city_page_click"
-          data-track-city-key={city.key}
-          data-track-placement="home_featured"
-        >
-          <div class="space-y-2">
-            <p class="text-sm font-semibold text-sky-700">{city.name} · {city.system}</p>
-            <h3 class="marketing-card-title">{city.description}</h3>
-          </div>
-          <span class="text-sm font-semibold text-slate-950">{content.common.cityPageCta}</span>
-        </a>
-      ))}
-    </div>
-
-    {otherCities.length > 0 && (
-      <div class="mt-6">
-        <p class="text-sm font-semibold text-slate-700">{home.cities.otherCitiesLabel}</p>
-        <ul class="mt-3 flex flex-wrap gap-2">
-          {otherCities.map((city) => (
-            <li>
-              <a
-                class="inline-flex min-h-10 items-center rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 transition hover:border-slate-900 hover:text-slate-950"
-                href={city.href}
-                data-track-event="city_page_click"
-                data-track-city-key={city.key}
-                data-track-placement="home_other"
-              >
-                {city.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    )}
-
-    <p class="mt-4 text-sm text-slate-600">{home.cities.moreLabel}</p>
   </section>
 
   <section class="marketing-shell" id="fuentes" aria-labelledby="sources-title">
@@ -337,3 +366,5 @@ const webMcpConfig = {
 <script>
   import '../../scripts/webmcp';
 </script>
+
+<script src="../../scripts/city-finder.ts"></script>
