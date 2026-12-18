@@ -299,7 +299,7 @@ export const en = {
         {
           question: 'Is it free? Do I need an account?',
           answer:
-            'It is free to download and use. You can check stations, save favorites and use widgets without an account. The account is optional and only needed for routines and trip monitoring, which are watched from our server.',
+            'It is free to download and use. You can check stations, save favorites and use widgets without an account. To receive availability alerts, sign in and allow notifications. Routines and trip monitoring also require an account.',
         },
         {
           question: 'Does it replace my city’s official app?',

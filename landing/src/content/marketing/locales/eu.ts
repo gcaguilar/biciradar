@@ -269,7 +269,7 @@ export const eu = {
         {
           question: 'Doakoa da? Kontua sortu behar dut?',
           answer:
-            'Doan deskargatzen eta erabiltzen da. Geltokiak kontsultatu, gogokoak gorde eta widgetak erabil ditzakezu konturik gabe. Kontua aukerakoa da eta errutinetarako eta bidaien jarraipenerako bakarrik behar da, gure zerbitzaritik zaintzen direlako.',
+            'Doan deskargatzen eta erabiltzen da. Geltokiak kontsultatu, gogokoak gorde eta widgetak erabil ditzakezu konturik gabe. Erabilgarritasun-abisuak jasotzeko, hasi saioa eta baimendu jakinarazpenak. Errutinek eta bidaien jarraipenak ere kontua behar dute.',
         },
         {
           question: 'Nire hiriko aplikazio ofiziala ordezkatzen du?',

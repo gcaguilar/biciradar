@@ -269,7 +269,7 @@ export const gl = {
         {
           question: 'É gratis? Necesito crear unha conta?',
           answer:
-            'Descárgase e úsase gratis. Podes consultar estacións, gardar favoritas e usar widgets sen conta. A conta é opcional e só fai falta para as rutinas e o seguimento de traxectos, que se vixían desde o noso servidor.',
+            'Descárgase e úsase gratis. Podes consultar estacións, gardar favoritas e usar widgets sen conta. Para recibir avisos de dispoñibilidade, inicia sesión e permite as notificacións. As rutinas e o seguimento de traxectos tamén requiren unha conta.',
         },
         {
           question: 'Substitúe a app oficial da miña cidade?',

@@ -300,7 +300,7 @@ export const es = {
         {
           question: '¿Es gratis? ¿Necesito crear una cuenta?',
           answer:
-            'Se descarga y se usa gratis. Puedes consultar estaciones, guardar favoritas y usar widgets sin cuenta. La cuenta es opcional y solo hace falta para las rutinas y el seguimiento de trayectos, que se vigilan desde nuestro servidor.',
+            'Se descarga y se usa gratis. Puedes consultar estaciones, guardar favoritas y usar widgets sin cuenta. Para recibir avisos de disponibilidad, inicia sesión y permite las notificaciones. Las rutinas y el seguimiento de trayectos también requieren cuenta.',
         },
         {
           question: '¿Sustituye a la app oficial de mi ciudad?',
@@ -386,7 +386,7 @@ export const es = {
         'Comprueba bicis y huecos en estaciones clave de Madrid y evita viajes innecesarios hacia bases vacías o llenas.',
       benefitsTitle: 'Beneficios locales',
       benefits: [
-        { title: 'Decide antes de bajar a la calle', description: 'Abre BiciMAD y confirma si tu base habitual te compensa antes de salir.' },
+        { title: 'Decide antes de bajar a la calle', description: 'Abre BiciRadar y comprueba si tu estación habitual de BiciMAD tiene bicis antes de bajar a la calle.' },
         { title: 'Evita el cambio de estación a última hora', description: 'Si esa base no encaja, eliges otra antes de perder tiempo ya en marcha.' },
         { title: 'Resuelve la duda en un vistazo', description: 'Favoritos, alertas y accesos rápidos te dan la respuesta sin fricción.' },
       ],

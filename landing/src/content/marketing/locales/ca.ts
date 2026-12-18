@@ -271,7 +271,7 @@ export const ca = {
         {
           question: 'És gratis? Necessito crear un compte?',
           answer:
-            'Es descarrega i s’usa gratis. Pots consultar estacions, desar preferides i usar widgets sense compte. El compte és opcional i només cal per a les rutines i el seguiment de trajectes, que es vigilen des del nostre servidor.',
+            'Es descarrega i s’usa gratis. Pots consultar estacions, desar preferides i usar widgets sense compte. Per rebre avisos de disponibilitat, inicia la sessió i permet les notificacions. Les rutines i el seguiment de trajectes també requereixen un compte.',
         },
         {
           question: 'Substitueix l’app oficial de la meva ciutat?',
