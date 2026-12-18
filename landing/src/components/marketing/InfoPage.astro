@@ -39,7 +39,9 @@ const infoRouteMeta =
       ? { pageKind: 'info', routeKey: 'about' }
       : canonicalPath === '/politica-editorial/'
         ? { pageKind: 'info', routeKey: 'editorial_policy' }
-        : { pageKind: 'info', routeKey: 'page' };
+        : canonicalPath === '/prensa/'
+          ? { pageKind: 'info', routeKey: 'press_kit' }
+          : { pageKind: 'info', routeKey: 'page' };
 ---
 
 <Layout

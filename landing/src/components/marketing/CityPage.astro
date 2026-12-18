@@ -1,6 +1,7 @@
 ---
 import type { CityKey, LocaleContent } from '../../content/marketing/types';
 import { discoveryCopy } from '../../content/marketing/discovery-copy';
+import { getCityTripTip } from '../../content/marketing/city-trip-tips';
 import HeroMockup from './HeroMockup.astro';
 import PageHeader from './PageHeader.astro';
 import Icon from '../Icon.astro';
@@ -33,6 +34,7 @@ const city = content.cityPages[cityKey];
 const discovery = discoveryCopy[content.locale];
 const cityMessaging = getCityPageMessaging(content.locale, cityKey, city);
 const faqItems = getCityPageFaqItems(content, cityKey);
+const tripTip = getCityTripTip(cityKey, content.locale);
 const otherCityLinks = getLocalizedCityLinks(content.locale).filter((item) => item.key !== cityKey);
 const { appStoreHref, playStoreHref } = cityStoreUrls(cityKey, content.locale);
 ---
@@ -120,6 +122,18 @@ const { appStoreHref, playStoreHref } = cityStoreUrls(cityKey, content.locale);
       ))}
     </div>
   </section>
+
+  {tripTip && (
+    <section class="marketing-shell" aria-labelledby="city-trip-tip-title">
+      <div class="marketing-card max-w-3xl space-y-3">
+        <h2 id="city-trip-tip-title" class="marketing-card-title">{tripTip.title}</h2>
+        <p class="marketing-card-copy">{tripTip.body}</p>
+        <a class="font-semibold text-slate-900 underline underline-offset-2 hover:text-sky-700" href={tripTip.href}>
+          {tripTip.sourceLabel}
+        </a>
+      </div>
+    </section>
+  )}
 
   <section class="marketing-shell">
     <div class="space-y-3">
