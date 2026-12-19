@@ -54,6 +54,7 @@ import platform.Foundation.NSBundle
 import platform.Foundation.NSClassFromString
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSHomeDirectory
+import platform.Foundation.NSLock
 import platform.Foundation.NSURL
 import platform.Foundation.NSUserDefaults
 import platform.MapKit.MKLaunchOptionsDirectionsModeCycling
@@ -139,16 +140,21 @@ class IOSPlatformBindings(
   override val assistantIntentResolver = DefaultAssistantIntentResolver()
   override val databaseFactory: DatabaseFactory =
     object : DatabaseFactory {
-      @kotlin.concurrent.Volatile private var database: BiciRadarDatabase? = null
+      private val lock = NSLock()
+      private var database: BiciRadarDatabase? = null
 
       override fun create(json: Json): BiciRadarDatabase? {
-        if (database == null) {
+        lock.lock()
+        try {
+          database?.let { return it }
           val driver = createNativeDriver()
           val db = BiciRadarDatabase(driver)
           LegacyBlobToRelationalMigration.ensure(driver, db, json)
           database = db
+          return db
+        } finally {
+          lock.unlock()
         }
-        return database
       }
     }
   override val fileSystem: FileSystem = fileSystemInstance

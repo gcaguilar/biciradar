@@ -9,6 +9,8 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -48,34 +50,52 @@ class BootstrapSession(
   private val subscriptionSyncService: SubscriptionSyncService,
   private val authProvider: AuthProvider,
 ) : SessionBootstrap {
+  private val localBootstrapMutex = Mutex()
+
   override suspend fun execute() {
     coroutineScope {
-      // Settings is the critical local bootstrap: authentication, favorites and the
-      // optional repositories must not prevent recovering from a settings failure.
-      val settingsBootstrap = async(Dispatchers.Default) { settingsRepository.bootstrap() }
-      val authBootstrap = async(Dispatchers.Default) { ignoreFailures { authProvider.bootstrap() } }
-      val favoritesBootstrap = async(Dispatchers.Default) { ignoreFailures { favoritesRepository.bootstrap() } }
-      val alertsBootstrap = async(Dispatchers.Default) { ignoreFailures { savedPlaceAlertsRepository.bootstrap() } }
-      val surfaceSnapshotBootstrap =
-        async(Dispatchers.Default) {
-          ignoreFailures { surfaceSnapshotRepository.bootstrap() }
-        }
-      val routinesBootstrap = async(Dispatchers.Default) { ignoreFailures { routineRepository.bootstrap() } }
-
-      // Surface monitoring restores sessions from the snapshot restored above.
-      surfaceSnapshotBootstrap.await()
-      val monitoringBootstrap =
-        async(Dispatchers.Default) {
-          ignoreFailures { surfaceMonitoringRepository.bootstrap() }
-        }
-
-      settingsBootstrap.await()
+      val authBootstrap =
+        async(Dispatchers.Default) { ignoreFailures { authProvider.bootstrap() } }
+      bootstrapLocalData()
       authBootstrap.await()
-      favoritesBootstrap.await()
-      alertsBootstrap.await()
-      routinesBootstrap.await()
-      monitoringBootstrap.await()
       runCatching { subscriptionSyncService.start() }
+    }
+  }
+
+  /**
+   * Opens/migrates the local database and bootstraps persisted repositories without
+   * touching the network or requiring an authenticated session.
+   *
+   * Shells can run this off the UI thread while showing the startup splash. The work
+   * is idempotent: the later [execute] call only skips already-bootstrapped repositories.
+   */
+  suspend fun bootstrapLocalData() {
+    localBootstrapMutex.withLock {
+      coroutineScope {
+        // Settings is the critical local bootstrap: favorites and the optional
+        // repositories must not prevent recovering from a settings failure.
+        val settingsBootstrap = async(Dispatchers.Default) { settingsRepository.bootstrap() }
+        val favoritesBootstrap = async(Dispatchers.Default) { ignoreFailures { favoritesRepository.bootstrap() } }
+        val alertsBootstrap = async(Dispatchers.Default) { ignoreFailures { savedPlaceAlertsRepository.bootstrap() } }
+        val surfaceSnapshotBootstrap =
+          async(Dispatchers.Default) {
+            ignoreFailures { surfaceSnapshotRepository.bootstrap() }
+          }
+        val routinesBootstrap = async(Dispatchers.Default) { ignoreFailures { routineRepository.bootstrap() } }
+
+        // Surface monitoring restores sessions from the snapshot restored above.
+        surfaceSnapshotBootstrap.await()
+        val monitoringBootstrap =
+          async(Dispatchers.Default) {
+            ignoreFailures { surfaceMonitoringRepository.bootstrap() }
+          }
+
+        settingsBootstrap.await()
+        favoritesBootstrap.await()
+        alertsBootstrap.await()
+        routinesBootstrap.await()
+        monitoringBootstrap.await()
+      }
     }
   }
 }

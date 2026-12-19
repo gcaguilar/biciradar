@@ -17,9 +17,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
@@ -28,6 +30,7 @@ import com.gcaguilar.biciradar.core.EmbeddedMapProvider
 import com.gcaguilar.biciradar.core.PlatformBindings
 import com.gcaguilar.biciradar.core.PreferredMapApp
 import com.gcaguilar.biciradar.core.SharedGraph
+import com.gcaguilar.biciradar.core.ThemePreference
 import com.gcaguilar.biciradar.core.TripRepository
 import com.gcaguilar.biciradar.core.isGoogleMapsReady
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.*
@@ -54,7 +57,10 @@ import com.gcaguilar.biciradar.mobileui.viewmodel.AppRootUiState
 import com.gcaguilar.biciradar.mobileui.viewmodel.AppRootViewModel
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Creates and remembers the navigation configuration.
@@ -177,6 +183,34 @@ fun BiziMobileApp(
         }
       }
     }
+  if (useInAppStartupSplash) {
+    var localStartupPrepared by remember(resolvedGraph) { mutableStateOf(false) }
+    if (!localStartupPrepared) {
+      ThemeProvider(mobilePlatform, ThemePreference.System) {
+        Surface(
+          modifier = modifier.fillMaxSize().biziTestTagsAsResourceId(),
+          color = pageBackgroundColor(mobilePlatform),
+        ) {
+          StartupSplashScreen(mobilePlatform = mobilePlatform)
+        }
+      }
+      LaunchedEffect(resolvedGraph) {
+        // Open/migrate the database and import legacy files off the UI thread so the
+        // splash frame is never held behind old persisted data.
+        withContext(Dispatchers.Default) {
+          try {
+            resolvedGraph.bootstrapSession.bootstrapLocalData()
+          } catch (cancellation: CancellationException) {
+            throw cancellation
+          } catch (_: Throwable) {
+            // The in-app bootstrap will retry and surface any persistent failure.
+          }
+        }
+        localStartupPrepared = true
+      }
+      return
+    }
+  }
   val themePreference by resolvedGraph.observeSettings.themePreference.collectAsState()
   val scope = rememberCoroutineScope()
 
@@ -239,12 +273,16 @@ fun BiziMobileApp(
       ) {
         when {
           !appRootUiState.settingsBootstrapped -> {
-            // Loading state while settings are being initialized
-            Box(
-              modifier = Modifier.fillMaxSize(),
-              contentAlignment = Alignment.Center,
-            ) {
-              LoadingIndicator()
+            if (useInAppStartupSplash) {
+              StartupSplashScreen(mobilePlatform = mobilePlatform)
+            } else {
+              // Loading state while settings are being initialized
+              Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+              ) {
+                LoadingIndicator()
+              }
             }
           }
 

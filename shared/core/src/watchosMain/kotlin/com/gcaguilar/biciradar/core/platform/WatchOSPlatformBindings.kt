@@ -36,6 +36,7 @@ import kotlinx.serialization.json.Json
 import okio.FileSystem
 import platform.Foundation.NSBundle
 import platform.Foundation.NSHomeDirectory
+import platform.Foundation.NSLock
 import platform.Foundation.NSURL
 import platform.Foundation.NSUserDefaults
 import platform.WatchConnectivity.WCSession
@@ -59,17 +60,22 @@ class WatchOSPlatformBindings(
       ?.trim()
       ?.takeIf { it.isNotBlank() } ?: "unknown"
   override val assistantIntentResolver = DefaultAssistantIntentResolver()
+  private val databaseLock = NSLock()
   private var database: BiciRadarDatabase? = null
   override val databaseFactory: DatabaseFactory =
     object : DatabaseFactory {
       override fun create(json: Json): BiciRadarDatabase? {
-        if (database == null) {
+        databaseLock.lock()
+        try {
+          database?.let { return it }
           val driver = createNativeDriver()
           val db = BiciRadarDatabase(driver)
           LegacyBlobToRelationalMigration.ensure(driver, db, json)
           database = db
+          return db
+        } finally {
+          databaseLock.unlock()
         }
-        return database
       }
     }
   override val fileSystem: FileSystem = FileSystem.SYSTEM
@@ -174,12 +180,12 @@ private class WatchOSSyncBridge : WatchSyncBridge {
     memScoped {
       session.updateApplicationContext(
         buildMap {
-          put(WatchOSFavoritesCache.contextKey, snapshot.favoriteIds.toList())
-          snapshot.homeStationId?.let { put(WatchOSFavoritesCache.homeContextKey, it) }
-          snapshot.workStationId?.let { put(WatchOSFavoritesCache.workContextKey, it) }
+          put(WatchOSFavoritesCache.CONTEXT_KEY, snapshot.favoriteIds.toList())
+          snapshot.homeStationId?.let { put(WatchOSFavoritesCache.HOME_CONTEXT_KEY, it) }
+          snapshot.workStationId?.let { put(WatchOSFavoritesCache.WORK_CONTEXT_KEY, it) }
           runCatching { Json { ignoreUnknownKeys = true }.encodeToString(snapshot) }
             .getOrNull()
-            ?.let { put(WatchOSFavoritesCache.snapshotContextKey, it) }
+            ?.let { put(WatchOSFavoritesCache.SNAPSHOT_CONTEXT_KEY, it) }
         },
         error = alloc<ObjCObjectVar<platform.Foundation.NSError?>>().ptr,
       )
@@ -198,37 +204,37 @@ private class WatchOSSyncBridge : WatchSyncBridge {
 }
 
 private object WatchOSFavoritesCache {
-  const val cacheKey = "bizizaragoza.watch.favorite_ids"
-  const val contextKey = "favorite_ids"
-  const val homeCacheKey = "bizizaragoza.watch.home_station_id"
-  const val workCacheKey = "bizizaragoza.watch.work_station_id"
-  const val homeContextKey = "home_station_id"
-  const val workContextKey = "work_station_id"
-  const val snapshotCacheKey = "bizizaragoza.watch.favorite_categories_v2"
-  const val snapshotContextKey = "favorite_categories_v2"
+  const val CACHE_KEY = "bizizaragoza.watch.favorite_ids"
+  const val CONTEXT_KEY = "favorite_ids"
+  const val HOME_CACHE_KEY = "bizizaragoza.watch.home_station_id"
+  const val WORK_CACHE_KEY = "bizizaragoza.watch.work_station_id"
+  const val HOME_CONTEXT_KEY = "home_station_id"
+  const val WORK_CONTEXT_KEY = "work_station_id"
+  const val SNAPSHOT_CACHE_KEY = "bizizaragoza.watch.favorite_categories_v2"
+  const val SNAPSHOT_CONTEXT_KEY = "favorite_categories_v2"
 
   fun read(): FavoritesSyncSnapshot =
     FavoritesSyncSnapshot(
       favoriteIds =
         NSUserDefaults.standardUserDefaults
-          .arrayForKey(cacheKey)
+          .arrayForKey(CACHE_KEY)
           .orEmpty()
           .filterIsInstance<String>()
           .toSet(),
-      homeStationId = NSUserDefaults.standardUserDefaults.stringForKey(homeCacheKey),
-      workStationId = NSUserDefaults.standardUserDefaults.stringForKey(workCacheKey),
+      homeStationId = NSUserDefaults.standardUserDefaults.stringForKey(HOME_CACHE_KEY),
+      workStationId = NSUserDefaults.standardUserDefaults.stringForKey(WORK_CACHE_KEY),
     ).let { legacy ->
-      val encoded = NSUserDefaults.standardUserDefaults.stringForKey(snapshotCacheKey) ?: return@let legacy
+      val encoded = NSUserDefaults.standardUserDefaults.stringForKey(SNAPSHOT_CACHE_KEY) ?: return@let legacy
       runCatching { Json { ignoreUnknownKeys = true }.decodeFromString<FavoritesSyncSnapshot>(encoded) }
         .getOrNull() ?: legacy
     }
 
   fun persist(snapshot: FavoritesSyncSnapshot) {
-    NSUserDefaults.standardUserDefaults.setObject(snapshot.favoriteIds.toList(), forKey = cacheKey)
-    NSUserDefaults.standardUserDefaults.setObject(snapshot.homeStationId, forKey = homeCacheKey)
-    NSUserDefaults.standardUserDefaults.setObject(snapshot.workStationId, forKey = workCacheKey)
+    NSUserDefaults.standardUserDefaults.setObject(snapshot.favoriteIds.toList(), forKey = CACHE_KEY)
+    NSUserDefaults.standardUserDefaults.setObject(snapshot.homeStationId, forKey = HOME_CACHE_KEY)
+    NSUserDefaults.standardUserDefaults.setObject(snapshot.workStationId, forKey = WORK_CACHE_KEY)
     val encoded = runCatching { Json { ignoreUnknownKeys = true }.encodeToString(snapshot) }.getOrNull()
-    NSUserDefaults.standardUserDefaults.setObject(encoded, forKey = snapshotCacheKey)
+    NSUserDefaults.standardUserDefaults.setObject(encoded, forKey = SNAPSHOT_CACHE_KEY)
   }
 }
 
