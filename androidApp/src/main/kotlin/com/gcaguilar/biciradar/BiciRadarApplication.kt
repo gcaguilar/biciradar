@@ -2,33 +2,21 @@ package com.gcaguilar.biciradar
 
 import android.app.Application
 import androidx.work.Configuration
-import androidx.work.WorkManager
 
-class BiciRadarApplication : Application() {
+class BiciRadarApplication :
+  Application(),
+  Configuration.Provider {
   override fun onCreate() {
     super.onCreate()
     BiziAppGraph.initialize(this)
-    initializeWorkManagerSafely()
-    WidgetRefreshWorker.reconcile(this)
-    WidgetRefreshWorker.scheduleImmediate(this)
   }
 
-  private fun initializeWorkManagerSafely() {
-    val configuration = Configuration.Builder().build()
-    runCatching {
-      WorkManager.initialize(this, configuration)
-    }.recoverCatching {
-      // Some upgrades can leave WorkManager's internal Room DB in a bad state.
-      purgeWorkManagerDatabaseFiles()
-      WorkManager.initialize(this, configuration)
-    }
-  }
-
-  private fun purgeWorkManagerDatabaseFiles() {
-    val baseName = "androidx.work.workdb"
-    listOf(baseName, "$baseName-wal", "$baseName-shm").forEach { name ->
-      deleteDatabase(name)
-      getDatabasePath(name)?.delete()
-    }
-  }
+  /**
+   * WorkManager stays uninitialized until something actually needs it (widget scheduling,
+   * FCM-triggered refreshes or a scheduled job waking the process). The previous eager
+   * `WorkManager.initialize` + widget reconciliation ran the WorkManager database and class
+   * verification synchronously on the cold-start critical path.
+   */
+  override val workManagerConfiguration: Configuration
+    get() = Configuration.Builder().build()
 }

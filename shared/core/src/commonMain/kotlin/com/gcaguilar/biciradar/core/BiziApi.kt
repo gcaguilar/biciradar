@@ -4,6 +4,7 @@ import com.gcaguilar.biciradar.core.geo.distanceBetween
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.KSerializer
@@ -152,9 +153,11 @@ class GbfsBiziApi(
               regularBikesAvailable = regularBikesCount,
             )
         }.toMap()
+    } catch (cancelled: CancellationException) {
+      throw cancelled
     } catch (e: Exception) {
       invalidateCaches(cacheKey)
-      logger.warn("GbfsBiziApi", "Failed to fetch availability for $cacheKey", e)
+      logger.logNetworkFailure("GbfsBiziApi", "Failed to fetch availability for $cacheKey", e)
       emptyMap()
     }
   }
@@ -166,7 +169,7 @@ class GbfsBiziApi(
       runCatching {
         httpClient.get(gbfsDiscoveryUrl).body<GbfsDiscoveryEnvelope>()
       }.onFailure { error ->
-        logger.warn("GbfsBiziApi", "Failed to resolve GBFS discovery for $cacheKey", error)
+        logger.logNetworkFailure("GbfsBiziApi", "Failed to resolve GBFS discovery for $cacheKey", error)
       }.getOrNull() ?: return null
     discoveryCacheLock.withLock { discoveryCache[cacheKey] = discovery }
     return discovery
@@ -190,7 +193,7 @@ class GbfsBiziApi(
       runCatching {
         httpClient.get(vehicleTypesUrl).body<GbfsVehicleTypesEnvelope>()
       }.onFailure { error ->
-        logger.warn("GbfsBiziApi", "Failed to resolve vehicle types for $cacheKey", error)
+        logger.logNetworkFailure("GbfsBiziApi", "Failed to resolve vehicle types for $cacheKey", error)
       }.getOrNull() ?: return emptyMap()
     val propulsion = types.data.vehicleTypes.associate { it.vehicleTypeId to it.propulsionType }
     vehicleTypePropulsionLock.withLock { vehicleTypePropulsionCache[cacheKey] = propulsion }

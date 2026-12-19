@@ -11,28 +11,11 @@ class AndroidAppStartupInitializer : Initializer<Unit> {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
 
     val notificationManager = context.getSystemService(NotificationManager::class.java) ?: return
-    val channel =
-      NotificationChannel(
-        TRIP_NOTIFICATION_CHANNEL_ID,
-        "Bizi Viaje",
-        NotificationManager.IMPORTANCE_HIGH,
-      ).apply {
-        description = "Notificaciones de monitorizacion de viaje en Bizi"
-      }
-    notificationManager.createNotificationChannel(channel)
-
-    val monitoringChannel =
-      NotificationChannel(
-        SURFACE_MONITORING_CHANNEL_ID,
-        "BiciRadar monitorizacion",
-        NotificationManager.IMPORTANCE_LOW,
-      ).apply {
-        description = "Notificacion persistente durante la monitorizacion de estaciones"
-      }
-    notificationManager.createNotificationChannel(monitoringChannel)
-
     // Channel the backend names in its FCM messages; without it Android falls
     // back to the generic "Miscellaneous" channel and loses the heads-up alert.
+    // It must exist before an FCM alert is displayed, so keep this single channel
+    // in the startup initializer. The trip channel is created lazily by
+    // AndroidLocalNotifier before posting, and monitoring has its own service channel.
     val alertsChannel =
       NotificationChannel(
         BACKEND_ALERTS_CHANNEL_ID,
@@ -47,8 +30,6 @@ class AndroidAppStartupInitializer : Initializer<Unit> {
   override fun dependencies(): List<Class<out Initializer<*>>> = emptyList()
 
   private companion object {
-    const val TRIP_NOTIFICATION_CHANNEL_ID = "bizi_trip"
-    const val SURFACE_MONITORING_CHANNEL_ID = "bizi_station_monitoring"
     const val BACKEND_ALERTS_CHANNEL_ID = "biciradar_alerts"
   }
 }

@@ -3,6 +3,8 @@ package com.gcaguilar.biciradar.core.geo
 import com.gcaguilar.biciradar.core.GeoPoint
 import com.gcaguilar.biciradar.core.Logger
 import com.gcaguilar.biciradar.core.geo.InstallationIdentityRepository.Companion.BASE_URL
+import com.gcaguilar.biciradar.core.logHttpFailure
+import com.gcaguilar.biciradar.core.logNetworkFailure
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -93,7 +95,7 @@ class GeoApiImpl(
       } catch (cancelled: CancellationException) {
         throw cancelled
       } catch (ex: Throwable) {
-        logger.warn("GeoApi", "NETWORK ERROR /geo/reverse: ${ex::class.simpleName} — ${ex.message}", ex)
+        logger.logNetworkFailure("GeoApi", "NETWORK ERROR /geo/reverse: ${ex::class.simpleName} — ${ex.message}", ex)
         throw GeoError.Network(ex)
       }
 
@@ -105,17 +107,20 @@ class GeoApiImpl(
     }
     if (!response.status.isSuccess()) {
       val errorBody = response.safeBodyAsText()
-      logger.warn(
+      val error = GeoError.Server(response.status.value, errorBody ?: response.status.description)
+      logger.logHttpFailure(
         "GeoApi",
         "SERVER ERROR /geo/reverse: ${response.status.value} ${response.status.description} body=$errorBody",
+        response.status.value,
+        error,
       )
-      throw GeoError.Server(response.status.value, errorBody ?: response.status.description)
+      throw error
     }
 
     val reverseResponse =
       runCatching { response.body<ReverseGeocodeResponse>() }
         .getOrElse { ex ->
-          logger.warn("GeoApi", "PARSE ERROR /geo/reverse: ${ex::class.simpleName} — ${ex.message}", ex)
+          logger.error("GeoApi", "PARSE ERROR /geo/reverse: ${ex::class.simpleName} — ${ex.message}", ex)
           throw GeoError.Unknown(ex)
         }
     logger.debug("GeoApi", "/geo/reverse OK address=${reverseResponse.address}")
@@ -151,7 +156,7 @@ class GeoApiImpl(
       } catch (cancelled: CancellationException) {
         throw cancelled
       } catch (ex: Throwable) {
-        logger.warn("GeoApi", "NETWORK ERROR $path: ${ex::class.simpleName} — ${ex.message}", ex)
+        logger.logNetworkFailure("GeoApi", "NETWORK ERROR $path: ${ex::class.simpleName} — ${ex.message}", ex)
         throw GeoError.Network(ex)
       }
 
@@ -163,17 +168,20 @@ class GeoApiImpl(
     }
     if (!response.status.isSuccess()) {
       val errorBody = response.safeBodyAsText()
-      logger.warn(
+      val error = GeoError.Server(response.status.value, errorBody ?: response.status.description)
+      logger.logHttpFailure(
         "GeoApi",
         "SERVER ERROR $path: ${response.status.value} ${response.status.description} body=$errorBody",
+        response.status.value,
+        error,
       )
-      throw GeoError.Server(response.status.value, errorBody ?: response.status.description)
+      throw error
     }
 
     val apiResponse =
       runCatching { response.body<GeoApiResponse>() }
         .getOrElse { ex ->
-          logger.warn("GeoApi", "PARSE ERROR $path: ${ex::class.simpleName} — ${ex.message}", ex)
+          logger.error("GeoApi", "PARSE ERROR $path: ${ex::class.simpleName} — ${ex.message}", ex)
           throw GeoError.Unknown(ex)
         }
     logger.debug("GeoApi", "$path OK — ${apiResponse.results.size} results")
@@ -201,23 +209,30 @@ class GeoApiImpl(
       } catch (cancelled: CancellationException) {
         throw cancelled
       } catch (ex: Throwable) {
-        logger.warn("GeoApi", "NETWORK ERROR /geo/reverse (retry): ${ex::class.simpleName} — ${ex.message}", ex)
+        logger.logNetworkFailure(
+          "GeoApi",
+          "NETWORK ERROR /geo/reverse (retry): ${ex::class.simpleName} — ${ex.message}",
+          ex,
+        )
         throw GeoError.Network(ex)
       }
 
     if (!response.status.isSuccess()) {
       val errorBody = response.safeBodyAsText()
-      logger.warn(
+      val error = GeoError.Server(response.status.value, errorBody ?: response.status.description)
+      logger.logHttpFailure(
         "GeoApi",
         "SERVER ERROR /geo/reverse (retry): ${response.status.value} ${response.status.description} body=$errorBody",
+        response.status.value,
+        error,
       )
-      throw GeoError.Server(response.status.value, errorBody ?: response.status.description)
+      throw error
     }
 
     val reverseResponse =
       runCatching { response.body<ReverseGeocodeResponse>() }
         .getOrElse { ex ->
-          logger.warn("GeoApi", "PARSE ERROR /geo/reverse (retry): ${ex::class.simpleName} — ${ex.message}", ex)
+          logger.error("GeoApi", "PARSE ERROR /geo/reverse (retry): ${ex::class.simpleName} — ${ex.message}", ex)
           throw GeoError.Unknown(ex)
         }
     return reverseResponse.toDomain()

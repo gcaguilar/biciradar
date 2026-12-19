@@ -57,7 +57,12 @@ private class PhoneAndroidOptionalServices(
   override val crashlyticsReporter: CrashlyticsReporter =
     object : CrashlyticsReporter {
       override fun reportNonFatal(throwable: Throwable) {
-        FirebaseCrashlytics.getInstance().recordException(throwable)
+        // Local builds may not include google-services.json; never let reporting break the app.
+        runCatching {
+          FirebaseCrashlytics.getInstance().recordException(throwable)
+        }.onFailure { error ->
+          Log.w("Crashlytics", "Unable to record non-fatal", error)
+        }
       }
     }
 
@@ -241,7 +246,10 @@ private class PlaystoreAppUpdatePrompter(
 private class PlaystoreWatchSyncBridge(
   context: Context,
 ) : WatchSyncBridge {
-  private val dataClient = runCatching { Wearable.getDataClient(context.applicationContext) }.getOrNull()
+  private val appContext = context.applicationContext
+  private val dataClient by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+    runCatching { Wearable.getDataClient(appContext) }.getOrNull()
+  }
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
   private var onRemoteFavoritesChanged: (suspend () -> Unit)? = null
   private var listenerRegistered = false

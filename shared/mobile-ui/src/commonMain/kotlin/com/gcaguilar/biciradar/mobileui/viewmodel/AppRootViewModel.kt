@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 
 internal data class ChangelogPresentation(
   val sections: List<ChangelogVersionSection>,
@@ -277,6 +278,20 @@ internal class AppRootViewModel(
         updatePendingChangelog = ::checkPendingChangelog,
       )
 
+      // Session tracking and peer sync are non-critical and must not delay local readiness
+      // or the splash gate.
+      viewModelScope.launch {
+        try {
+          feedbackUseCase.markSessionStarted(clock())
+          feedbackUseCase.markUsefulSession(clock())
+        } catch (cancellation: CancellationException) {
+          throw cancellation
+        } catch (_: Throwable) {
+          // Engagement tracking is best-effort.
+        }
+        appInitializer.syncFavoritesFromPeer()
+      }
+
       recomputeStartupLaunchReady()
       refreshOrchestrator.maybeRefreshSurfaceSnapshot(viewModelScope, _uiState.value)
       maybeAutoCompleteOnboarding()
@@ -348,19 +363,15 @@ internal class AppRootViewModel(
 
   private fun recomputeStartupLaunchReady() {
     val uiState = _uiState.value
-    val runtime = runtimeState.value
     _uiState.update {
       uiState.copy(
+        // The splash gate only waits for local settings/favorites and the minimum
+        // splash time. Station network loading and peer sync render their own
+        // loading/stale state inside the app.
         startupLaunchReady =
           uiState.settingsBootstrapped &&
             uiState.favoritesBootstrapped &&
-            uiState.minimumSplashElapsed &&
-            (
-              uiState.initialLoadAttemptFinished ||
-                runtime.latestStationsState.stations.isNotEmpty() ||
-                runtime.latestStationsState.errorMessage != null
-            ) &&
-            !(runtime.latestStationsState.isLoading && runtime.latestStationsState.stations.isEmpty()),
+            uiState.minimumSplashElapsed,
       )
     }
   }

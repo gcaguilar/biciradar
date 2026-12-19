@@ -48,7 +48,10 @@ import com.gcaguilar.biciradar.core.RouteLauncher
 import com.gcaguilar.biciradar.core.SharedGraph
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.core.StorageDirectoryProvider
+import com.gcaguilar.biciradar.core.SurfaceMonitoringKind
+import com.gcaguilar.biciradar.core.SurfaceMonitoringSession
 import com.gcaguilar.biciradar.core.WatchMonitoringBridge
+import com.gcaguilar.biciradar.core.WatchMonitoringCommandResult
 import com.gcaguilar.biciradar.core.WatchSyncBridge
 import com.gcaguilar.biciradar.core.auth.AuthProvider
 import com.gcaguilar.biciradar.core.auth.NoOpAuthProvider
@@ -66,11 +69,13 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.json.Json
 import okio.FileSystem
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 
 private const val REQUEST_TIMEOUT_MILLIS = 15_000L
@@ -122,33 +127,62 @@ class AndroidPlatformBindings(
 
   override val authProvider: AuthProvider get() = authProviderOverride ?: NoOpAuthProvider
 
-  override val deviceTokenProvider: DeviceTokenProvider
-    get() = optionalServices?.createDeviceTokenProvider() ?: NoOpDeviceTokenProvider
-
-  private val optionalServices = loadOptionalServices(context)
-
-  private val androidPermissionPrompter = AndroidPermissionPrompter(context)
-  private val androidExternalLinks = AndroidExternalLinks(context, appConfiguration)
-  private val androidReviewPrompter =
-    optionalServices?.createReviewPrompter { experienceActivity }
-      ?: AndroidReviewPrompter(context)
-  private val androidAppUpdatePrompter by lazy {
-    optionalServices?.createAppUpdatePrompter(
-      { experienceActivity },
-      appUpdateLauncher,
-    )
-      ?: AndroidAppUpdatePrompter(context) { experienceActivity }
+  /**
+   * Loaded via reflection only when a platform service is actually requested. This keeps
+   * Play Store service discovery (and GMS/Wearable class loading) off the cold-start
+   * critical path when no such service is used yet.
+   */
+  private val optionalServices: AndroidOptionalServices? by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+    loadOptionalServices(context)
   }
 
-  override val permissionPrompter: PermissionPrompter get() = androidPermissionPrompter
-  override val externalLinks: ExternalLinks get() = androidExternalLinks
-  override val reviewPrompter: ReviewPrompter get() = androidReviewPrompter
-  override val appUpdatePrompter: AppUpdatePrompter get() = androidAppUpdatePrompter
+  private val packageMetadata: AndroidPackageMetadata by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+    readPackageMetadata(context)
+  }
+
+  @Volatile private var notificationPermissionRequester: (suspend () -> Boolean)? = null
+
+  override val deviceTokenProvider: DeviceTokenProvider =
+    LazyDeviceTokenProvider {
+      optionalServices?.createDeviceTokenProvider() ?: NoOpDeviceTokenProvider
+    }
+
+  private val permissionPrompterDelegate by lazy(LazyThreadSafetyMode.NONE) {
+    AndroidPermissionPrompter(context)
+  }
+
+  private val externalLinksDelegate by lazy(LazyThreadSafetyMode.NONE) {
+    AndroidExternalLinks(context, appConfiguration)
+  }
+
+  override val reviewPrompter: ReviewPrompter =
+    LazyReviewPrompter {
+      optionalServices?.createReviewPrompter { experienceActivity }
+        ?: AndroidReviewPrompter(context)
+    }
+
+  override val appUpdatePrompter: AppUpdatePrompter =
+    LazyAppUpdatePrompter {
+      optionalServices?.createAppUpdatePrompter(
+        { experienceActivity },
+        appUpdateLauncher,
+      ) ?: AndroidAppUpdatePrompter(context) { experienceActivity }
+    }
+
+  override val permissionPrompter: PermissionPrompter get() = permissionPrompterDelegate
+  override val externalLinks: ExternalLinks get() = externalLinksDelegate
+
   override val crashlyticsReporter: CrashlyticsReporter =
-    optionalServices?.crashlyticsReporter ?: NoOpCrashlyticsReporter
-  override val logger: Logger = AndroidLogger(crashlyticsReporter)
+    LazyCrashlyticsReporter {
+      optionalServices?.crashlyticsReporter ?: NoOpCrashlyticsReporter
+    }
+
+  override val logger: Logger = AndroidLogger { crashlyticsReporter }
+
   override val remoteConfigProvider: RemoteConfigProvider =
-    optionalServices?.remoteConfigProvider ?: NoOpRemoteConfigProvider
+    LazyRemoteConfigProvider {
+      optionalServices?.remoteConfigProvider ?: NoOpRemoteConfigProvider
+    }
 
   override val assistantIntentResolver: AssistantIntentResolver = DefaultAssistantIntentResolver()
   override val databaseFactory: DatabaseFactory =
@@ -166,56 +200,85 @@ class AndroidPlatformBindings(
       }
     }
   override val fileSystem: FileSystem = FileSystem.SYSTEM
-  override val googleMapsApiKey: String? =
-    runCatching {
-      val packageManager = context.packageManager
-      val applicationInfo =
-        packageManager.getApplicationInfo(
-          context.packageName,
-          PackageManager.GET_META_DATA,
-        )
-      applicationInfo.metaData
-        ?.getString("com.google.android.geo.API_KEY")
-        ?.trim()
-        ?.takeIf { it.isNotBlank() }
-    }.getOrNull()
-  override val httpClientFactory: BiziHttpClientFactory = AndroidHttpClientFactory()
-  private val androidLocalNotifier = AndroidLocalNotifier(context)
-  private val androidWatchSyncBridge = optionalServices?.createWatchSyncBridge() ?: AndroidWatchSyncBridge(context)
-  override val localNotifier: LocalNotifier = androidLocalNotifier
-  override val locationProvider: LocationProvider = AndroidLocationProvider(context)
-  override val mapSupport: MapSupport = AndroidMapSupport(context)
+  override val googleMapsApiKey: String? get() = packageMetadata.mapsApiKey
+  private val httpClientFactoryDelegate by lazy(LazyThreadSafetyMode.NONE) {
+    AndroidHttpClientFactory()
+  }
+  override val httpClientFactory: BiziHttpClientFactory get() = httpClientFactoryDelegate
+
+  override val localNotifier: LocalNotifier =
+    LazyLocalNotifier {
+      AndroidLocalNotifier(context) { notificationPermissionRequester }
+    }
+
+  override val watchSyncBridge: WatchSyncBridge =
+    LazyWatchSyncBridge {
+      optionalServices?.createWatchSyncBridge() ?: AndroidWatchSyncBridge(context)
+    }
+
+  override val watchMonitoringBridge: WatchMonitoringBridge =
+    LazyWatchMonitoringBridge {
+      optionalServices?.createWatchMonitoringBridge() ?: NoOpWatchMonitoringBridge
+    }
+
+  private val locationProviderDelegate by lazy(LazyThreadSafetyMode.NONE) {
+    AndroidLocationProvider(context)
+  }
+  override val locationProvider: LocationProvider get() = locationProviderDelegate
+
+  private val mapSupportDelegate by lazy(LazyThreadSafetyMode.NONE) {
+    AndroidMapSupport { packageMetadata.mapsApiKey }
+  }
+  override val mapSupport: MapSupport get() = mapSupportDelegate
+
   override val platform: String = "android"
   override val osVersion: String = "Android ${android.os.Build.VERSION.RELEASE}"
-  override val routeLauncher: RouteLauncher = AndroidRouteLauncher(context)
-  override val storageDirectoryProvider: StorageDirectoryProvider = AndroidStorageDirectoryProvider(context)
-  override val secureKeyStore: SecureKeyStore = SecureKeyStore(storageDirectoryProvider)
-  override val watchSyncBridge: WatchSyncBridge = androidWatchSyncBridge
-  override val watchMonitoringBridge: WatchMonitoringBridge =
-    optionalServices?.createWatchMonitoringBridge() ?: NoOpWatchMonitoringBridge
-  override val appVersion: String =
-    runCatching {
-      context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "unknown"
-    }.getOrDefault("unknown")
+
+  private val routeLauncherDelegate by lazy(LazyThreadSafetyMode.NONE) {
+    AndroidRouteLauncher(context)
+  }
+  override val routeLauncher: RouteLauncher get() = routeLauncherDelegate
+
+  private val storageDirectoryProviderDelegate by lazy(LazyThreadSafetyMode.NONE) {
+    AndroidStorageDirectoryProvider(context)
+  }
+  override val storageDirectoryProvider: StorageDirectoryProvider
+    get() = storageDirectoryProviderDelegate
+
+  private val secureKeyStoreDelegate by lazy(LazyThreadSafetyMode.NONE) {
+    SecureKeyStore(storageDirectoryProvider)
+  }
+  override val secureKeyStore: SecureKeyStore get() = secureKeyStoreDelegate
+
+  override val appVersion: String get() = packageMetadata.versionName
 
   /** Provide an Activity-backed requester so [AndroidLocalNotifier] can actually trigger the
    *  POST_NOTIFICATIONS runtime-permission dialog on Android 13+. Call this from
    *  [androidx.activity.ComponentActivity] after registering your [ActivityResultLauncher]. */
   fun bindNotificationPermissionRequester(requester: suspend () -> Boolean) {
-    androidLocalNotifier.permissionRequester = requester
+    notificationPermissionRequester = requester
   }
 
   fun bindLocationPermissionRequester(requester: suspend () -> Boolean) {
-    androidPermissionPrompter.locationPermissionRequester = requester
+    permissionPrompterDelegate.locationPermissionRequester = requester
   }
 
   fun attachExperienceActivity(activity: Activity?) {
     experienceActivity = activity
   }
 
+  private val graphCreated = AtomicBoolean(false)
+
   override fun onGraphCreated(graph: SharedGraph) {
-    watchSyncBridge.bindOnRemoteFavoritesChanged {
-      graph.syncFavoritesFromPeer.execute()
+    if (!graphCreated.compareAndSet(false, true)) return
+    platformScope.launch {
+      // Listener registration talks to Google Play services (Wearable), so keep it off the
+      // main thread during Application startup.
+      runCatching {
+        watchSyncBridge.bindOnRemoteFavoritesChanged {
+          graph.syncFavoritesFromPeer.execute()
+        }
+      }
     }
     // El reloj no puede vigilar por su cuenta: publica el estado real de las
     // sesiones para que las espeje y pare su cuenta atrás cuando terminan.
@@ -232,6 +295,150 @@ class AndroidPlatformBindings(
       }
     }
   }
+}
+
+private data class AndroidPackageMetadata(
+  val versionName: String,
+  val mapsApiKey: String?,
+)
+
+private fun readPackageMetadata(context: Context): AndroidPackageMetadata =
+  runCatching {
+    val packageManager = context.packageManager
+    val packageInfo =
+      packageManager.getPackageInfo(
+        context.packageName,
+        PackageManager.GET_META_DATA,
+      )
+    val mapsApiKey =
+      packageInfo.applicationInfo
+        ?.metaData
+        ?.getString(MAPS_API_KEY_META_DATA)
+        ?.trim()
+        ?.takeIf { it.isNotBlank() }
+    AndroidPackageMetadata(
+      versionName = packageInfo.versionName ?: "unknown",
+      mapsApiKey = mapsApiKey,
+    )
+  }.getOrElse {
+    AndroidPackageMetadata(versionName = "unknown", mapsApiKey = null)
+  }
+
+private const val MAPS_API_KEY_META_DATA = "com.google.android.geo.API_KEY"
+
+/**
+ * Small lazy proxies so constructing the dependency graph or view models does not resolve
+ * Play Store/Firebase/Wearable services until a member is actually used.
+ */
+private class LazyDeviceTokenProvider(
+  private val provider: () -> DeviceTokenProvider,
+) : DeviceTokenProvider {
+  private val delegate by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { provider() }
+
+  override val platform: String get() = delegate.platform
+  override val appId: String? get() = delegate.appId
+  override val locale: String? get() = delegate.locale
+  override val pushEnvironment: String get() = delegate.pushEnvironment
+  override val identifierIsFid: Boolean get() = delegate.identifierIsFid
+
+  override suspend fun currentToken(): String? = delegate.currentToken()
+}
+
+private class LazyReviewPrompter(
+  private val provider: () -> ReviewPrompter,
+) : ReviewPrompter {
+  private val delegate by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { provider() }
+
+  override suspend fun requestInAppReview(): Boolean = delegate.requestInAppReview()
+
+  override fun openStoreWriteReview() = delegate.openStoreWriteReview()
+
+  override suspend fun requestInAppReviewOrStoreFallback() = delegate.requestInAppReviewOrStoreFallback()
+}
+
+private class LazyAppUpdatePrompter(
+  private val provider: () -> AppUpdatePrompter,
+) : AppUpdatePrompter {
+  private val delegate by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { provider() }
+
+  override suspend fun checkForUpdate(): com.gcaguilar.biciradar.core.UpdateAvailabilityState =
+    delegate.checkForUpdate()
+
+  override suspend fun startFlexibleUpdate(): Boolean = delegate.startFlexibleUpdate()
+
+  override suspend fun completeFlexibleUpdateIfReady(): Boolean = delegate.completeFlexibleUpdateIfReady()
+
+  override fun openStoreListing() = delegate.openStoreListing()
+}
+
+private class LazyRemoteConfigProvider(
+  private val provider: () -> RemoteConfigProvider,
+) : RemoteConfigProvider {
+  private val delegate by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { provider() }
+
+  override suspend fun getString(key: String): String? = delegate.getString(key)
+}
+
+private class LazyCrashlyticsReporter(
+  private val provider: () -> CrashlyticsReporter,
+) : CrashlyticsReporter {
+  private val delegate by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { provider() }
+
+  override fun reportNonFatal(throwable: Throwable) = delegate.reportNonFatal(throwable)
+}
+
+private class LazyLocalNotifier(
+  private val provider: () -> LocalNotifier,
+) : LocalNotifier {
+  private val delegate by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { provider() }
+
+  override suspend fun hasPermission(): Boolean = delegate.hasPermission()
+
+  override suspend fun requestPermission(): Boolean = delegate.requestPermission()
+
+  override suspend fun notify(
+    title: String,
+    body: String,
+  ) = delegate.notify(title, body)
+}
+
+private class LazyWatchSyncBridge(
+  private val provider: () -> WatchSyncBridge,
+) : WatchSyncBridge {
+  private val delegate by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { provider() }
+
+  override fun bindOnRemoteFavoritesChanged(listener: suspend () -> Unit) =
+    delegate.bindOnRemoteFavoritesChanged(listener)
+
+  override suspend fun pushFavorites(snapshot: FavoritesSyncSnapshot) = delegate.pushFavorites(snapshot)
+
+  override suspend fun latestFavorites(): FavoritesSyncSnapshot? = delegate.latestFavorites()
+
+  override suspend fun pushSelectedCity(cityId: String) = delegate.pushSelectedCity(cityId)
+
+  override suspend fun latestSelectedCityId(): String? = delegate.latestSelectedCityId()
+}
+
+private class LazyWatchMonitoringBridge(
+  private val provider: () -> WatchMonitoringBridge,
+) : WatchMonitoringBridge {
+  private val delegate by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { provider() }
+
+  override val commandResults: Flow<WatchMonitoringCommandResult> get() = delegate.commandResults
+
+  override suspend fun requestStart(
+    stationId: String,
+    durationSeconds: Int,
+    kind: SurfaceMonitoringKind,
+  ) = delegate.requestStart(stationId, durationSeconds, kind)
+
+  override suspend fun requestStop(stationId: String?) = delegate.requestStop(stationId)
+
+  override suspend fun sendResult(result: WatchMonitoringCommandResult) = delegate.sendResult(result)
+
+  override suspend fun publishSessions(sessions: List<SurfaceMonitoringSession>) = delegate.publishSessions(sessions)
+
+  override suspend fun latestSessions(): List<SurfaceMonitoringSession>? = delegate.latestSessions()
 }
 
 private fun loadOptionalServices(context: Context): AndroidOptionalServices? {
@@ -252,7 +459,7 @@ private fun loadOptionalServices(context: Context): AndroidOptionalServices? {
 }
 
 private class AndroidLogger(
-  private val crashlyticsReporter: CrashlyticsReporter,
+  private val crashlyticsReporterProvider: () -> CrashlyticsReporter,
 ) : Logger {
   override fun log(
     level: LogLevel,
@@ -275,7 +482,7 @@ private class AndroidLogger(
 
       LogLevel.Error -> {
         android.util.Log.e(tag, message, throwable)
-        throwable?.let { crashlyticsReporter.reportNonFatal(it) }
+        throwable?.let { crashlyticsReporterProvider().reportNonFatal(it) }
       }
     }
   }
@@ -361,29 +568,14 @@ private class AndroidRouteLauncher(
 }
 
 private class AndroidMapSupport(
-  private val context: Context,
+  private val apiKeyProvider: () -> String?,
 ) : MapSupport {
-  override fun currentStatus(): MapSupportStatus {
-    val apiKey =
-      runCatching {
-        val packageManager = context.packageManager
-        val applicationInfo =
-          packageManager.getApplicationInfo(
-            context.packageName,
-            PackageManager.GET_META_DATA,
-          )
-        applicationInfo.metaData
-          ?.getString("com.google.android.geo.API_KEY")
-          .orEmpty()
-          .trim()
-      }.getOrDefault("")
-
-    return MapSupportStatus(
+  override fun currentStatus(): MapSupportStatus =
+    MapSupportStatus(
       embeddedProvider = EmbeddedMapProvider.GoogleMaps,
       googleMapsSdkLinked = true,
-      googleMapsApiKeyConfigured = apiKey.isNotBlank(),
+      googleMapsApiKeyConfigured = !apiKeyProvider().isNullOrBlank(),
     )
-  }
 }
 
 private class AndroidLocationProvider(
@@ -524,17 +716,10 @@ private class AndroidWatchSyncBridge(
 
 private class AndroidLocalNotifier(
   private val context: Context,
+  private val permissionRequesterProvider: () -> (suspend () -> Boolean)?,
 ) : LocalNotifier {
   private val channelId = "bizi_trip"
   private val notificationManager: NotificationManagerCompat = NotificationManagerCompat.from(context)
-
-  /** Injected by [AndroidPlatformBindings.bindNotificationPermissionRequester] once the Activity
-   *  has registered its [ActivityResultLauncher]. When null, falls back to a check-only path. */
-  var permissionRequester: (suspend () -> Boolean)? = null
-
-  init {
-    ensureChannel()
-  }
 
   override suspend fun hasPermission(): Boolean =
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
@@ -550,7 +735,7 @@ private class AndroidLocalNotifier(
   override suspend fun requestPermission(): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return hasPermission()
     // If an Activity-backed requester is available, use it to show the system dialog.
-    permissionRequester?.let { return it() }
+    permissionRequesterProvider()?.let { return it() }
     // Fallback: check current grant state without prompting.
     return hasPermission()
   }
@@ -561,6 +746,7 @@ private class AndroidLocalNotifier(
     body: String,
   ) {
     if (!requestPermission()) return
+    ensureChannel()
     val notification =
       NotificationCompat
         .Builder(context, channelId)

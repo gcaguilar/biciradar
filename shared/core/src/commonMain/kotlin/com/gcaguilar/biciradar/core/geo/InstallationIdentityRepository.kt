@@ -4,6 +4,8 @@ import com.gcaguilar.biciradar.core.Logger
 import com.gcaguilar.biciradar.core.StorageDirectoryProvider
 import com.gcaguilar.biciradar.core.crypto.INSTALLATION_KEY_ALIAS
 import com.gcaguilar.biciradar.core.crypto.SecureKeyStore
+import com.gcaguilar.biciradar.core.logHttpFailure
+import com.gcaguilar.biciradar.core.logNetworkFailure
 import dev.zacsweers.metro.Inject
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -69,7 +71,7 @@ class InstallationIdentityRepository(
       runCatching {
         secureKeyStore.getOrCreateKeyPair(INSTALLATION_KEY_ALIAS)
       }.getOrElse { ex ->
-        logger.warn("InstallRepo", "KEY PAIR ERROR: ${ex::class.simpleName} — ${ex.message}", ex)
+        logger.error("InstallRepo", "KEY PAIR ERROR: ${ex::class.simpleName} — ${ex.message}", ex)
         throw GeoError.Unknown(ex)
       }
     logger.debug("InstallRepo", "key pair OK publicKey=${keyPair.publicKeyDerBase64.take(20)}...")
@@ -114,24 +116,31 @@ class InstallationIdentityRepository(
       } catch (cancelled: CancellationException) {
         throw cancelled
       } catch (ex: Throwable) {
-        logger.warn("InstallRepo", "NETWORK ERROR /install/register: ${ex::class.simpleName} — ${ex.message}", ex)
+        logger.logNetworkFailure(
+          "InstallRepo",
+          "NETWORK ERROR /install/register: ${ex::class.simpleName} — ${ex.message}",
+          ex,
+        )
         throw GeoError.Network(ex)
       }
 
     logger.debug("InstallRepo", "/install/register status=${response.status.value}")
     if (!response.status.isSuccess()) {
       val errorBody = response.safeBodyAsText()
-      logger.warn(
+      val error = GeoError.Server(response.status.value, errorBody ?: response.status.description)
+      logger.logHttpFailure(
         "InstallRepo",
         "SERVER ERROR /install/register: ${response.status.value} ${response.status.description} body=$errorBody",
+        response.status.value,
+        error,
       )
-      throw GeoError.Server(response.status.value, errorBody ?: response.status.description)
+      throw error
     }
 
     val registerResponse =
       runCatching { response.body<RegisterResponse>() }
         .getOrElse { ex ->
-          logger.warn("InstallRepo", "PARSE ERROR /install/register: ${ex::class.simpleName} — ${ex.message}", ex)
+          logger.error("InstallRepo", "PARSE ERROR /install/register: ${ex::class.simpleName} — ${ex.message}", ex)
           throw GeoError.Unknown(ex)
         }
 

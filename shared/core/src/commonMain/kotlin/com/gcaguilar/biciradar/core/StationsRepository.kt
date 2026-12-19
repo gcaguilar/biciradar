@@ -62,6 +62,7 @@ class StationsRepositoryImpl(
   private val locationProvider: LocationProvider,
   private val settingsRepository: SettingsRepository,
   private val scope: CoroutineScope,
+  private val logger: Logger,
 ) : StationsRepository {
   private val mutableState = MutableStateFlow(StationsState(isLoading = false))
   private val sessionState = MutableStateFlow(StationsSession())
@@ -165,6 +166,8 @@ class StationsRepositoryImpl(
     val availability =
       runCatching {
         remoteDataSource.fetchAvailability(stationIds)
+      }.onFailure { error ->
+        logger.logNetworkFailure("StationsRepository", "Failed to refresh station availability", error)
       }.getOrNull() ?: return
 
     if (availability.isEmpty()) return
@@ -322,6 +325,11 @@ class StationsRepositoryImpl(
     generation: Int,
   ) {
     if (isStaleGeneration(generation)) return
+    logger.logNetworkFailure(
+      "StationsRepository",
+      "Failed to fetch stations for ${city.id}",
+      error,
+    )
 
     val lastUpdatedEpoch = cacheManager.lastUpdated(city.id)
     val now = currentTimeMs()

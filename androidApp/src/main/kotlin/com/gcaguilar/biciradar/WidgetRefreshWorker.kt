@@ -48,16 +48,17 @@ class WidgetRefreshWorker(
      * Scheduling from those callbacks previously created an infinite loop.
      */
     fun reconcile(context: Context) {
-      if (hasAnyWidgets(context)) {
-        schedule(context)
-      } else {
-        cancel(context)
+      if (!hasAnyWidgets(context)) {
+        // Avoid initializing WorkManager just to cancel work when no widget is present.
+        if (WorkManager.isInitialized()) cancel(context)
+        return
       }
+      schedule(context)
     }
 
     fun scheduleImmediate(context: Context) {
       if (!hasAnyWidgets(context)) {
-        cancel(context)
+        if (WorkManager.isInitialized()) cancel(context)
         return
       }
 
@@ -69,7 +70,7 @@ class WidgetRefreshWorker(
               .setRequiredNetworkType(NetworkType.CONNECTED)
               .build(),
           ).build()
-      WorkManager.getInstance(context).enqueueUniqueWork(
+      workManager(context)?.enqueueUniqueWork(
         IMMEDIATE_WORK_NAME,
         ExistingWorkPolicy.KEEP,
         request,
@@ -85,7 +86,7 @@ class WidgetRefreshWorker(
               .setRequiredNetworkType(NetworkType.CONNECTED)
               .build(),
           ).build()
-      WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+      workManager(context)?.enqueueUniquePeriodicWork(
         UNIQUE_WORK_NAME,
         ExistingPeriodicWorkPolicy.KEEP,
         request,
@@ -93,11 +94,30 @@ class WidgetRefreshWorker(
     }
 
     private fun cancel(context: Context) {
-      WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_WORK_NAME)
-      WorkManager.getInstance(context).cancelUniqueWork(IMMEDIATE_WORK_NAME)
+      val manager = workManager(context) ?: return
+      manager.cancelUniqueWork(UNIQUE_WORK_NAME)
+      manager.cancelUniqueWork(IMMEDIATE_WORK_NAME)
     }
 
-    private fun hasAnyWidgets(context: Context): Boolean {
+    /**
+     * Lazily obtains WorkManager via the on-demand [androidx.work.Configuration.Provider]
+     * path and keeps the existing recovery for a corrupt WorkManager database.
+     */
+    private fun workManager(context: Context): WorkManager? =
+      runCatching { WorkManager.getInstance(context) }.getOrElse {
+        purgeWorkManagerDatabaseFiles(context)
+        runCatching { WorkManager.getInstance(context) }.getOrNull()
+      }
+
+    private fun purgeWorkManagerDatabaseFiles(context: Context) {
+      val baseName = "androidx.work.workdb"
+      listOf(baseName, "$baseName-wal", "$baseName-shm").forEach { name ->
+        context.deleteDatabase(name)
+        context.getDatabasePath(name)?.delete()
+      }
+    }
+
+    internal fun hasAnyWidgets(context: Context): Boolean {
       val manager = AppWidgetManager.getInstance(context)
       return providers.any { provider ->
         manager.getAppWidgetIds(ComponentName(context, provider)).isNotEmpty()
@@ -105,6 +125,7 @@ class WidgetRefreshWorker(
     }
 
     internal suspend fun updateAllWidgets(context: Context) {
+      if (!hasAnyWidgets(context)) return
       FavoriteStationWidget().updateAll(context)
       NearbyStationsWidget().updateAll(context)
       QuickActionsWidget().updateAll(context)

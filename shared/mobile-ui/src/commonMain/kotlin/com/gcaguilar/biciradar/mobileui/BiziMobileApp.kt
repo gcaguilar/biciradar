@@ -36,6 +36,7 @@ import com.gcaguilar.biciradar.mobileui.components.OverlayManager
 import com.gcaguilar.biciradar.mobileui.di.MobileGraph
 import com.gcaguilar.biciradar.mobileui.experience.GuidedOnboardingCallbacks
 import com.gcaguilar.biciradar.mobileui.experience.GuidedOnboardingFlow
+import com.gcaguilar.biciradar.mobileui.layout.BiziWindowInfo
 import com.gcaguilar.biciradar.mobileui.layout.LocalBiziWindowInfo
 import com.gcaguilar.biciradar.mobileui.navigation.AssistantLaunchRequest
 import com.gcaguilar.biciradar.mobileui.navigation.MobileLaunchRequest
@@ -49,6 +50,7 @@ import com.gcaguilar.biciradar.mobileui.state.AppState
 import com.gcaguilar.biciradar.mobileui.state.rememberAppState
 import com.gcaguilar.biciradar.mobileui.theme.ThemeProvider
 import com.gcaguilar.biciradar.mobileui.theme.pageBackgroundColor
+import com.gcaguilar.biciradar.mobileui.viewmodel.AppRootUiState
 import com.gcaguilar.biciradar.mobileui.viewmodel.AppRootViewModel
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.metroViewModel
@@ -167,51 +169,26 @@ fun BiziMobileApp(
             "lo que duplica cada @SingleIn(AppScope::class). Si esto ocurre fuera de " +
             "Desktop/tests, es un bug de DI (ver historial del multi-graph en iOS).",
         )
-        MobileGraph.Companion.create(platformBindings)
-      }
-    }
-  val mapSupportStatus = remember(platformBindings) { platformBindings.mapSupport.currentStatus() }
-  val launchCoordinator =
-    remember(resolvedGraph, platformBindings) {
-      LaunchCoordinator(
-        changeCityUseCase = resolvedGraph.changeCityUseCase,
-        observeFavorites = resolvedGraph.observeFavorites,
-        localNotifier = platformBindings.localNotifier,
-        routeLauncher = resolvedGraph.routeLauncher,
-        findStationById = resolvedGraph.findStationById,
-        refreshStationDataIfNeeded = resolvedGraph.refreshStationDataIfNeeded,
-        startStationMonitoring = resolvedGraph.startStationMonitoring,
-      )
-    }
-  val scope = rememberCoroutineScope()
-  val appState = rememberAppState()
-  val navController = rememberNavController()
-  val stationsState by resolvedGraph.observeStationsState.state.collectAsState()
-  val searchRadiusMeters by resolvedGraph.observeSettings.searchRadiusMeters.collectAsState()
-  val preferredMapApp by resolvedGraph.observeSettings.preferredMapApp.collectAsState()
-  val themePreference by resolvedGraph.observeSettings.themePreference.collectAsState()
-  val canSelectGoogleMapsInIos =
-    remember(mobilePlatform, mapSupportStatus) {
-      mobilePlatform != MobileUiPlatform.IOS || mapSupportStatus.googleMapsAppInstalled
-    }
-  val isMapReady =
-    when {
-      mobilePlatform == MobileUiPlatform.IOS && preferredMapApp == PreferredMapApp.GoogleMaps -> {
-        mapSupportStatus.googleMapsSdkLinked && canSelectGoogleMapsInIos
-      }
-
-      mobilePlatform == MobileUiPlatform.IOS -> {
-        false
-      }
-
-      else -> {
-        when (mapSupportStatus.embeddedProvider) {
-          EmbeddedMapProvider.GoogleMaps -> mapSupportStatus.isGoogleMapsReady()
-          EmbeddedMapProvider.None -> false
-          else -> true
+        MobileGraph.Companion.create(platformBindings).also { createdGraph ->
+          // Hosts that pass an existing graph already called onGraphCreated after creating
+          // it (BiziAppGraph, BiziAppleGraph, WearAppGraph). Desktop/tests create the graph
+          // here, so wire its platform hooks exactly once.
+          platformBindings.onGraphCreated(createdGraph)
         }
       }
     }
+  val themePreference by resolvedGraph.observeSettings.themePreference.collectAsState()
+  val scope = rememberCoroutineScope()
+
+  LaunchedEffect(resolvedGraph) {
+    // TODO: migrar a tripGraphFactory.createTripGraph() cuando el wrapper iOS
+    //       gestione el ciclo de vida del TripGraph de forma aislada.
+    @Suppress("DEPRECATION")
+    onTripRepositoryReady?.invoke(resolvedGraph.tripRepository)
+    onSurfaceMonitoringRepositoryReady?.invoke()
+    onSurfaceSnapshotRepositoryReady?.invoke()
+  }
+
   CompositionLocalProvider(LocalMetroViewModelFactory provides resolvedGraph.metroViewModelFactory) {
     val appRootViewModel = metroViewModel<AppRootViewModel>(key = "app-root")
     val appRootUiState by appRootViewModel.uiState.collectAsState()
@@ -219,40 +196,18 @@ fun BiziMobileApp(
     val isCityConfigured = !(appRootUiState.isCitySelectionRequired)
     val shouldShowGuidedOnboarding = appRootUiState.shouldShowGuidedOnboarding
 
-    LaunchedEffect(resolvedGraph) {
-      platformBindings.onGraphCreated(resolvedGraph)
-      // TODO: migrar a tripGraphFactory.createTripGraph() cuando el wrapper iOS
-      //       gestione el ciclo de vida del TripGraph de forma aislada.
-      @Suppress("DEPRECATION")
-      onTripRepositoryReady?.invoke(resolvedGraph.tripRepository)
-      onSurfaceMonitoringRepositoryReady?.invoke()
-      onSurfaceSnapshotRepositoryReady?.invoke()
-    }
-
+    val initialRefreshKey = remember { refreshKey }
     LaunchedEffect(refreshKey) {
-      appRootViewModel.onRefreshSignal()
+      if (refreshKey != initialRefreshKey) {
+        appRootViewModel.onRefreshSignal()
+      }
     }
 
-    BiziLaunchEffects(
-      startupLaunchReady = appRootUiState.startupLaunchReady,
-      onStartupReadyChanged = onStartupReadyChanged,
-      appState = appState,
-      launchRequest = launchRequest,
-      assistantLaunchRequest = assistantLaunchRequest,
-      stationsState = stationsState,
-      searchRadiusMeters = searchRadiusMeters,
-      launchCoordinator = launchCoordinator,
-      navController = navController,
-    )
+    LaunchedEffect(appRootUiState.startupLaunchReady) {
+      onStartupReadyChanged(appRootUiState.startupLaunchReady)
+    }
 
-    val changelogPresentation = appRootUiState.changelogPresentation
-    val showStartupSplash =
-      remember(
-        useInAppStartupSplash,
-        appRootUiState.startupLaunchReady,
-      ) {
-        useInAppStartupSplash && !appRootUiState.startupLaunchReady
-      }
+    val showStartupSplash = useInAppStartupSplash && !appRootUiState.startupLaunchReady
 
     // The navigation shell (and therefore any native tab chrome) is only on screen once
     // settings are bootstrapped, the city is chosen, guided onboarding is done, and the
@@ -308,7 +263,7 @@ fun BiziMobileApp(
               remember(
                 scope,
                 platformBindings,
-                navController,
+                appRootViewModel,
               ) {
                 GuidedOnboardingCallbacks(
                   onRequestLocationPermission = {
@@ -332,79 +287,170 @@ fun BiziMobileApp(
           }
 
           else -> {
-            Box(Modifier.fillMaxSize()) {
-              AnimatedContent(
-                targetState = showStartupSplash,
-                transitionSpec = {
-                  fadeIn(animationSpec = tween(220)).togetherWith(fadeOut(animationSpec = tween(140)))
-                },
-                label = "startup-splash-transition",
-              ) { splashVisible ->
-                if (splashVisible) {
-                  StartupSplashScreen(mobilePlatform = mobilePlatform)
-                } else {
-                  // Create navigation configuration
-                  val navConfig =
-                    rememberNavigationConfig(
-                      navController = navController,
-                      mobilePlatform = mobilePlatform,
-                      canSelectGoogleMapsInIos = canSelectGoogleMapsInIos,
-                      isMapReady = isMapReady,
-                      appState = appState,
-                      platformBindings = platformBindings,
-                      onOpenOnboarding = appRootViewModel::onOnboardingOpenedFromSettings,
-                      onShowChangelogManual = appRootViewModel::showChangelogHistory,
-                      showNearbyFeedbackNudge = appRootUiState.showFeedbackNudge,
-                      onNearbyFeedbackOpened = appRootViewModel::onFeedbackOpened,
-                      onNearbyFeedbackDismiss = appRootViewModel::onFeedbackDismissed,
-                      onOpenNearbyFeedbackForm = platformBindings.externalLinks::openFeedbackForm,
-                      onboardingLocationPermissionDenied = appRootUiState.locationPermissionDenied,
-                      onNavigateNative = onNavigateNative,
-                      onActivateNative = onActivateNative,
-                    )
-
-                  Box(modifier = Modifier.fillMaxSize()) {
-                    BiziNavigationShell(
-                      mobilePlatform = mobilePlatform,
-                      navController = navController,
-                      windowInfo = windowInfo,
-                      // A native `UITabBar` is present whenever onActivateNative is wired up
-                      // (see NativeNavContentView.swift) — that's the signal to hide Compose's
-                      // own bottom bar/rail. It only stays true while the window is Compact:
-                      // on Medium/Expanded windows the native bar is removed by SwiftUI (via
-                      // onNativeChromeVisibilityChanged) and Compose draws the navigation rail
-                      // instead. Pushes still stay inside Compose either way (see BiziNavHost.kt).
-                      useNativeChrome = nativeTabBarVisible,
-                    ) { innerPadding ->
-                      NavigationHost(
-                        config = navConfig.copy(paddingValues = innerPadding),
-                      )
-                      NativeTabNavigatorRegistration(
-                        navController = navController,
-                        onTabNavigatorReady = onTabNavigatorReady,
-                      )
-                    }
-                    OverlayManager(
-                      mobilePlatform = mobilePlatform,
-                      updateBanner = appRootUiState.topUpdateBanner,
-                      changelogSections = changelogPresentation?.sections ?: emptyList(),
-                      highlightedVersion = changelogPresentation?.highlightedVersion,
-                      showChangelog = !showStartupSplash && changelogPresentation != null,
-                      onDismissAvailableUpdate = appRootViewModel::dismissAvailableUpdate,
-                      onDismissDownloadedUpdate = appRootViewModel::dismissDownloadedUpdate,
-                      onStartUpdate = appRootViewModel::onStartUpdateRequested,
-                      onRestartToUpdate = appRootViewModel::onRestartToUpdateRequested,
-                      onChangelogDismiss = appRootViewModel::dismissChangelog,
-                    )
-                  }
-                }
-              }
-            }
+            BiziAppShell(
+              mobilePlatform = mobilePlatform,
+              platformBindings = platformBindings,
+              resolvedGraph = resolvedGraph,
+              windowInfo = windowInfo,
+              nativeTabBarVisible = nativeTabBarVisible,
+              appRootViewModel = appRootViewModel,
+              appRootUiState = appRootUiState,
+              showStartupSplash = showStartupSplash,
+              launchRequest = launchRequest,
+              assistantLaunchRequest = assistantLaunchRequest,
+              onNavigateNative = onNavigateNative,
+              onActivateNative = onActivateNative,
+              onTabNavigatorReady = onTabNavigatorReady,
+            )
           }
         }
       }
     }
   } // end CompositionLocalProvider
+}
+
+/**
+ * Heavy navigation shell: nav controller, launch coordinator and state collection are
+ * only created once settings, city and onboarding are ready. The startup loading/city/
+ * onboarding gates above never instantiate them.
+ */
+@Composable
+private fun BiziAppShell(
+  mobilePlatform: MobileUiPlatform,
+  platformBindings: PlatformBindings,
+  resolvedGraph: MobileGraph,
+  windowInfo: BiziWindowInfo,
+  nativeTabBarVisible: Boolean,
+  appRootViewModel: AppRootViewModel,
+  appRootUiState: AppRootUiState,
+  showStartupSplash: Boolean,
+  launchRequest: MobileLaunchRequest?,
+  assistantLaunchRequest: AssistantLaunchRequest?,
+  onNavigateNative: ((Screen) -> Unit)?,
+  onActivateNative: ((Screen) -> Unit)?,
+  onTabNavigatorReady: ((MobileTabNavigator?) -> Unit)?,
+) {
+  val mapSupportStatus = remember(platformBindings) { platformBindings.mapSupport.currentStatus() }
+  val launchCoordinator =
+    remember(resolvedGraph, platformBindings) {
+      LaunchCoordinator(
+        changeCityUseCase = resolvedGraph.changeCityUseCase,
+        observeFavorites = resolvedGraph.observeFavorites,
+        localNotifier = platformBindings.localNotifier,
+        routeLauncher = resolvedGraph.routeLauncher,
+        findStationById = resolvedGraph.findStationById,
+        refreshStationDataIfNeeded = resolvedGraph.refreshStationDataIfNeeded,
+        startStationMonitoring = resolvedGraph.startStationMonitoring,
+      )
+    }
+  val appState = rememberAppState()
+  val navController = rememberNavController()
+  val stationsState by resolvedGraph.observeStationsState.state.collectAsState()
+  val searchRadiusMeters by resolvedGraph.observeSettings.searchRadiusMeters.collectAsState()
+  val preferredMapApp by resolvedGraph.observeSettings.preferredMapApp.collectAsState()
+  val canSelectGoogleMapsInIos =
+    remember(mobilePlatform, mapSupportStatus) {
+      mobilePlatform != MobileUiPlatform.IOS || mapSupportStatus.googleMapsAppInstalled
+    }
+  val isMapReady =
+    when {
+      mobilePlatform == MobileUiPlatform.IOS && preferredMapApp == PreferredMapApp.GoogleMaps -> {
+        mapSupportStatus.googleMapsSdkLinked && canSelectGoogleMapsInIos
+      }
+
+      mobilePlatform == MobileUiPlatform.IOS -> {
+        false
+      }
+
+      else -> {
+        when (mapSupportStatus.embeddedProvider) {
+          EmbeddedMapProvider.GoogleMaps -> mapSupportStatus.isGoogleMapsReady()
+          EmbeddedMapProvider.None -> false
+          else -> true
+        }
+      }
+    }
+  val changelogPresentation = appRootUiState.changelogPresentation
+
+  BiziLaunchEffects(
+    startupLaunchReady = appRootUiState.startupLaunchReady,
+    appState = appState,
+    launchRequest = launchRequest,
+    assistantLaunchRequest = assistantLaunchRequest,
+    stationsState = stationsState,
+    searchRadiusMeters = searchRadiusMeters,
+    launchCoordinator = launchCoordinator,
+    navController = navController,
+  )
+
+  Box(Modifier.fillMaxSize()) {
+    AnimatedContent(
+      targetState = showStartupSplash,
+      transitionSpec = {
+        fadeIn(animationSpec = tween(220)).togetherWith(fadeOut(animationSpec = tween(140)))
+      },
+      label = "startup-splash-transition",
+    ) { splashVisible ->
+      if (splashVisible) {
+        StartupSplashScreen(mobilePlatform = mobilePlatform)
+      } else {
+        // Create navigation configuration
+        val navConfig =
+          rememberNavigationConfig(
+            navController = navController,
+            mobilePlatform = mobilePlatform,
+            canSelectGoogleMapsInIos = canSelectGoogleMapsInIos,
+            isMapReady = isMapReady,
+            appState = appState,
+            platformBindings = platformBindings,
+            onOpenOnboarding = appRootViewModel::onOnboardingOpenedFromSettings,
+            onShowChangelogManual = appRootViewModel::showChangelogHistory,
+            showNearbyFeedbackNudge = appRootUiState.showFeedbackNudge,
+            onNearbyFeedbackOpened = appRootViewModel::onFeedbackOpened,
+            onNearbyFeedbackDismiss = appRootViewModel::onFeedbackDismissed,
+            onOpenNearbyFeedbackForm = platformBindings.externalLinks::openFeedbackForm,
+            onboardingLocationPermissionDenied = appRootUiState.locationPermissionDenied,
+            onNavigateNative = onNavigateNative,
+            onActivateNative = onActivateNative,
+          )
+
+        Box(modifier = Modifier.fillMaxSize()) {
+          BiziNavigationShell(
+            mobilePlatform = mobilePlatform,
+            navController = navController,
+            windowInfo = windowInfo,
+            // A native `UITabBar` is present whenever onActivateNative is wired up
+            // (see NativeNavContentView.swift) — that's the signal to hide Compose's
+            // own bottom bar/rail. It only stays true while the window is Compact:
+            // on Medium/Expanded windows the native bar is removed by SwiftUI (via
+            // onNativeChromeVisibilityChanged) and Compose draws the navigation rail
+            // instead. Pushes still stay inside Compose either way (see BiziNavHost.kt).
+            useNativeChrome = nativeTabBarVisible,
+          ) { innerPadding ->
+            NavigationHost(
+              config = navConfig.copy(paddingValues = innerPadding),
+            )
+            NativeTabNavigatorRegistration(
+              navController = navController,
+              onTabNavigatorReady = onTabNavigatorReady,
+            )
+          }
+          OverlayManager(
+            mobilePlatform = mobilePlatform,
+            updateBanner = appRootUiState.topUpdateBanner,
+            changelogSections = changelogPresentation?.sections ?: emptyList(),
+            highlightedVersion = changelogPresentation?.highlightedVersion,
+            showChangelog = !showStartupSplash && changelogPresentation != null,
+            onDismissAvailableUpdate = appRootViewModel::dismissAvailableUpdate,
+            onDismissDownloadedUpdate = appRootViewModel::dismissDownloadedUpdate,
+            onStartUpdate = appRootViewModel::onStartUpdateRequested,
+            onRestartToUpdate = appRootViewModel::onRestartToUpdateRequested,
+            onChangelogDismiss = appRootViewModel::dismissChangelog,
+          )
+        }
+      }
+    }
+  }
 }
 
 /**

@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 
 class TripMonitorService : Service() {
   private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -161,13 +161,9 @@ class TripMonitorService : Service() {
     )
   }
 
-  private fun updateWidgets() {
-    runBlocking {
-      FavoriteStationWidget().updateAll(applicationContext)
-      NearbyStationsWidget().updateAll(applicationContext)
-      QuickActionsWidget().updateAll(applicationContext)
-      CommuteWidget().updateAll(applicationContext)
-      AllFavoritesWidget().updateAll(applicationContext)
+  private suspend fun updateWidgets() {
+    withContext(Dispatchers.Default) {
+      WidgetRefreshWorker.updateAllWidgets(applicationContext)
     }
   }
 

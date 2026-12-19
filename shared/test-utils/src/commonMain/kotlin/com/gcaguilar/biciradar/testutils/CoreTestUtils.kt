@@ -49,7 +49,7 @@ open class FakeSettingsRepository(
   override val engagementSnapshot = MutableStateFlow(EngagementSnapshot(installedAtEpoch = 1L))
   override val tripMode = MutableStateFlow(TripMode.Pedestrian)
 
-  override suspend fun bootstrap() = Unit
+  open override suspend fun bootstrap() = Unit
 
   override fun currentSearchRadiusMeters(): Int = searchRadiusMeters.value
 
@@ -121,9 +121,9 @@ open class FakeFavoritesRepository :
   override val workStationId = MutableStateFlow<String?>(null)
   var syncCount = 0
 
-  override suspend fun bootstrap() = Unit
+  open override suspend fun bootstrap() = Unit
 
-  override suspend fun syncFromPeer() {
+  open override suspend fun syncFromPeer() {
     syncCount++
   }
 

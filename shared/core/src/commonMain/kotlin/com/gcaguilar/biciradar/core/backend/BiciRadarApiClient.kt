@@ -4,6 +4,8 @@ import com.gcaguilar.biciradar.core.Logger
 import com.gcaguilar.biciradar.core.Routine
 import com.gcaguilar.biciradar.core.StationHourlyPattern
 import com.gcaguilar.biciradar.core.auth.AuthTokenProvider
+import com.gcaguilar.biciradar.core.logHttpFailure
+import com.gcaguilar.biciradar.core.logNetworkFailure
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.bearerAuth
@@ -155,10 +157,20 @@ class BiciRadarApiClient(
       throw cancelled
     } catch (responseError: ResponseException) {
       val message = errorMessage(responseError)
-      logger.warn(TAG, "<- ${responseError.response.status.value} ${method.value} $path: $message", responseError)
-      throw BackendException(message, responseError, responseError.response.status.value)
+      val status = responseError.response.status.value
+      logger.logHttpFailure(
+        TAG,
+        "<- $status ${method.value} $path: $message",
+        status,
+        responseError,
+      )
+      throw BackendException(message, responseError, status)
     } catch (error: Throwable) {
-      logger.warn(TAG, "<- no response for ${method.value} $path: ${error::class.simpleName}: ${error.message}", error)
+      logger.logNetworkFailure(
+        TAG,
+        "<- no response for ${method.value} $path: ${error::class.simpleName}: ${error.message}",
+        error,
+      )
       throw BackendException(error.message ?: "Backend request failed", error)
     }
   }

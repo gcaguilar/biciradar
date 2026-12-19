@@ -63,6 +63,7 @@ class FavoritesSyncLwwTest {
 
       val repository = createRepository(dir, bridge)
       repository.bootstrap()
+      repository.syncFromPeer()
 
       assertEquals(setOf("station-a"), repository.favoriteIds.value)
       assertTrue(bridge.pushed.isEmpty())
@@ -100,6 +101,7 @@ class FavoritesSyncLwwTest {
 
       val repository = createRepository(dir, bridge)
       repository.bootstrap()
+      repository.syncFromPeer()
 
       assertEquals("station-home-new", repository.currentHomeStationId())
       assertEquals("station-work-new", repository.currentWorkStationId())
@@ -123,6 +125,7 @@ class FavoritesSyncLwwTest {
 
       val repository = createRepository(dir, bridge)
       repository.bootstrap()
+      repository.syncFromPeer()
 
       assertTrue(repository.favoriteIds.value.isEmpty())
       assertNull(repository.currentHomeStationId())
@@ -144,6 +147,7 @@ class FavoritesSyncLwwTest {
 
       val repository = createRepository(dir, bridge)
       repository.bootstrap()
+      repository.syncFromPeer()
 
       assertEquals(setOf("station-local"), repository.favoriteIds.value)
       assertEquals(1, bridge.pushed.size)
@@ -170,11 +174,35 @@ class FavoritesSyncLwwTest {
 
       val repository = createRepository(dir, bridge)
       repository.bootstrap()
+      repository.syncFromPeer()
 
       assertEquals(setOf("station-local", "station-watch", "station-home"), repository.favoriteIds.value)
       assertEquals("station-home", repository.currentHomeStationId())
       assertEquals(1, bridge.pushed.size)
       assertEquals(0L, bridge.pushed.single().updatedAt)
+    }
+
+  @Test
+  fun `local bootstrap restores favorites without waiting for peer sync`() =
+    runTest {
+      val dir = testFavoritesDir()
+      dir.writeSnapshot(FavoritesSyncSnapshot(favoriteIds = setOf("station-local"), updatedAt = 1_000L))
+      dir.writeMeta(localUpdatedAt = 1_000L, lastPushedUpdatedAt = 0L)
+      val bridge =
+        TestWatchSyncBridge(
+          remote = FavoritesSyncSnapshot(favoriteIds = setOf("station-remote"), updatedAt = 2_000L),
+        )
+      val repository = createRepository(dir, bridge)
+
+      repository.bootstrap()
+
+      assertEquals(0, bridge.latestCalls)
+      assertEquals(setOf("station-local"), repository.favoriteIds.value)
+
+      repository.syncFromPeer()
+
+      assertEquals(1, bridge.latestCalls)
+      assertEquals(setOf("station-remote"), repository.favoriteIds.value)
     }
 
   @Test
@@ -258,10 +286,14 @@ private class TestWatchSyncBridge(
   var remote: FavoritesSyncSnapshot?,
 ) : WatchSyncBridge {
   val pushed = mutableListOf<FavoritesSyncSnapshot>()
+  var latestCalls = 0
 
   override suspend fun pushFavorites(snapshot: FavoritesSyncSnapshot) {
     pushed += snapshot
   }
 
-  override suspend fun latestFavorites(): FavoritesSyncSnapshot? = remote
+  override suspend fun latestFavorites(): FavoritesSyncSnapshot? {
+    latestCalls++
+    return remote
+  }
 }

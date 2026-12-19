@@ -3,6 +3,7 @@ package com.gcaguilar.biciradar.core.geo
 import com.gcaguilar.biciradar.core.GoogleMapsApiKey
 import com.gcaguilar.biciradar.core.GooglePlacesApi
 import com.gcaguilar.biciradar.core.Logger
+import com.gcaguilar.biciradar.core.logNetworkFailure
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -114,7 +115,7 @@ class GeoSearchUseCase(
     originalError: Throwable,
   ): List<GeoResult>? {
     val apiKey = googleMapsApiKey?.takeIf { it.isNotBlank() } ?: return null
-    logger.warn(
+    logger.logNetworkFailure(
       "GeoSearch",
       "Falling back to Google Places for '$query' after ${originalError::class.simpleName}: ${originalError.message}",
       originalError,

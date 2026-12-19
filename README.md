@@ -25,6 +25,7 @@ End-user documentation lives in `docs/wiki/` (GitHub Wiki format).
 - `shared/mobile-ui`: shared UI for mobile apps.
 - `androidApp`: main Android app.
 - `wearApp`: Wear OS app.
+- `macrobenchmark`: Android startup benchmarks and Baseline Profile generator (requires a connected device).
 - `apple`: SwiftUI/App Intents shell for iOS and watchOS.
 - `docs`: technical plans and internal documentation.
 - `docs/wiki`: end-user functional documentation.
@@ -46,12 +47,30 @@ End-user documentation lives in `docs/wiki/` (GitHub Wiki format).
 ```bash
 ./gradlew :shared:core:jvmTest
 ./gradlew :shared:mobile-ui:compileKotlinIosSimulatorArm64
-./gradlew :androidApp:compileDebugKotlinAndroid
-./gradlew :wearApp:compileDebugKotlinAndroid
+./gradlew :androidApp:compilePlaystoreDebugKotlin
+./gradlew :wearApp:compilePlaystoreDebugKotlin
 ./gradlew ktlintCheckAll
 ./gradlew ktlintFormatAll
 ./gradlew build
 ```
+
+### Android startup performance and Baseline Profiles
+
+These commands need a connected physical device (or a local emulator for
+functional checks; emulator timings are not release-representative) and should
+not run on `ubuntu-slim` runners:
+
+```bash
+# Cold/warm startup benchmarks against the release-like benchmark variant.
+./gradlew :macrobenchmark:connectedBenchmarkReleaseAndroidTest
+
+# Regenerate the committed Baseline and Startup Profiles.
+./gradlew :androidApp:generatePlaystoreReleaseBaselineProfile
+```
+
+See `macrobenchmark/README.md` for details. The generated profiles live in
+`androidApp/src/playstoreRelease/generated/baselineProfiles/` and are packaged
+into release builds; `release` keeps R8/resource shrinking enabled.
 
 ### Quick smoke tests
 

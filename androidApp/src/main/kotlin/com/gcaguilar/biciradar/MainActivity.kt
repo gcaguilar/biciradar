@@ -9,11 +9,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
@@ -30,7 +32,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 
@@ -123,17 +125,26 @@ class MainActivity : ComponentActivity() {
     }
 
     // Complete an Auth0 WebAuth redirect that started before process death.
-    runCatching { WebAuthProvider.resume(intent) }
+    // Only VIEW intents with data can carry an authorization callback; skipping the call on
+    // normal launcher starts avoids loading the Auth0 SDK on the cold-start path.
+    if (intent.action == Intent.ACTION_VIEW && intent.data != null) {
+      runCatching { WebAuthProvider.resume(intent) }
+    }
 
     applyLaunchPayload(intent)
-    AndroidAssistantShortcuts.reportUsed(
-      this,
-      launchRequest,
-      assistantLaunchRequest,
-      intent.getStringExtra(AndroidAssistantShortcuts.EXTRA_SHORTCUT_ID),
-    )
+    reportShortcutUsedDeferred(intent)
 
     setContent {
+      LaunchedEffect(Unit) {
+        withFrameNanos { }
+        // Widget reconciliation and scheduling used to run synchronously in Application.onCreate.
+        withContext(Dispatchers.IO) {
+          runCatching {
+            WidgetRefreshWorker.reconcile(applicationContext)
+            WidgetRefreshWorker.scheduleImmediate(applicationContext)
+          }
+        }
+      }
       val stationMapRenderer = remember { loadAndroidStationMapRenderer() }
       CompositionLocalProvider(
         LocalAndroidStationMapRenderer provides stationMapRenderer,
@@ -180,14 +191,11 @@ class MainActivity : ComponentActivity() {
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
-    runCatching { WebAuthProvider.resume(intent) }
+    if (intent.action == Intent.ACTION_VIEW && intent.data != null) {
+      runCatching { WebAuthProvider.resume(intent) }
+    }
     applyLaunchPayload(intent)
-    AndroidAssistantShortcuts.reportUsed(
-      this,
-      launchRequest,
-      assistantLaunchRequest,
-      intent.getStringExtra(AndroidAssistantShortcuts.EXTRA_SHORTCUT_ID),
-    )
+    reportShortcutUsedDeferred(intent)
   }
 
   /**
@@ -218,17 +226,36 @@ class MainActivity : ComponentActivity() {
       appSurfaceScope ?: CoroutineScope(SupervisorJob() + Dispatchers.Main).also {
         appSurfaceScope = it
       }
+    var hasObservedBundle = false
     graph.observeSurfaceSnapshot.bundle
       .onEach { snapshot ->
-        runBlocking {
-          FavoriteStationWidget().updateAll(applicationContext)
-          NearbyStationsWidget().updateAll(applicationContext)
-          QuickActionsWidget().updateAll(applicationContext)
-          CommuteWidget().updateAll(applicationContext)
-          AllFavoritesWidget().updateAll(applicationContext)
+        val shouldUpdateWidgets = snapshot != null || hasObservedBundle
+        hasObservedBundle = true
+        // Keep Glance updates and shortcut publishing off the main thread. The collector is
+        // suspended during IO work, so StateFlow conflates any intermediate emissions.
+        withContext(Dispatchers.IO) {
+          if (shouldUpdateWidgets && WidgetRefreshWorker.hasAnyWidgets(applicationContext)) {
+            runCatching { WidgetRefreshWorker.updateAllWidgets(applicationContext) }
+          }
+          runCatching { AndroidDynamicShortcuts.publish(applicationContext, snapshot) }
         }
-        AndroidDynamicShortcuts.publish(applicationContext, snapshot)
       }.launchIn(scope)
+  }
+
+  private fun reportShortcutUsedDeferred(intent: Intent) {
+    val request = launchRequest
+    val assistantRequest = assistantLaunchRequest
+    val shortcutId = intent.getStringExtra(AndroidAssistantShortcuts.EXTRA_SHORTCUT_ID)
+    lifecycleScope.launch(Dispatchers.IO) {
+      runCatching {
+        AndroidAssistantShortcuts.reportUsed(
+          applicationContext,
+          request,
+          assistantRequest,
+          shortcutId,
+        )
+      }
+    }
   }
 
   private fun hasLocationPermission(): Boolean =

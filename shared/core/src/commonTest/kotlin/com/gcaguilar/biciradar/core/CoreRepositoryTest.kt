@@ -103,7 +103,7 @@ class CoreRepositoryTest {
     }
 
   @Test
-  fun `favorites repository merges local and wearable ids on bootstrap`() =
+  fun `favorites repository merges local and wearable ids on peer sync`() =
     runTest {
       val temporaryRoot = "${FileSystem.SYSTEM_TEMPORARY_DIRECTORY}/bizizaragoza-sync-${Random.nextInt()}"
       val fileSystem = FileSystem.SYSTEM
@@ -134,6 +134,7 @@ class CoreRepositoryTest {
         )
 
       repository.bootstrap()
+      repository.syncFromPeer()
 
       assertEquals(setOf("station-local", "station-watch"), repository.favoriteIds.value)
     }
@@ -173,7 +174,7 @@ class CoreRepositoryTest {
     }
 
   @Test
-  fun `favorites repository pushes merged ids back to wearable on bootstrap`() =
+  fun `favorites repository pushes merged ids back to wearable on peer sync`() =
     runTest {
       val temporaryRoot = "${FileSystem.SYSTEM_TEMPORARY_DIRECTORY}/bizizaragoza-bootstrap-${Random.nextInt()}"
       val fileSystem = FileSystem.SYSTEM
@@ -199,6 +200,7 @@ class CoreRepositoryTest {
         )
 
       repository.bootstrap()
+      repository.syncFromPeer()
 
       assertEquals(1, watchBridge.pushedSnapshots.size)
       assertEquals(
@@ -238,6 +240,7 @@ class CoreRepositoryTest {
         )
 
       repository.bootstrap()
+      repository.syncFromPeer()
       watchBridge.remoteSnapshot =
         FavoritesSyncSnapshot(
           favoriteIds = setOf("station-watch", "station-remote"),
@@ -285,9 +288,21 @@ class CoreRepositoryTest {
     }
 
   @Test
-  fun `favorites bootstrap does not block when wearable sync is slow`() =
+  fun `favorites bootstrap does not wait for wearable sync`() =
     runTest {
       val temporaryRoot = "${FileSystem.SYSTEM_TEMPORARY_DIRECTORY}/bizizaragoza-slow-sync-${Random.nextInt()}"
+      val watchBridge =
+        object : WatchSyncBridge {
+          var latestCalls = 0
+
+          override suspend fun pushFavorites(snapshot: FavoritesSyncSnapshot) = Unit
+
+          override suspend fun latestFavorites(): FavoritesSyncSnapshot? {
+            latestCalls++
+            delay(10_000)
+            return FavoritesSyncSnapshot(favoriteIds = setOf("station-watch"))
+          }
+        }
       val repository =
         FavoritesRepositoryImpl(
           fileSystem = FileSystem.SYSTEM,
@@ -296,20 +311,18 @@ class CoreRepositoryTest {
             object : StorageDirectoryProvider {
               override val rootPath: String = temporaryRoot
             },
-          watchSyncBridge =
-            object : WatchSyncBridge {
-              override suspend fun pushFavorites(snapshot: FavoritesSyncSnapshot) = Unit
-
-              override suspend fun latestFavorites(): FavoritesSyncSnapshot? {
-                delay(10_000)
-                return FavoritesSyncSnapshot(favoriteIds = setOf("station-watch"))
-              }
-            },
+          watchSyncBridge = watchBridge,
           scope = testCoroutineScope(),
         )
 
       repository.bootstrap()
 
+      assertEquals(0, watchBridge.latestCalls)
+      assertTrue(repository.favoriteIds.value.isEmpty())
+
+      // The peer sync applies its own timeout and never leaves bootstrap hanging.
+      repository.syncFromPeer()
+      assertEquals(1, watchBridge.latestCalls)
       assertTrue(repository.favoriteIds.value.isEmpty())
     }
 
@@ -412,6 +425,7 @@ class CoreRepositoryTest {
         )
 
       repository.bootstrap()
+      repository.syncFromPeer()
 
       // Home and work stations are also exposed via favoriteIds so they render as
       // saved stations in Nearby/Detail. See commit 0b8f8426.
@@ -500,6 +514,7 @@ class CoreRepositoryTest {
             },
           settingsRepository = settingsRepository,
           scope = testCoroutineScope(),
+          logger = NoOpLogger,
         )
 
       repository.loadIfNeeded()
@@ -592,6 +607,7 @@ class CoreRepositoryTest {
             },
           settingsRepository = settingsRepository,
           scope = testCoroutineScope(),
+          logger = NoOpLogger,
         )
 
       repository.loadIfNeeded()

@@ -2,65 +2,32 @@ package com.gcaguilar.biciradar.mobileui.initialization
 
 import com.gcaguilar.biciradar.core.OnboardingChecklistSnapshot
 import com.gcaguilar.biciradar.core.SessionBootstrap
-import com.gcaguilar.biciradar.core.epochMillisForUi
-import com.gcaguilar.biciradar.mobileui.usecases.FeedbackUseCase
-import com.gcaguilar.biciradar.mobileui.usecases.RoutineManagementUseCase
+import com.gcaguilar.biciradar.core.SurfaceSnapshotRepository
 import com.gcaguilar.biciradar.mobileui.usecases.StartupUseCase
-import com.gcaguilar.biciradar.mobileui.usecases.SurfaceManagementUseCase
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.delay
 
 /**
- * Handles application bootstrap and initialization.
- * Coordinates settings, favorites, stations, and other repository initializations.
+ * Handles application bootstrap and startup data operations.
  *
- * **Error handling**: [bootstrapSettings] propaga excepciones porque un fallo de
- * settings es crítico y debe ser observable (e.g. para mostrar una pantalla de error).
- * [bootstrapFavorites] atrapa su excepción con [runCatching] porque la sincronización
- * con el reloj es no-crítica — la app puede arrancar sin ella.
+ * [BootstrapSession] performs the one-time local repository restore (settings,
+ * favorites, surface and routines). Peer/watch sync is deliberately kept out of
+ * the splash path and started in the background by the caller.
  */
 @Inject
 internal class AppInitializer(
   private val startupUseCase: StartupUseCase,
-  private val feedbackUseCase: FeedbackUseCase,
-  private val surfaceManagementUseCase: SurfaceManagementUseCase,
-  private val routineManagementUseCase: RoutineManagementUseCase,
+  private val surfaceSnapshotRepository: SurfaceSnapshotRepository,
   private val sessionBootstrap: SessionBootstrap,
 ) {
-  private val clock: () -> Long = ::epochMillisForUi
-
-  /**
-   * Initializes settings repository.
-   * Throws if settings cannot be bootstrapped.
-   */
-  suspend fun initializeSettings() {
-    startupUseCase.bootstrapSettings()
-  }
-
-  /**
-   * Initializes favorites repository.
-   * Peer sync failures are swallowed here (non-critical) but logged.
-   */
-  suspend fun initializeFavorites() {
-    runCatching { startupUseCase.bootstrapFavorites() }
-      .onFailure { /* Non-critical: app can start without watch sync */ }
-  }
-
-  /**
-   * Refreshes stations data.
-   */
-  suspend fun refreshStations() {
-    runCatching { startupUseCase.syncFavoritesFromPeer() }
-      .onFailure { /* Peer sync non-critical */ }
-    startupUseCase.refreshStations()
-  }
-
   /**
    * Performs the complete bootstrap sequence.
-   * This includes surface repositories, settings, favorites, and changelog setup.
+   *
+   * Settings failures propagate because settings are critical and must be
+   * observable. The other repositories are restored in parallel inside
+   * [sessionBootstrap] and tolerate non-critical failures.
    *
    * @param onSettingsBootstrapped Callback when settings are initialized
-   * @param onFavoritesBootstrapped Callback when favorites are initialized
+   * @param onFavoritesBootstrapped Callback when local favorites are initialized
    * @param updatePendingChangelog Callback to update pending changelog
    */
   suspend fun bootstrap(
@@ -68,43 +35,10 @@ internal class AppInitializer(
     onFavoritesBootstrapped: () -> Unit,
     updatePendingChangelog: () -> Unit,
   ) {
-    // Restaura la sesión antes de leer nada: Auth0 recupera las credenciales
-    // persistidas y se arranca la sincronización de suscripciones. Sin esto el
-    // teléfono arranca como anónimo y la monitorización de estación pide login
-    // en cada reinicio. Los repositorios son idempotentes, así que las
-    // inicializaciones de abajo pueden repetirse sin coste.
-    runCatching { sessionBootstrap.execute() }
-
-    // Initialize surface repositories
-    surfaceManagementUseCase.bootstrap()
-
-    // Rutinas: no-critico — el scheduler de plataforma recomputa al emitir.
-    runCatching { routineManagementUseCase.bootstrap() }
-
-    // Initialize settings first (throws on failure)
-    initializeSettings()
+    sessionBootstrap.execute()
     onSettingsBootstrapped()
-
-    // Update changelog after settings are ready
     updatePendingChangelog()
-
-    // Mark session started
-    feedbackUseCase.markSessionStarted(clock())
-    feedbackUseCase.markUsefulSession(clock())
-
-    // Initialize favorites (non-critical, swallows peer-sync errors)
-    initializeFavorites()
     onFavoritesBootstrapped()
-  }
-
-  /**
-   * Starts the minimum splash timer.
-   *
-   * @param onMinimumSplashElapsed Callback when minimum splash time has elapsed
-   */
-  suspend fun startMinimumSplashTimer(onMinimumSplashElapsed: () -> Unit) {
-    delay(700)
-    onMinimumSplashElapsed()
   }
 
   /**
@@ -126,7 +60,17 @@ internal class AppInitializer(
    * Refreshes the surface snapshot.
    */
   suspend fun refreshSurfaceSnapshot() {
-    surfaceManagementUseCase.refreshSnapshot()
+    surfaceSnapshotRepository.refreshSnapshot()
+  }
+
+  /**
+   * Forces a refresh of stations. Peer sync is attempted first but its failure
+   * never blocks the station refresh.
+   */
+  suspend fun refreshStations() {
+    runCatching { startupUseCase.syncFavoritesFromPeer() }
+      .onFailure { /* Peer sync non-critical */ }
+    startupUseCase.refreshStations()
   }
 
   /**

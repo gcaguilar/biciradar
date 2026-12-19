@@ -199,6 +199,7 @@ class DbFirstReactiveRepositoryJvmTest {
             },
           settingsRepository = settingsRepository,
           scope = backgroundScope,
+          logger = NoOpLogger,
         )
 
       stationsRepository.state.test {

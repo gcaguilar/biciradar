@@ -3,33 +3,24 @@ package com.gcaguilar.biciradar.mobileui.viewmodel
 import com.gcaguilar.biciradar.core.AppUpdatePrompter
 import com.gcaguilar.biciradar.core.OnboardingChecklistSnapshot
 import com.gcaguilar.biciradar.core.ReviewPrompter
-import com.gcaguilar.biciradar.core.Routine
-import com.gcaguilar.biciradar.core.RoutineRepository
 import com.gcaguilar.biciradar.core.SessionBootstrap
-import com.gcaguilar.biciradar.core.SurfaceMonitoringKind
-import com.gcaguilar.biciradar.core.SurfaceMonitoringRepository
+import com.gcaguilar.biciradar.core.StationsState
 import com.gcaguilar.biciradar.core.SurfaceMonitoringSession
 import com.gcaguilar.biciradar.core.SurfaceSnapshotBundle
 import com.gcaguilar.biciradar.core.SurfaceSnapshotRepository
 import com.gcaguilar.biciradar.core.UpdateAvailabilityState
-import com.gcaguilar.biciradar.core.auth.NoOpAuthProvider
-import com.gcaguilar.biciradar.core.backend.BackendConfig
 import com.gcaguilar.biciradar.mobileui.initialization.AppInitializer
 import com.gcaguilar.biciradar.mobileui.usecases.ChangelogUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.FeedbackUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.ResolveOnboardingPresentationUseCase
-import com.gcaguilar.biciradar.mobileui.usecases.RoutineManagementUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.StartupUseCase
-import com.gcaguilar.biciradar.mobileui.usecases.SurfaceManagementUseCase
 import com.gcaguilar.biciradar.testutils.FakeEngagementRepository
 import com.gcaguilar.biciradar.testutils.FakeFavoritesRepository
-import com.gcaguilar.biciradar.testutils.FakeSavedPlaceAlertsRepository
 import com.gcaguilar.biciradar.testutils.FakeSettingsRepository
 import com.gcaguilar.biciradar.testutils.FakeStationsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -90,19 +81,10 @@ class AppRootViewModelTest {
           appVersion = "0.21.0",
         )
 
-      val surfaceManagementUseCase =
-        SurfaceManagementUseCase(
-          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
-          surfaceMonitoringRepository = AppRootFakeSurfaceMonitoringRepository(),
-          savedPlaceAlertsRepository = AppRootFakeSavedPlaceAlertsRepository(),
-        )
-
       val appInitializer =
         AppInitializer(
           startupUseCase = startupUseCase,
-          feedbackUseCase = feedbackUseCase,
-          surfaceManagementUseCase = surfaceManagementUseCase,
-          routineManagementUseCase = appRootRoutineManagementUseCase(),
+          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
           sessionBootstrap = AppRootSessionBootstrap,
         )
 
@@ -176,19 +158,10 @@ class AppRootViewModelTest {
           appVersion = "0.21.0",
         )
 
-      val surfaceManagementUseCase =
-        SurfaceManagementUseCase(
-          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
-          surfaceMonitoringRepository = AppRootFakeSurfaceMonitoringRepository(),
-          savedPlaceAlertsRepository = AppRootFakeSavedPlaceAlertsRepository(),
-        )
-
       val appInitializer =
         AppInitializer(
           startupUseCase = startupUseCase,
-          feedbackUseCase = feedbackUseCase,
-          surfaceManagementUseCase = surfaceManagementUseCase,
-          routineManagementUseCase = appRootRoutineManagementUseCase(),
+          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
           sessionBootstrap = AppRootSessionBootstrap,
         )
 
@@ -252,19 +225,10 @@ class AppRootViewModelTest {
           appVersion = "0.19.1",
         )
 
-      val surfaceManagementUseCase =
-        SurfaceManagementUseCase(
-          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
-          surfaceMonitoringRepository = AppRootFakeSurfaceMonitoringRepository(),
-          savedPlaceAlertsRepository = AppRootFakeSavedPlaceAlertsRepository(),
-        )
-
       val appInitializer =
         AppInitializer(
           startupUseCase = startupUseCase,
-          feedbackUseCase = feedbackUseCase,
-          surfaceManagementUseCase = surfaceManagementUseCase,
-          routineManagementUseCase = appRootRoutineManagementUseCase(),
+          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
           sessionBootstrap = AppRootSessionBootstrap,
         )
 
@@ -325,19 +289,10 @@ class AppRootViewModelTest {
           appVersion = "0.19.1",
         )
 
-      val surfaceManagementUseCase =
-        SurfaceManagementUseCase(
-          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
-          surfaceMonitoringRepository = AppRootFakeSurfaceMonitoringRepository(),
-          savedPlaceAlertsRepository = AppRootFakeSavedPlaceAlertsRepository(),
-        )
-
       val appInitializer =
         AppInitializer(
           startupUseCase = startupUseCase,
-          feedbackUseCase = feedbackUseCase,
-          surfaceManagementUseCase = surfaceManagementUseCase,
-          routineManagementUseCase = appRootRoutineManagementUseCase(),
+          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
           sessionBootstrap = AppRootSessionBootstrap,
         )
 
@@ -399,18 +354,10 @@ class AppRootViewModelTest {
           settingsRepository = settingsRepository,
           appVersion = "0.21.0",
         )
-      val surfaceManagementUseCase =
-        SurfaceManagementUseCase(
-          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
-          surfaceMonitoringRepository = AppRootFakeSurfaceMonitoringRepository(),
-          savedPlaceAlertsRepository = AppRootFakeSavedPlaceAlertsRepository(),
-        )
       val appInitializer =
         AppInitializer(
           startupUseCase = startupUseCase,
-          feedbackUseCase = feedbackUseCase,
-          surfaceManagementUseCase = surfaceManagementUseCase,
-          routineManagementUseCase = appRootRoutineManagementUseCase(),
+          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
           sessionBootstrap = AppRootSessionBootstrap,
         )
       val viewModel =
@@ -471,18 +418,10 @@ class AppRootViewModelTest {
           settingsRepository = settingsRepository,
           appVersion = "0.21.0",
         )
-      val surfaceManagementUseCase =
-        SurfaceManagementUseCase(
-          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
-          surfaceMonitoringRepository = AppRootFakeSurfaceMonitoringRepository(),
-          savedPlaceAlertsRepository = AppRootFakeSavedPlaceAlertsRepository(),
-        )
       val appInitializer =
         AppInitializer(
           startupUseCase = startupUseCase,
-          feedbackUseCase = feedbackUseCase,
-          surfaceManagementUseCase = surfaceManagementUseCase,
-          routineManagementUseCase = appRootRoutineManagementUseCase(),
+          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
           sessionBootstrap = AppRootSessionBootstrap,
         )
       val viewModel =
@@ -551,18 +490,10 @@ class AppRootViewModelTest {
           settingsRepository = settingsRepository,
           appVersion = "0.21.0",
         )
-      val surfaceManagementUseCase =
-        SurfaceManagementUseCase(
-          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
-          surfaceMonitoringRepository = AppRootFakeSurfaceMonitoringRepository(),
-          savedPlaceAlertsRepository = AppRootFakeSavedPlaceAlertsRepository(),
-        )
       val appInitializer =
         AppInitializer(
           startupUseCase = startupUseCase,
-          feedbackUseCase = feedbackUseCase,
-          surfaceManagementUseCase = surfaceManagementUseCase,
-          routineManagementUseCase = appRootRoutineManagementUseCase(),
+          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
           sessionBootstrap = AppRootSessionBootstrap,
         )
       val viewModel =
@@ -618,18 +549,10 @@ class AppRootViewModelTest {
           settingsRepository = settingsRepository,
           appVersion = "0.21.0",
         )
-      val surfaceManagementUseCase =
-        SurfaceManagementUseCase(
-          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
-          surfaceMonitoringRepository = AppRootFakeSurfaceMonitoringRepository(),
-          savedPlaceAlertsRepository = AppRootFakeSavedPlaceAlertsRepository(),
-        )
       val appInitializer =
         AppInitializer(
           startupUseCase = startupUseCase,
-          feedbackUseCase = feedbackUseCase,
-          surfaceManagementUseCase = surfaceManagementUseCase,
-          routineManagementUseCase = appRootRoutineManagementUseCase(),
+          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
           sessionBootstrap = AppRootSessionBootstrap,
         )
       val viewModel =
@@ -694,18 +617,10 @@ class AppRootViewModelTest {
           settingsRepository = settingsRepository,
           appVersion = "0.21.0",
         )
-      val surfaceManagementUseCase =
-        SurfaceManagementUseCase(
-          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
-          surfaceMonitoringRepository = AppRootFakeSurfaceMonitoringRepository(),
-          savedPlaceAlertsRepository = AppRootFakeSavedPlaceAlertsRepository(),
-        )
       val appInitializer =
         AppInitializer(
           startupUseCase = startupUseCase,
-          feedbackUseCase = feedbackUseCase,
-          surfaceManagementUseCase = surfaceManagementUseCase,
-          routineManagementUseCase = appRootRoutineManagementUseCase(),
+          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
           sessionBootstrap = AppRootSessionBootstrap,
         )
       val viewModel =
@@ -736,39 +651,73 @@ class AppRootViewModelTest {
 
       assertEquals(false, viewModel.uiState.value.locationPermissionDenied)
     }
+
+  @Test
+  fun `startup becomes ready while stations are still loading`() =
+    runTest(dispatcher) {
+      val settingsRepository =
+        FakeAppRootSettingsRepository(
+          onboardingChecklist = OnboardingChecklistSnapshot(cityConfirmed = true, completedAtEpoch = 1L),
+        )
+      val favoritesRepository = FakeAppRootFavoritesRepository()
+      val stationsRepository =
+        FakeAppRootStationsRepository().apply {
+          state.value = StationsState(stations = emptyList(), isLoading = true)
+        }
+      val engagementRepository = FakeEngagementRepository()
+
+      val startupUseCase =
+        StartupUseCase(
+          settingsRepository = settingsRepository,
+          favoritesRepository = favoritesRepository,
+          favoritesPeerSync = favoritesRepository,
+          stationsRepository = stationsRepository,
+        )
+      val feedbackUseCase =
+        FeedbackUseCase(
+          appUpdatePrompter = AppRootFakeAppUpdatePrompter(),
+          reviewPrompter = AppRootFakeReviewPrompter(),
+          engagementRepository = engagementRepository,
+        )
+      val changelogUseCase =
+        ChangelogUseCase(
+          settingsRepository = settingsRepository,
+          appVersion = "0.21.0",
+        )
+      val appInitializer =
+        AppInitializer(
+          startupUseCase = startupUseCase,
+          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
+          sessionBootstrap = AppRootSessionBootstrap,
+        )
+      val viewModel =
+        AppRootViewModel(
+          startupUseCase = startupUseCase,
+          feedbackUseCase = feedbackUseCase,
+          changelogUseCase = changelogUseCase,
+          appInitializer = appInitializer,
+          onboardingCoordinator =
+            OnboardingCoordinator(
+              startupUseCase = startupUseCase,
+              resolveOnboardingPresentationUseCase = ResolveOnboardingPresentationUseCase(),
+            ),
+          engagementCoordinator = EngagementCoordinator(feedbackUseCase),
+          refreshOrchestrator = RefreshOrchestrator(startupUseCase, appInitializer),
+          appVersion = "0.21.0",
+        )
+
+      advanceUntilIdle()
+
+      assertTrue(viewModel.uiState.value.initialLoadAttemptFinished)
+      assertEquals(true, viewModel.uiState.value.startupLaunchReady)
+      assertEquals(true, viewModel.uiState.value.settingsBootstrapped)
+      assertEquals(true, viewModel.uiState.value.favoritesBootstrapped)
+    }
 }
 
 private typealias FakeAppRootSettingsRepository = FakeSettingsRepository
 private typealias FakeAppRootFavoritesRepository = FakeFavoritesRepository
 private typealias FakeAppRootStationsRepository = FakeStationsRepository
-private typealias AppRootFakeSavedPlaceAlertsRepository = FakeSavedPlaceAlertsRepository
-
-private class AppRootFakeRoutineRepository : RoutineRepository {
-  override val state: StateFlow<List<Routine>> = MutableStateFlow(emptyList())
-
-  override suspend fun bootstrap() = Unit
-
-  override fun routineById(id: String): Routine? = null
-
-  override suspend fun upsertRoutine(routine: Routine) = Unit
-
-  override suspend fun deleteRoutine(id: String) = Unit
-
-  override suspend fun setEnabled(
-    id: String,
-    enabled: Boolean,
-  ) = Unit
-}
-
-private fun appRootRoutineManagementUseCase() =
-  RoutineManagementUseCase(
-    routineRepository = AppRootFakeRoutineRepository(),
-    stationsRepository = FakeAppRootStationsRepository(),
-    settingsRepository = FakeSettingsRepository(),
-    authProvider = NoOpAuthProvider,
-    backendConfig = BackendConfig(),
-    localNotifier = TestLocalNotifier(),
-  )
 
 private class AppRootFakeSurfaceSnapshotRepository : SurfaceSnapshotRepository {
   override val bundle: MutableStateFlow<SurfaceSnapshotBundle?> = MutableStateFlow(null)
@@ -786,38 +735,6 @@ private class AppRootFakeSurfaceSnapshotRepository : SurfaceSnapshotRepository {
   override suspend fun saveMonitoringSessions(sessions: List<SurfaceMonitoringSession>) = Unit
 
   override fun currentBundle(): SurfaceSnapshotBundle? = bundle.value
-}
-
-private class AppRootFakeSurfaceMonitoringRepository : SurfaceMonitoringRepository {
-  override val state: MutableStateFlow<Map<String, SurfaceMonitoringSession>> =
-    MutableStateFlow(emptyMap())
-  var bootstrapCount = 0
-
-  override suspend fun bootstrap() {
-    bootstrapCount++
-  }
-
-  override suspend fun startMonitoring(
-    stationId: String,
-    durationSeconds: Int,
-    kind: SurfaceMonitoringKind,
-    windowId: String?,
-  ): Boolean = false
-
-  override suspend fun startMonitoringFavoriteStation(
-    durationSeconds: Int,
-    kind: SurfaceMonitoringKind,
-  ): Boolean = false
-
-  override fun stopMonitoring(stationId: String?) = Unit
-
-  override suspend fun clearMonitoring() = Unit
-
-  override suspend fun applyRemoteSessions(sessions: List<SurfaceMonitoringSession>) = Unit
-
-  override fun sessionFor(stationId: String): SurfaceMonitoringSession? = state.value[stationId]
-
-  override fun activeSessions(): List<SurfaceMonitoringSession> = state.value.values.filter { it.isActive }
 }
 
 private class AppRootFakeAppUpdatePrompter(

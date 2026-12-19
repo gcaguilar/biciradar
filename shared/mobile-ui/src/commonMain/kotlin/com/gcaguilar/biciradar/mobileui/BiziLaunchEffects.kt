@@ -23,7 +23,6 @@ private fun rememberLaunchRouter(
 @Composable
 internal fun BiziLaunchEffects(
   startupLaunchReady: Boolean,
-  onStartupReadyChanged: (Boolean) -> Unit,
   appState: AppState,
   launchRequest: MobileLaunchRequest?,
   assistantLaunchRequest: AssistantLaunchRequest?,
@@ -40,10 +39,6 @@ internal fun BiziLaunchEffects(
 
   LaunchedEffect(assistantLaunchRequest) {
     appState.pendingAssistantLaunchRequest = assistantLaunchRequest
-  }
-
-  LaunchedEffect(startupLaunchReady) {
-    onStartupReadyChanged(startupLaunchReady)
   }
 
   LaunchedEffect(startupLaunchReady, appState.pendingLaunchRequest, stationsState.stations, searchRadiusMeters) {

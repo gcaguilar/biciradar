@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -149,6 +151,15 @@ class FavoritesRepositoryImpl(
 
   @kotlin.concurrent.Volatile private var bootstrapped = false
 
+  /** Serializes the one-time local restore. */
+  private val bootstrapMutex = Mutex()
+
+  /** Serializes peer syncs so startup and remote-change listeners cannot overlap. */
+  private val peerSyncMutex = Mutex()
+
+  /** Makes the first peer sync after start behave like the old bootstrap push. */
+  private var peerSyncCompleted = false
+
   /**
    * Timestamp (millis) of the last local mutation whose snapshot was persisted.
    * Drives last-writer-wins merges with the paired device.
@@ -215,26 +226,36 @@ class FavoritesRepositoryImpl(
   override val categories: StateFlow<List<FavoriteCategory>> = mutableCategories.asStateFlow()
   override val stationCategory: StateFlow<Map<String, String>> = mutableStationCategory.asStateFlow()
 
+  /**
+   * Restores the persisted favorites locally without touching the watch bridge.
+   * Peer synchronization is a separate, background step ([syncFromPeer]) so local
+   * data is available immediately even when the wearable bridge is slow.
+   */
   override suspend fun bootstrap() {
     if (bootstrapped) return
-    loadSyncMeta()
-    val persistedSnapshot = readPersistedSnapshot()
-    // Tolerate a missing/corrupt meta file: recover the timestamp stored in the
-    // snapshot file itself so LWW does not silently degrade to legacy merging.
-    if (persistedSnapshot.updatedAt > localUpdatedAt) {
-      localUpdatedAt = persistedSnapshot.updatedAt
-      persistSyncMeta()
+    bootstrapMutex.withLock {
+      if (bootstrapped) return
+      loadSyncMeta()
+      val persistedSnapshot = readPersistedSnapshot()
+      // Tolerate a missing/corrupt meta file: recover the timestamp stored in the
+      // snapshot file itself so LWW does not silently degrade to legacy merging.
+      if (persistedSnapshot.updatedAt > localUpdatedAt) {
+        localUpdatedAt = persistedSnapshot.updatedAt
+        persistSyncMeta()
+      }
+      val localSnapshot = persistedSnapshot.normalized().copy(updatedAt = localUpdatedAt)
+      persistIfNeeded(localSnapshot)
+      bootstrapped = true
     }
-    syncMergedSnapshot(persistedSnapshot, pushIfChanged = true)
-    bootstrapped = true
   }
 
   override suspend fun syncFromPeer() {
-    if (!bootstrapped) {
-      bootstrap()
-      return
+    if (!bootstrapped) bootstrap()
+    peerSyncMutex.withLock {
+      val isFirstSync = !peerSyncCompleted
+      syncMergedSnapshot(currentSnapshot(), pushIfChanged = isFirstSync)
+      peerSyncCompleted = true
     }
-    syncMergedSnapshot(currentSnapshot(), pushIfChanged = false)
   }
 
   override suspend fun toggle(stationId: String) {

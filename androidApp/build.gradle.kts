@@ -6,6 +6,7 @@ plugins {
   alias(libs.plugins.compose.compiler)
   alias(playstore.plugins.google.services) apply false
   alias(playstore.plugins.crash.reporting) apply false
+  alias(libs.plugins.androidx.baselineprofile)
 }
 
 val googleServicesJson = file("google-services.json")
@@ -253,7 +254,11 @@ dependencies {
   implementation(libs.androidx.glance.appwidget)
   implementation(libs.androidx.glance.material3)
   implementation(libs.google.material)
+  implementation(libs.androidx.profileinstaller)
   testImplementation(libs.junit)
+
+  // Baseline Profile generator and macrobenchmarks run in the :macrobenchmark test module.
+  baselineProfile(project(":macrobenchmark"))
 
   // Play Store flavor dependencies
   add("playstoreImplementation", libs.auth0.android)
