@@ -72,20 +72,21 @@ internal fun BiziSelectableChip(
     animationSpec = motion.fastEffectsSpec(),
     label = "bizi-chip-content",
   )
-  val scale by animateFloatAsState(
-    targetValue =
-      when {
-        pressed -> PRESSED_SCALE
-        selected -> selectedScale
-        else -> unselectedScale
-      },
-    animationSpec =
-      spring(
-        dampingRatio = BiziMotion.chipSelectionDampingRatio,
-        stiffness = BiziMotion.chipSelectionStiffness,
-      ),
-    label = "bizi-chip-scale",
-  )
+  val scaleState =
+    animateFloatAsState(
+      targetValue =
+        when {
+          pressed -> PRESSED_SCALE
+          selected -> selectedScale
+          else -> unselectedScale
+        },
+      animationSpec =
+        spring(
+          dampingRatio = BiziMotion.chipSelectionDampingRatio,
+          stiffness = BiziMotion.chipSelectionStiffness,
+        ),
+      label = "bizi-chip-scale",
+    )
   val cornerPercent by animateIntAsState(
     targetValue = if (selected || pressed) SELECTED_CORNER_PERCENT else UNSELECTED_CORNER_PERCENT,
     animationSpec = motion.fastSpatialSpec(),
@@ -95,8 +96,8 @@ internal fun BiziSelectableChip(
     onClick = onClick,
     modifier =
       modifier.graphicsLayer {
-        scaleX = scale
-        scaleY = scale
+        scaleX = scaleState.value
+        scaleY = scaleState.value
       },
     shape = RoundedCornerShape(percent = cornerPercent),
     color = containerColor,

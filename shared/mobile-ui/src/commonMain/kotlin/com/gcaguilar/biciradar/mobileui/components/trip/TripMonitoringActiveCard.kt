@@ -44,6 +44,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun TripMonitoringActiveCard(
   monitoring: TripMonitoringState,
   onStop: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
   // Nota: en este design system `colors.red` es el azul primario de marca (#1D74BD).
   // Lo usamos aquí para el tinte "azul" de la tarjeta de vigilancia, igual que hace
@@ -56,6 +57,7 @@ internal fun TripMonitoringActiveCard(
   val progress = if (total > 0) remaining.toFloat() / total.toFloat() else 0f
 
   Card(
+    modifier = modifier,
     colors = CardDefaults.cardColors(containerColor = c.red.copy(alpha = 0.07f)),
     border = BorderStroke(1.dp, c.red.copy(alpha = BiziAlpha.selectedBorder)),
   ) {

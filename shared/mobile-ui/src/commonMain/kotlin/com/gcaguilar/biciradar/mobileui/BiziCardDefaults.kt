@@ -1,7 +1,10 @@
 package com.gcaguilar.biciradar.mobileui
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.animateDp
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -72,18 +75,23 @@ internal fun BiziCard(
   if (onClick != null) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-      targetValue = if (pressed) PRESSED_CARD_SCALE else 1f,
-      animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-      label = "bizi-card-scale",
-    )
-    val morphedShape = shape.pressMorph(pressed)
+    val pressTransition = updateTransition(targetState = pressed, label = "bizi-card-press")
+    val scaleState =
+      pressTransition.animateFloat(
+        transitionSpec = { MaterialTheme.motionScheme.fastSpatialSpec() },
+        label = "bizi-card-scale",
+      ) { isPressed ->
+        if (isPressed) PRESSED_CARD_SCALE else 1f
+      }
+    val density = LocalDensity.current
+    val cornerSpec: FiniteAnimationSpec<Dp> = MaterialTheme.motionScheme.fastSpatialSpec()
+    val morphedShape = shape.pressMorph(pressTransition, density, cornerSpec)
     Card(
       onClick = onClick,
       modifier =
         modifier.graphicsLayer {
-          scaleX = scale
-          scaleY = scale
+          scaleX = scaleState.value
+          scaleY = scaleState.value
         },
       enabled = enabled,
       interactionSource = interactionSource,
@@ -110,28 +118,38 @@ private val PressedCornerReduction = 8.dp
 
 /** Tightens the corners of a [RoundedCornerShape] while pressed (Material 3 Expressive shape morph). */
 @Composable
-private fun Shape.pressMorph(pressed: Boolean): Shape {
+private fun Shape.pressMorph(
+  transition: Transition<Boolean>,
+  density: Density,
+  cornerSpec: FiniteAnimationSpec<Dp>,
+): Shape {
   if (this !is RoundedCornerShape) return this
-  val density = LocalDensity.current
-  val topStart = animatedCorner(topStart.toPx(Size.Unspecified, density), pressed, density)
-  val topEnd = animatedCorner(this.topEnd.toPx(Size.Unspecified, density), pressed, density)
-  val bottomEnd = animatedCorner(this.bottomEnd.toPx(Size.Unspecified, density), pressed, density)
-  val bottomStart = animatedCorner(this.bottomStart.toPx(Size.Unspecified, density), pressed, density)
+  val topStart =
+    animatedCorner(topStart.toPx(Size.Unspecified, density), transition, density, cornerSpec, "top-start")
+  val topEnd =
+    animatedCorner(this.topEnd.toPx(Size.Unspecified, density), transition, density, cornerSpec, "top-end")
+  val bottomEnd =
+    animatedCorner(this.bottomEnd.toPx(Size.Unspecified, density), transition, density, cornerSpec, "bottom-end")
+  val bottomStart =
+    animatedCorner(this.bottomStart.toPx(Size.Unspecified, density), transition, density, cornerSpec, "bottom-start")
   return RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart)
 }
 
 @Composable
 private fun animatedCorner(
   restingPx: Float,
-  pressed: Boolean,
+  transition: Transition<Boolean>,
   density: Density,
+  cornerSpec: FiniteAnimationSpec<Dp>,
+  corner: String,
 ): Dp {
   val resting = with(density) { restingPx.toDp() }
-  val target = if (pressed) (resting - PressedCornerReduction).coerceAtLeast(0.dp) else resting
-  val value by animateDpAsState(
-    targetValue = target,
-    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-    label = "bizi-card-corner",
-  )
+  val pressedTarget = (resting - PressedCornerReduction).coerceAtLeast(0.dp)
+  val value by transition.animateDp(
+    transitionSpec = { cornerSpec },
+    label = "bizi-card-corner-$corner",
+  ) { pressed ->
+    if (pressed) pressedTarget else resting
+  }
   return value.coerceAtLeast(0.dp)
 }

@@ -39,11 +39,12 @@ internal fun TripStationCard(
   distanceMeters: Int?,
   isSuggested: Boolean = true,
   onClear: (() -> Unit)? = null,
+  modifier: Modifier = Modifier,
 ) {
   // Nota: en este design system `colors.red` es el azul primario de marca (#1D74BD) y
   // `colors.blue` es un tono neutro/tinta oscura — mismos roles que usa StationRow.
   val c = LocalBiziColors.current
-  BiziCard {
+  BiziCard(modifier = modifier) {
     Column(
       modifier = Modifier.padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp),

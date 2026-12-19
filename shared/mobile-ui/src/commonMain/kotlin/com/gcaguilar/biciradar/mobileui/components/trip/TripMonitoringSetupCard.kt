@@ -46,9 +46,10 @@ internal fun TripMonitoringSetupCard(
   loginInProgress: Boolean = false,
   loginError: Boolean = false,
   onLogin: () -> Unit = {},
+  modifier: Modifier = Modifier,
 ) {
   val c = LocalBiziColors.current
-  BiziCard {
+  BiziCard(modifier = modifier) {
     Column(
       modifier = Modifier.padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -29,10 +29,11 @@ internal fun ErrorState(
   onPrimaryAction: (() -> Unit)? = null,
   secondaryAction: String? = null,
   onSecondaryAction: (() -> Unit)? = null,
+  modifier: Modifier = Modifier,
 ) {
   Column(
     modifier =
-      Modifier
+      modifier
         .fillMaxWidth()
         .padding(24.dp),
     horizontalAlignment = Alignment.CenterHorizontally,

@@ -31,10 +31,11 @@ import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 internal fun SearchRadiusSelector(
   selectedRadiusMeters: Int,
   onSearchRadiusSelected: (Int) -> Unit,
+  modifier: Modifier = Modifier,
 ) {
   val colors = LocalBiziColors.current
   var expanded by remember { mutableStateOf(false) }
-  Box {
+  Box(modifier = modifier) {
     OutlinedButton(
       onClick = { expanded = true },
       modifier = Modifier.fillMaxWidth(),

@@ -332,7 +332,6 @@ private fun StationUpdatedAtLine(
   modifier: Modifier = Modifier,
 ) {
   var minuteTick by remember { mutableIntStateOf(0) }
-  LaunchedEffect(updatedAtEpoch) { minuteTick++ }
   LaunchedEffect(Unit) {
     while (true) {
       delay(60_000)

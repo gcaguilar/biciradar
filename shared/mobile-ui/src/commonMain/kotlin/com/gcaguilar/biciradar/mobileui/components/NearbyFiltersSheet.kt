@@ -56,8 +56,9 @@ import org.jetbrains.compose.resources.stringResource
 internal fun NearbyFiltersButton(
   activeCount: Int,
   onClick: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
-  OutlinedButton(onClick = onClick) {
+  OutlinedButton(onClick = onClick, modifier = modifier) {
     if (activeCount > 0) {
       BadgedBox(
         badge = {
@@ -91,11 +92,13 @@ internal fun NearbyFiltersSheet(
   onSortSelected: (NearbySort) -> Unit,
   onReset: () -> Unit,
   onDismiss: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
   val colors = LocalBiziColors.current
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   BiziBottomSheet(
     onDismissRequest = onDismiss,
+    modifier = modifier,
     sheetState = sheetState,
     containerColor = colors.surface,
   ) {

@@ -50,6 +50,7 @@ internal fun BiziNavigationShell(
    * native shell keep today's Compose-drawn bottom bar / rail exactly as before.
    */
   useNativeChrome: Boolean = false,
+  modifier: Modifier = Modifier,
   content: @Composable (PaddingValues) -> Unit,
 ) {
   if (useNativeChrome) {
@@ -66,7 +67,7 @@ internal fun BiziNavigationShell(
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(
       modifier =
-        Modifier
+        modifier
           .fillMaxSize()
           .windowInsetsPadding(WindowInsets.statusBars),
     ) {
@@ -81,6 +82,7 @@ internal fun BiziNavigationShell(
 
   if (windowInfo.layout == BiziWindowLayout.Compact) {
     Scaffold(
+      modifier = modifier.fillMaxSize(),
       containerColor = pageBackgroundColor(mobilePlatform),
       bottomBar = {
         BiziBottomBar(
@@ -100,7 +102,7 @@ internal fun BiziNavigationShell(
   val contentInsets = WindowInsets.systemBars.asPaddingValues()
   Row(
     modifier =
-      Modifier
+      modifier
         .fillMaxSize()
         .background(pageBackgroundColor(mobilePlatform)),
   ) {

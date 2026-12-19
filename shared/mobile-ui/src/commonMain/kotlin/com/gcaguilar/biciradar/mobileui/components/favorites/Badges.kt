@@ -31,9 +31,10 @@ import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 internal fun SectionHeader(
   title: String,
   countLabel: String,
+  modifier: Modifier = Modifier,
 ) {
   Row(
-    modifier = Modifier.fillMaxWidth(),
+    modifier = modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.SpaceBetween,
     verticalAlignment = Alignment.CenterVertically,
   ) {

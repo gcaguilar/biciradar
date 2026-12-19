@@ -30,8 +30,10 @@ internal fun StationDetailAlertBell(
   pausedLabel: String? = null,
   onClick: () -> Unit,
   testTag: String = BiziTestTags.StationAlertBell,
+  modifier: Modifier = Modifier,
 ) {
   Column(
+    modifier = modifier,
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(4.dp),
   ) {

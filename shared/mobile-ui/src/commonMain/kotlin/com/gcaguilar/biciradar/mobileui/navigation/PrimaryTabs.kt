@@ -16,7 +16,6 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -72,18 +71,19 @@ internal fun PrimaryTabIcon(
   tab: PrimaryTab,
   selected: Boolean,
 ) {
-  val scale by animateFloatAsState(
-    targetValue = if (selected) 1.12f else 1f,
-    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-    label = "primary-tab-icon-scale",
-  )
+  val scaleState =
+    animateFloatAsState(
+      targetValue = if (selected) 1.12f else 1f,
+      animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+      label = "primary-tab-icon-scale",
+    )
   Crossfade(
     targetState = selected,
     animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
     modifier =
       Modifier.graphicsLayer {
-        scaleX = scale
-        scaleY = scale
+        scaleX = scaleState.value
+        scaleY = scaleState.value
       },
     label = "primary-tab-icon",
   ) { isSelected ->

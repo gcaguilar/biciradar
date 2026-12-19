@@ -37,9 +37,10 @@ internal fun StationPatternCard(
   isError: Boolean,
   showWeekend: Boolean,
   onToggleDayType: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
   val colors = LocalBiziColors.current
-  BiziCard {
+  BiziCard(modifier = modifier) {
     Column(
       modifier = Modifier.padding(18.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),

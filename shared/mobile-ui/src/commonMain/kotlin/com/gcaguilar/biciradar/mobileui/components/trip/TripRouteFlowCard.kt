@@ -45,9 +45,10 @@ internal fun TripRouteFlowCard(
   distanceToStationMeters: Int?,
   destinationName: String,
   walkingMinutesToDestination: Int?,
+  modifier: Modifier = Modifier,
 ) {
   val c = LocalBiziColors.current
-  BiziCard {
+  BiziCard(modifier = modifier) {
     Column(
       modifier = Modifier.padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(BiziSpacing.large),
