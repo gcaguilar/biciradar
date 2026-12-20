@@ -84,6 +84,7 @@ Examples:
 
 ```bash
 ./tooling/project/run_smoke.sh android-assistant emulator-5554
+./tooling/project/run_smoke.sh wear emulator-5556
 ./tooling/project/run_smoke.sh ios "platform=iOS Simulator,name=iPhone 17 Pro,OS=26.2"
 ./tooling/project/run_smoke.sh watchos "platform=watchOS Simulator,name=Apple Watch Series 11 (46mm),OS=26.2"
 ```

@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver
+            android:name="com.gcaguilar.biciradar.wear.WearDebugTestReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.gcaguilar.biciradar.wear.debug.SET_CITY" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

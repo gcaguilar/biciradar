@@ -156,6 +156,9 @@ Recommended Apple export methods:
 
 ## Minimum QA
 
+- Run `./tooling/project/run_smoke.sh wear <device>` on a Wear OS emulator or
+  device before publishing Wear OS; it seeds a GBFS 3.0 city (Madrid by default)
+  to cover the station parser regression that rejected the 0.24.0 update.
 - Real location on Android, iPhone, Wear OS, and Apple Watch.
 - Favorites synced between mobile and watch.
 - Siri/App Shortcuts on Apple platforms.

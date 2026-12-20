@@ -39,6 +39,16 @@ Suites:
   `./tooling/project/run_smoke.sh android-assistant [device-id]`, which
   generates the locale params file and passes it to Maestro.
 - `maestro/ios/`: standard Maestro flows for the iOS simulator.
+- `maestro/wear/`: Wear OS device smoke on an emulator/physical watch
+  (`smoke.yaml`). Run it with `./tooling/project/run_smoke.sh wear [device-id]`:
+  the runner builds and installs the debug APK, clears app data, grants location
+  and notification permissions, seeds `WEAR_CITY` (default `madrid`, a GBFS 3.0
+  feed so ISO-8601 `last_reported` parsing stays covered) through the
+  debug-only `WearDebugTestReceiver`, and runs the flow. The flow uses stable
+  Wear tags only, so it is locale-independent. It covers station loading in a
+  GBFS 3.0 city (the regression behind the rejected 0.24.0 Wear update),
+  station detail stats, adding a favorite, the Favorites tab, and monitoring
+  without a paired phone not leaving a fake countdown.
 - droidsim: uses the same `params-<locale>.env` for the flows it supports.
 
 ## Accessibility labels and test tags
@@ -55,6 +65,16 @@ Stable, localized-independent tags live in `BiziTestTags`
 - `profile_*` section actions and stable tags (`profile_account_*`,
   `profile_permissions_section`, `profile_open_settings`, `profile_about_section`),
   routine day/dropdown/save controls.
+
+Wear OS uses `WearTestTags` (`wearApp/.../WearTestTags.kt`): `wear_root`,
+`wear_dashboard`, `wear_loading`, `wear_error`, `wear_retry`, `wear_refresh`,
+`wear_favorite_card`, `wear_monitoring_card`, `wear_monitor_favorite`,
+`wear_stop_monitoring`, `wear_tab_nearby`, `wear_tab_favorites`,
+`wear_station_row_<id>`, `wear_station_detail`, `wear_station_name`,
+`wear_stat_bikes`, `wear_stat_docks`, `wear_route_on_watch`,
+`wear_route_on_phone`, `wear_monitor_station`, `wear_favorite_toggle`,
+`wear_back` and `wear_saved_place_<id>`. The Wear root enables
+`testTagsAsResourceId` just like the phone app.
 
 `maestro_i18n.py --check` also validates that the five native iOS tab keys
 (`tab_nearby`, `tab_map`, `tab_favorites`, `tab_trip`, `tab_settings`) exist in

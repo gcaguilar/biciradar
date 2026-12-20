@@ -1,0 +1,76 @@
+appId: com.gcaguilar.biciradar
+name: Wear OS - stations, favorite and monitoring smoke
+tags:
+  - wear
+  - smoke
+  - regression
+---
+# Run with `./tooling/project/run_smoke.sh wear [device-id]`. The runner clears app
+# data, grants permissions and seeds a GBFS 3.0 city (Madrid by default) through the
+# debug-only WearDebugTestReceiver. That city exercises the station feed parser that
+# broke the Wear OS update rejected by Google Play (ISO-8601 `last_reported` values).
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "wear_station_row_.*"
+    timeout: 30000
+- assertNotVisible:
+    id: "wear_error"
+- assertVisible:
+    id: "wear_tab_nearby"
+- assertVisible:
+    id: "wear_tab_favorites"
+
+# Station detail: bikes, slots and favorite toggle survive a real refresh.
+- tapOn:
+    id: "wear_station_row_.*"
+- assertVisible:
+    id: "wear_station_detail"
+- assertVisible:
+    id: "wear_stat_bikes"
+- assertVisible:
+    id: "wear_stat_docks"
+- scrollUntilVisible:
+    element:
+      id: "wear_favorite_toggle"
+    centerElement: true
+- tapOn:
+    id: "wear_favorite_toggle"
+- scrollUntilVisible:
+    element:
+      id: "wear_back"
+    centerElement: true
+- tapOn:
+    id: "wear_back"
+- assertVisible:
+    id: "wear_favorite_card"
+- scrollUntilVisible:
+    element:
+      id: "wear_tab_favorites"
+    centerElement: true
+- tapOn:
+    id: "wear_tab_favorites"
+- scrollUntilVisible:
+    element:
+      id: "wear_station_row_.*"
+    centerElement: true
+- assertVisible:
+    id: "wear_station_row_.*"
+
+# Monitoring without a paired phone must explain it instead of keeping a fake countdown.
+- tapOn:
+    id: "wear_station_row_.*"
+- scrollUntilVisible:
+    element:
+      id: "wear_monitor_station"
+    centerElement: true
+- tapOn:
+    id: "wear_monitor_station"
+- scrollUntilVisible:
+    element:
+      id: "wear_back"
+    centerElement: true
+- tapOn:
+    id: "wear_back"
+- assertNotVisible:
+    id: "wear_monitoring_card"
