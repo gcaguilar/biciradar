@@ -10,6 +10,7 @@ import com.gcaguilar.biciradar.core.BootstrapSession
 import com.gcaguilar.biciradar.core.DEFAULT_SURFACE_MONITORING_DURATION_SECONDS
 import com.gcaguilar.biciradar.core.FindStationById
 import com.gcaguilar.biciradar.core.GeoPoint
+import com.gcaguilar.biciradar.core.LocalNotifier
 import com.gcaguilar.biciradar.core.ObserveFavorites
 import com.gcaguilar.biciradar.core.ObserveStationsState
 import com.gcaguilar.biciradar.core.ObserveSurfaceMonitoring
@@ -31,6 +32,7 @@ import com.gcaguilar.biciradar.core.TripMonitoringFailure
 import com.gcaguilar.biciradar.core.WatchMonitoringBridge
 import com.gcaguilar.biciradar.core.WatchMonitoringCommandResult
 import com.gcaguilar.biciradar.wear.ongoing.MonitoringOngoingActivity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,9 +41,10 @@ import kotlinx.coroutines.launch
 
 internal enum class WearTab(
   @StringRes val labelRes: Int,
+  val testTag: String,
 ) {
-  Cercanas(R.string.wear_tab_nearby),
-  Favoritas(R.string.wear_tab_favorites),
+  Cercanas(R.string.wear_tab_nearby, WearTestTags.TabNearby),
+  Favoritas(R.string.wear_tab_favorites, WearTestTags.TabFavorites),
 }
 
 internal data class WearRootUiState(
@@ -59,6 +62,7 @@ internal data class WearRootUiState(
   val currentTab: WearTab = WearTab.Cercanas,
   val canRouteOnWatch: Boolean = false,
   val canRouteInPhone: Boolean = false,
+  val showLoading: Boolean = true,
 )
 
 internal class WearViewModel(
@@ -78,8 +82,9 @@ internal class WearViewModel(
   private val routeLauncher: RouteLauncher,
   private val watchMonitoringBridge: WatchMonitoringBridge,
   private val surfaceMonitoringRepository: SurfaceMonitoringRepository,
+  private val localNotifier: LocalNotifier,
 ) : ViewModel() {
-  private val _uiState = MutableStateFlow(WearRootUiState())
+  private val _uiState = MutableStateFlow(WearRootUiState(showLoading = true))
   val uiState: StateFlow<WearRootUiState> = _uiState.asStateFlow()
 
   private val text: WearText = ContextWearText(appContext)
@@ -100,6 +105,7 @@ internal class WearViewModel(
   private var currentTab: WearTab = WearTab.Cercanas
   private var canRouteOnWatch: Boolean = canLaunchWatchRoute()
   private var canRouteInPhone: Boolean = phoneRouteRequester.isRouteAvailable()
+  private var initialLoadCompleted: Boolean = false
 
   init {
     phoneRouteRequester.setOnAvailabilityChanged { available ->
@@ -166,9 +172,13 @@ internal class WearViewModel(
     }
 
     viewModelScope.launch {
-      bootstrapSession.execute()
-      syncFavoritesFromPeer.execute()
-      refreshWearSurface(appContext)
+      try {
+        bootstrapSession.execute()
+        refreshWearSurface(appContext)
+      } finally {
+        initialLoadCompleted = true
+        publishUiState()
+      }
     }
   }
 
@@ -180,7 +190,13 @@ internal class WearViewModel(
   suspend fun runPeriodicRefresh() {
     while (true) {
       delay(60_000)
-      refreshWearSurface(appContext)
+      try {
+        refreshWearSurface(appContext)
+      } catch (cancellation: CancellationException) {
+        throw cancellation
+      } catch (_: Exception) {
+        // Se reintenta en el siguiente ciclo; la UI conserva el último estado.
+      }
     }
   }
 
@@ -212,6 +228,13 @@ internal class WearViewModel(
   }
 
   fun onTabSelected(tab: WearTab) {
+    currentTab = tab
+    publishUiState()
+  }
+
+  fun onLaunchTabRequested(tab: WearTab?) {
+    if (tab == null) return
+    selectedStationId = null
     currentTab = tab
     publishUiState()
   }
@@ -264,14 +287,18 @@ internal class WearViewModel(
    * retire siempre después y no quede colgada.
    */
   private suspend fun startMonitoring(stationId: String) {
+    val canNotify =
+      runCatching { localNotifier.requestPermission() }.getOrDefault(true)
     startStationMonitoring.execute(stationId = stationId, openWindow = false)
-    findStationById.execute(stationId)?.let { station ->
-      ongoingActivity.start(
-        stationId = stationId,
-        stationName = station.name,
-        remainingSeconds = DEFAULT_SURFACE_MONITORING_DURATION_SECONDS,
-        kind = SurfaceMonitoringKind.Docks,
-      )
+    if (canNotify) {
+      findStationById.execute(stationId)?.let { station ->
+        ongoingActivity.start(
+          stationId = stationId,
+          stationName = station.name,
+          remainingSeconds = DEFAULT_SURFACE_MONITORING_DURATION_SECONDS,
+          kind = SurfaceMonitoringKind.Docks,
+        )
+      }
     }
     watchMonitoringBridge.requestStart(
       stationId = stationId,
@@ -355,6 +382,7 @@ internal class WearViewModel(
         currentTab = currentTab,
         canRouteOnWatch = canRouteOnWatch,
         canRouteInPhone = canRouteInPhone,
+        showLoading = latestIsLoading || !initialLoadCompleted,
       )
   }
 
@@ -426,6 +454,7 @@ internal class WearViewModelFactory(
   private val appContext: Context,
   private val graph: SharedGraph,
   private val watchMonitoringBridge: WatchMonitoringBridge,
+  private val localNotifier: LocalNotifier,
 ) {
   fun create(): WearViewModel =
     WearViewModel(
@@ -445,5 +474,6 @@ internal class WearViewModelFactory(
       routeLauncher = graph.routeLauncher,
       watchMonitoringBridge = watchMonitoringBridge,
       surfaceMonitoringRepository = graph.surfaceMonitoringRepository,
+      localNotifier = localNotifier,
     )
 }

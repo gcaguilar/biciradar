@@ -32,10 +32,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -86,6 +88,8 @@ internal fun WearRoot(
   refreshKey: Int,
   launchStationId: String?,
   launchStationNonce: Int,
+  launchTab: WearTab?,
+  launchTabNonce: Int,
   screenshotSurface: WearScreenshotSurface?,
 ) {
   val context = LocalContext.current.applicationContext
@@ -109,6 +113,7 @@ internal fun WearRoot(
         appContext = context,
         graph = resolvedGraph,
         watchMonitoringBridge = WearAppGraph.platformBindings.watchMonitoringBridge,
+        localNotifier = platformBindings.localNotifier,
       )
     }
   val wearText = rememberWearText()
@@ -122,6 +127,10 @@ internal fun WearRoot(
 
   LaunchedEffect(launchStationNonce) {
     viewModel.onLaunchStationRequested(launchStationId)
+  }
+
+  LaunchedEffect(launchTabNonce) {
+    viewModel.onLaunchTabRequested(launchTab)
   }
 
   LaunchedEffect(uiState.feedbackNonce) {
@@ -148,7 +157,12 @@ internal fun WearRoot(
 
   BiciRadarWearTheme {
     Box(
-      modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+      modifier =
+        Modifier
+          .fillMaxSize()
+          .semantics { testTagsAsResourceId = true }
+          .testTag(WearTestTags.Root)
+          .background(MaterialTheme.colorScheme.background),
       contentAlignment = Alignment.Center,
     ) {
       val selectedStation =
@@ -184,15 +198,12 @@ internal fun WearRoot(
           )
         }
 
-        uiState.isLoading -> {
-          CircularProgressIndicator()
+        uiState.showLoading -> {
+          CircularProgressIndicator(modifier = Modifier.testTag(WearTestTags.Loading))
         }
 
         errorMessage != null -> {
-          WearErrorScreen(
-            message = errorMessage,
-            onRetry = viewModel::onRetry,
-          )
+          WearErrorScreen(onRetry = viewModel::onRetry)
         }
 
         else -> {
@@ -349,6 +360,7 @@ private fun WearDashboard(
     edgeButton = {
       EdgeButton(
         onClick = onRefresh,
+        modifier = Modifier.testTag(WearTestTags.Refresh),
         colors = ButtonDefaults.filledTonalButtonColors(),
       ) {
         WearButtonLabel(text = stringResource(R.string.wear_action_refresh))
@@ -356,7 +368,7 @@ private fun WearDashboard(
     },
   ) { scaffoldPadding ->
     ScalingLazyColumn(
-      modifier = Modifier.fillMaxSize(),
+      modifier = Modifier.fillMaxSize().testTag(WearTestTags.Dashboard),
       state = listState,
       // autoCentering = null is required for the spacing above the edge button.
       autoCentering = null,
@@ -390,7 +402,11 @@ private fun WearDashboard(
         }
         item {
           FilledTonalButton(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            modifier =
+              Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp)
+                .testTag(WearTestTags.StopMonitoring),
             onClick = onStopMonitoring,
           ) {
             WearButtonLabel(text = stringResource(R.string.wear_action_stop_monitoring))
@@ -411,7 +427,11 @@ private fun WearDashboard(
       ) {
         item {
           Button(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            modifier =
+              Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp)
+                .testTag(WearTestTags.MonitorFavorite),
             onClick = { onStartMonitoringFavorite(favoriteSurface.stationId) },
           ) {
             WearButtonLabel(text = stringResource(R.string.wear_action_monitor_favorite))
@@ -445,6 +465,7 @@ private fun WearDashboard(
             val tabModifier =
               (if (hasLargeFont) Modifier.fillMaxWidth() else Modifier.weight(1f))
                 .semantics { selected = isSelected }
+                .testTag(tab.testTag)
             val tabLabel: @Composable RowScope.() -> Unit = {
               WearButtonLabel(
                 text = stringResource(tab.labelRes),
@@ -522,7 +543,11 @@ private fun WearStationRow(
 ) {
   val wearText = rememberWearText()
   Card(
-    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 4.dp)
+        .testTag(WearTestTags.stationRow(station.id)),
     onClick = onClick,
   ) {
     Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
@@ -624,12 +649,14 @@ private fun WearStatBadge(
   label: String,
   value: Int,
   positiveColor: Color,
+  testTag: String,
 ) {
   val valueColor = if (value > 0) positiveColor else WearError
   Column(
     horizontalAlignment = Alignment.CenterHorizontally,
     modifier =
       Modifier
+        .testTag(testTag)
         .clip(RoundedCornerShape(10.dp))
         .background(valueColor.copy(alpha = 0.15f))
         .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -655,7 +682,11 @@ private fun WearFavoriteSurfaceCard(
 ) {
   val hasLargeFont = LocalDensity.current.fontScale >= WEAR_LARGE_FONT_SCALE
   Card(
-    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 4.dp)
+        .testTag(WearTestTags.FavoriteCard),
     onClick = onClick,
   ) {
     Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
@@ -721,7 +752,11 @@ private fun WearMonitoringSurfaceCard(
 ) {
   val hasLargeFont = LocalDensity.current.fontScale >= WEAR_LARGE_FONT_SCALE
   Card(
-    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 4.dp)
+        .testTag(WearTestTags.MonitoringCard),
     onClick = onClick,
   ) {
     Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
@@ -779,7 +814,11 @@ private fun WearSavedPlaceSurfaceCard(
   onClick: () -> Unit,
 ) {
   Card(
-    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 4.dp)
+        .testTag(WearTestTags.savedPlace(state.stationId)),
     onClick = onClick,
   ) {
     Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
@@ -847,7 +886,7 @@ private fun WearStationDetail(
     }
   val detailContent: @Composable BoxScope.(PaddingValues) -> Unit = { _ ->
     ScalingLazyColumn(
-      modifier = Modifier.fillMaxSize(),
+      modifier = Modifier.fillMaxSize().testTag(WearTestTags.StationDetail),
       state = listState,
       autoCentering = AutoCenteringParams(),
       contentPadding =
@@ -868,7 +907,11 @@ private fun WearStationDetail(
           color = MaterialTheme.colorScheme.onSurface,
           maxLines = if (hasLargeFont) 4 else 3,
           overflow = TextOverflow.Ellipsis,
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+          modifier =
+            Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 8.dp)
+              .testTag(WearTestTags.StationName),
         )
       }
       item {
@@ -915,11 +958,13 @@ private fun WearStationDetail(
             label = stringResource(R.string.wear_stat_bikes),
             value = station.bikesAvailable,
             positiveColor = WearPrimary,
+            testTag = WearTestTags.StatBikes,
           )
           WearStatBadge(
             label = stringResource(R.string.wear_stat_docks),
             value = station.slotsFree,
             positiveColor = WearSecondary,
+            testTag = WearTestTags.StatDocks,
           )
         }
       }
@@ -928,7 +973,11 @@ private fun WearStationDetail(
       onRoute?.let { routeAction ->
         item {
           FilledTonalButton(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            modifier =
+              Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp)
+                .testTag(WearTestTags.RouteOnWatch),
             onClick = routeAction,
           ) {
             WearButtonLabel(text = stringResource(R.string.wear_action_open_route))
@@ -938,7 +987,11 @@ private fun WearStationDetail(
       onRouteInPhone?.let { routeInPhoneAction ->
         item {
           FilledTonalButton(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            modifier =
+              Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp)
+                .testTag(WearTestTags.RouteOnPhone),
             onClick = routeInPhoneAction,
           ) {
             WearButtonLabel(text = stringResource(R.string.wear_action_route_on_phone))
@@ -947,7 +1000,11 @@ private fun WearStationDetail(
       }
       item {
         FilledTonalButton(
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+          modifier =
+            Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 8.dp)
+              .testTag(WearTestTags.MonitorStation),
           onClick = onToggleMonitoring,
         ) {
           WearButtonLabel(text = monitoringActionLabel)
@@ -955,7 +1012,11 @@ private fun WearStationDetail(
       }
       item {
         OutlinedButton(
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+          modifier =
+            Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 8.dp)
+              .testTag(WearTestTags.FavoriteToggle),
           onClick = onToggleFavorite,
         ) {
           WearButtonLabel(
@@ -968,7 +1029,11 @@ private fun WearStationDetail(
       }
       item {
         ChildButton(
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+          modifier =
+            Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 8.dp)
+              .testTag(WearTestTags.Back),
           onClick = onBack,
         ) {
           WearButtonLabel(text = stringResource(R.string.wear_action_back))
@@ -1009,23 +1074,27 @@ private fun wearStatusColor(level: SurfaceStatusLevel): Color =
   }
 
 @Composable
-private fun WearErrorScreen(
-  message: String,
-  onRetry: () -> Unit,
-) {
+private fun WearErrorScreen(onRetry: () -> Unit) {
   Column(
-    modifier = Modifier.fillMaxSize().padding(16.dp),
+    modifier =
+      Modifier
+        .fillMaxSize()
+        .padding(16.dp)
+        .testTag(WearTestTags.Error),
     verticalArrangement = Arrangement.Center,
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     Text(
-      text = message,
+      text = stringResource(R.string.wear_data_unavailable),
       color = MaterialTheme.colorScheme.error,
       textAlign = TextAlign.Center,
       style = MaterialTheme.typography.bodySmall,
     )
     Spacer(Modifier.height(8.dp))
-    Button(onClick = onRetry) {
+    Button(
+      modifier = Modifier.testTag(WearTestTags.Retry),
+      onClick = onRetry,
+    ) {
       WearButtonLabel(text = stringResource(R.string.wear_action_retry))
     }
   }

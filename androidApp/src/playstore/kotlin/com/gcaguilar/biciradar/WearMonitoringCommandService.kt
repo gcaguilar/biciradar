@@ -13,7 +13,6 @@ import com.google.android.gms.wearable.WearableListenerService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
@@ -23,8 +22,6 @@ import kotlinx.coroutines.launch
  * (la que hace llegar los avisos) solo puede abrirla el teléfono.
  */
 class WearMonitoringCommandService : WearableListenerService() {
-  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-
   override fun onMessageReceived(messageEvent: MessageEvent) {
     super.onMessageReceived(messageEvent)
     if (messageEvent.path != WatchMonitoringProtocol.COMMAND_PATH) return
@@ -35,7 +32,9 @@ class WearMonitoringCommandService : WearableListenerService() {
       BiziAppGraph.initialize(application)
     }
     val graph = BiziAppGraph.graph
-    scope.launch {
+    // El servicio puede destruirse en cuanto onMessageReceived retorna; la
+    // ventana de backend y la respuesta al reloj deben sobrevivir a ese ciclo.
+    CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
       val result =
         runCatching { execute(graph, command) }
           .getOrElse {
@@ -47,11 +46,6 @@ class WearMonitoringCommandService : WearableListenerService() {
           }
       BiziAppGraph.platformBindings.watchMonitoringBridge.sendResult(result)
     }
-  }
-
-  override fun onDestroy() {
-    scope.cancel()
-    super.onDestroy()
   }
 
   private suspend fun execute(

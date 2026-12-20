@@ -39,6 +39,9 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.TimeUnit
+
+private const val BRIDGE_TIMEOUT_SECONDS = 2L
 
 object AndroidOptionalServicesFactory {
   @JvmStatic
@@ -118,7 +121,7 @@ private class WearPlaystoreWatchSyncBridge(
               dataMap.putLong(UPDATED_AT_KEY, updatedAt)
             }.asPutDataRequest()
             .setUrgent()
-        Tasks.await(client.putDataItem(request))
+        Tasks.await(client.putDataItem(request), BRIDGE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
       }
     }.onFailure { error ->
       Log.w(TAG, "Failed to push favorites snapshot", error)
@@ -129,7 +132,7 @@ private class WearPlaystoreWatchSyncBridge(
     val client = dataClient ?: return null
     return runCatching {
       withContext(Dispatchers.IO) {
-        val dataItems = Tasks.await(client.getDataItems(buildFavoritesUri()))
+        val dataItems = Tasks.await(client.getDataItems(buildFavoritesUri()), BRIDGE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         try {
           // Every node stores its own DataItem under the same path, so pick the
           // newest one by `updated_at` instead of trusting item order.
@@ -163,7 +166,7 @@ private class WearPlaystoreWatchSyncBridge(
             .scheme(PutDataRequest.WEAR_URI_SCHEME)
             .path(CITY_PATH)
             .build()
-        val dataItems = Tasks.await(client.getDataItems(uri))
+        val dataItems = Tasks.await(client.getDataItems(uri), BRIDGE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         try {
           // Sólo el teléfono publica esta ruta.
           (0 until dataItems.count)
@@ -289,7 +292,7 @@ private class WearPlaystoreWatchMonitoringBridge(
     val client = dataClient ?: return null
     return runCatching {
       withContext(Dispatchers.IO) {
-        val items = Tasks.await(client.getDataItems(buildSessionsUri()))
+        val items = Tasks.await(client.getDataItems(buildSessionsUri()), BRIDGE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         try {
           var newest: WatchMonitoringSessionsPayload? = null
           for (index in 0 until items.count) {
@@ -323,12 +326,19 @@ private class WearPlaystoreWatchMonitoringBridge(
     val bytes = WatchMonitoringProtocol.encodeCommand(payload)
     return runCatching {
       withContext(Dispatchers.IO) {
-        val nodes = nodeClient?.let { Tasks.await(it.connectedNodes) }.orEmpty()
+        val nodes =
+          nodeClient
+            ?.let { Tasks.await(it.connectedNodes, BRIDGE_TIMEOUT_SECONDS, TimeUnit.SECONDS) }
+            .orEmpty()
         nodes
           .filter { it.isNearby }
           .map { node ->
             runCatching {
-              Tasks.await(client.sendMessage(node.id, WatchMonitoringProtocol.COMMAND_PATH, bytes))
+              Tasks.await(
+                client.sendMessage(node.id, WatchMonitoringProtocol.COMMAND_PATH, bytes),
+                BRIDGE_TIMEOUT_SECONDS,
+                TimeUnit.SECONDS,
+              )
             }.isSuccess
           }.any { it }
       }
