@@ -47,18 +47,38 @@ private func rebasedSnapshot(_ rawBundle: AppleSurfaceSnapshotBundle?) -> AppleS
     return rawBundle.rebasedToLocation(latitude: latitude, longitude: longitude)
 }
 
+@available(iOS 26.0, *)
+private struct BiziWidgetPushHandler: WidgetPushHandler {
+    func pushTokenDidChange(_ pushInfo: WidgetPushInfo, widgets: [WidgetInfo]) {
+        BiziSharedStorage.saveWidgetPushToken(
+            pushInfo.token,
+            widgetKinds: widgets.map(\.kind)
+        )
+    }
+}
+
 @main
 struct BiciRadarWidgets: WidgetBundle {
     var body: some Widget {
-        FavoriteStationWidget()
-        NearbyStationsWidget()
-        CommuteStationsWidget()
-        if #available(iOS 17.0, *) {
-            ConfigurableStationWidget()
+        if #available(iOS 26.0, *) {
+            FavoriteStationWidget26()
+            NearbyStationsWidget26()
+            CommuteStationsWidget26()
+            ConfigurableStationWidget26()
+            BikesLockScreenWidget26()
+            DocksLockScreenWidget26()
+            StationStatusLockScreenWidget26()
+        } else {
+            FavoriteStationWidget()
+            NearbyStationsWidget()
+            CommuteStationsWidget()
+            if #available(iOS 17.0, *) {
+                ConfigurableStationWidget()
+            }
+            BikesLockScreenWidget()
+            DocksLockScreenWidget()
+            StationStatusLockScreenWidget()
         }
-        BikesLockScreenWidget()
-        DocksLockScreenWidget()
-        StationStatusLockScreenWidget()
         if #available(iOSApplicationExtension 16.1, *) {
             BiziMonitoringLiveActivityWidget()
         }
@@ -76,6 +96,19 @@ struct FavoriteStationWidget: Widget {
     }
 }
 
+@available(iOS 26.0, *)
+private struct FavoriteStationWidget26: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "BiciRadarFavoriteStation", provider: SurfaceTimelineProvider()) { entry in
+            FavoriteStationWidgetView(entry: entry)
+        }
+        .configurationDisplayName("Estación favorita")
+        .description("Consulta bicis, huecos y la última actualización sin abrir la app.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+        .pushHandler(BiziWidgetPushHandler.self)
+    }
+}
+
 struct NearbyStationsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "BiciRadarNearbyStations", provider: SurfaceTimelineProvider()) { entry in
@@ -90,6 +123,19 @@ struct NearbyStationsWidget: Widget {
     }
 }
 
+@available(iOS 26.0, *)
+private struct NearbyStationsWidget26: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "BiciRadarNearbyStations", provider: SurfaceTimelineProvider()) { entry in
+            NearbyStationsWidgetView(entry: entry)
+        }
+        .configurationDisplayName("Estaciones cercanas")
+        .description("Muestra las estaciones más próximas desde el último snapshot disponible.")
+        .supportedFamilies([.systemMedium, .systemLarge, .systemExtraLarge])
+        .pushHandler(BiziWidgetPushHandler.self)
+    }
+}
+
 struct CommuteStationsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "BiciRadarCommuteStations", provider: SurfaceTimelineProvider()) { entry in
@@ -98,6 +144,19 @@ struct CommuteStationsWidget: Widget {
         .configurationDisplayName("Casa y trabajo")
         .description("Acceso rápido a tus estaciones guardadas para casa y trabajo.")
         .supportedFamilies([.systemMedium])
+    }
+}
+
+@available(iOS 26.0, *)
+private struct CommuteStationsWidget26: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "BiciRadarCommuteStations", provider: SurfaceTimelineProvider()) { entry in
+            CommuteStationsWidgetView(entry: entry)
+        }
+        .configurationDisplayName("Casa y trabajo")
+        .description("Acceso rápido a tus estaciones guardadas para casa y trabajo.")
+        .supportedFamilies([.systemMedium])
+        .pushHandler(BiziWidgetPushHandler.self)
     }
 }
 
@@ -112,6 +171,19 @@ struct BikesLockScreenWidget: Widget {
     }
 }
 
+@available(iOS 26.0, *)
+private struct BikesLockScreenWidget26: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "BiciRadarLockBikes", provider: SurfaceTimelineProvider()) { entry in
+            BikesAccessoryView(entry: entry)
+        }
+        .configurationDisplayName("Bicis favorita")
+        .description("Bicis disponibles de tu estación favorita.")
+        .supportedFamilies([.accessoryInline, .accessoryCircular, .accessoryRectangular])
+        .pushHandler(BiziWidgetPushHandler.self)
+    }
+}
+
 struct DocksLockScreenWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "BiciRadarLockDocks", provider: SurfaceTimelineProvider()) { entry in
@@ -123,6 +195,19 @@ struct DocksLockScreenWidget: Widget {
     }
 }
 
+@available(iOS 26.0, *)
+private struct DocksLockScreenWidget26: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "BiciRadarLockDocks", provider: SurfaceTimelineProvider()) { entry in
+            DocksAccessoryView(entry: entry)
+        }
+        .configurationDisplayName("Huecos favorita")
+        .description("Huecos libres de tu estación favorita.")
+        .supportedFamilies([.accessoryInline, .accessoryCircular, .accessoryRectangular])
+        .pushHandler(BiziWidgetPushHandler.self)
+    }
+}
+
 struct StationStatusLockScreenWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "BiciRadarLockStatus", provider: SurfaceTimelineProvider()) { entry in
@@ -131,6 +216,19 @@ struct StationStatusLockScreenWidget: Widget {
         .configurationDisplayName("Estado favorita")
         .description("Estado compacto de tu estación favorita.")
         .supportedFamilies([.accessoryInline, .accessoryRectangular])
+    }
+}
+
+@available(iOS 26.0, *)
+private struct StationStatusLockScreenWidget26: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "BiciRadarLockStatus", provider: SurfaceTimelineProvider()) { entry in
+            StationStatusAccessoryView(entry: entry)
+        }
+        .configurationDisplayName("Estado favorita")
+        .description("Estado compacto de tu estación favorita.")
+        .supportedFamilies([.accessoryInline, .accessoryRectangular])
+        .pushHandler(BiziWidgetPushHandler.self)
     }
 }
 
@@ -261,6 +359,23 @@ struct ConfigurableStationWidget: Widget {
         .configurationDisplayName("Estación rápida")
         .description("Elige si quieres ver la favorita, casa o trabajo.")
         .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+@available(iOS 26.0, *)
+private struct ConfigurableStationWidget26: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(
+            kind: "BiciRadarConfigurableStation",
+            intent: ConfigurableStationIntent.self,
+            provider: ConfigurableStationTimelineProvider()
+        ) { entry in
+            ConfigurableStationWidgetView(entry: entry)
+        }
+        .configurationDisplayName("Estación rápida")
+        .description("Elige si quieres ver la favorita, casa o trabajo.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+        .pushHandler(BiziWidgetPushHandler.self)
     }
 }
 
@@ -812,6 +927,7 @@ private extension AppleSurfaceSnapshotBundle {
             workStation: workStation?.withDistance(fromLatitude: latitude, longitude: longitude),
             nearbyStations: rebasedNearby,
             monitoringSession: monitoringSession,
+            monitoringSessions: monitoringSessions,
             state: AppleSurfaceState(
                 hasLocationPermission: state.hasLocationPermission,
                 hasNotificationPermission: state.hasNotificationPermission,
@@ -922,6 +1038,7 @@ private let sampleBundle = AppleSurfaceSnapshotBundle(
         )
     ],
     monitoringSession: nil,
+    monitoringSessions: nil,
     state: AppleSurfaceState(
         hasLocationPermission: true,
         hasNotificationPermission: true,

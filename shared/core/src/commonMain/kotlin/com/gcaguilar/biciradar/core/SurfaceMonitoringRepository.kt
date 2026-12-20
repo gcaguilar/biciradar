@@ -47,6 +47,24 @@ interface SurfaceMonitoringRepository {
   fun stopMonitoring(stationId: String? = null)
 
   /**
+   * Cierra la sesión de [stationId] a partir de un push terminal del backend,
+   * conservando el estado final y la alternativa sugerida para que las
+   * superficies (Live Activity, notificación persistente, reloj) muestren el
+   * resultado en lugar de un simple "finalizada".
+   */
+  suspend fun completeMonitoringFromPush(
+    stationId: String,
+    status: SurfaceMonitoringStatus,
+    bikesAvailable: Int? = null,
+    docksAvailable: Int? = null,
+    alternativeStationId: String? = null,
+    alternativeStationName: String? = null,
+    alternativeDistanceMeters: Int? = null,
+  ) {
+    stopMonitoring(stationId)
+  }
+
+  /**
    * Reemplaza el estado local con las sesiones activas publicadas por el
    * teléfono. El teléfono es la fuente de verdad: las sesiones que no vengan
    * en [sessions] se retiran, y las que vengan arrancan su cuenta atrás.
@@ -186,6 +204,33 @@ class SurfaceMonitoringRepositoryImpl(
     }
     mutableState.value = updated
     scope.launch { saveSessions() }
+  }
+
+  override suspend fun completeMonitoringFromPush(
+    stationId: String,
+    status: SurfaceMonitoringStatus,
+    bikesAvailable: Int?,
+    docksAvailable: Int?,
+    alternativeStationId: String?,
+    alternativeStationName: String?,
+    alternativeDistanceMeters: Int?,
+  ) {
+    val current = mutableState.value[stationId] ?: return
+    if (!current.isActive) return
+    cancelWorkers(stationId)
+    val updated =
+      current.copy(
+        isActive = false,
+        status = status,
+        bikesAvailable = bikesAvailable ?: current.bikesAvailable,
+        docksAvailable = docksAvailable ?: current.docksAvailable,
+        lastUpdatedEpoch = currentTimeMs(),
+        alternativeStationId = alternativeStationId ?: current.alternativeStationId,
+        alternativeStationName = alternativeStationName ?: current.alternativeStationName,
+        alternativeDistanceMeters = alternativeDistanceMeters ?: current.alternativeDistanceMeters,
+      )
+    mutableState.value = mutableState.value + (stationId to updated)
+    saveSessions()
   }
 
   override suspend fun clearMonitoring() {

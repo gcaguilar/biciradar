@@ -36,6 +36,8 @@ struct BiziMonitoringActivityAttributes: ActivityAttributes {
 
     var stationId: String
     var stationName: String
+    /// Backend monitoring-window id used to bind the ActivityKit push token.
+    var windowId: String? = nil
 }
 
 private func activityDistanceText(_ meters: Int) -> String {

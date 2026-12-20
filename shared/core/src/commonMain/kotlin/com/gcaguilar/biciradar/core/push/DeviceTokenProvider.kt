@@ -1,6 +1,7 @@
 package com.gcaguilar.biciradar.core.push
 
 import com.gcaguilar.biciradar.core.backend.RegisterDeviceRequest
+import kotlinx.coroutines.CancellationException
 
 /**
  * Platform source of the current push registration token. Implemented on
@@ -21,10 +22,20 @@ interface DeviceTokenProvider {
   val identifierIsFid: Boolean
 
   suspend fun currentToken(): String?
+
+  /**
+   * Token for WidgetKit push notifications (iOS 26+), or `null` when the
+   * platform has no separate widget push channel. Android widgets are refreshed
+   * by FCM/WorkManager and don't need an extra token.
+   */
+  suspend fun widgetPushToken(): String? = null
 }
 
 /** Builds the device registration body, putting [identifier] in `fid` or `token`. */
-fun DeviceTokenProvider.registrationRequest(identifier: String): RegisterDeviceRequest =
+fun DeviceTokenProvider.registrationRequest(
+  identifier: String,
+  widgetPushToken: String? = null,
+): RegisterDeviceRequest =
   RegisterDeviceRequest(
     token = identifier.takeUnless { identifierIsFid },
     fid = identifier.takeIf { identifierIsFid },
@@ -32,7 +43,24 @@ fun DeviceTokenProvider.registrationRequest(identifier: String): RegisterDeviceR
     appId = appId,
     locale = locale,
     pushEnvironment = pushEnvironment,
+    widgetPushToken = widgetPushToken?.takeIf { it.isNotBlank() },
   )
+
+/**
+ * Builds the registration body and includes the optional WidgetKit push token.
+ * A failure reading the widget token never blocks normal device registration.
+ */
+suspend fun DeviceTokenProvider.deviceRegistrationRequest(identifier: String): RegisterDeviceRequest {
+  val widgetToken =
+    try {
+      widgetPushToken()?.takeIf { it.isNotBlank() }
+    } catch (cancelled: CancellationException) {
+      throw cancelled
+    } catch (_: Throwable) {
+      null
+    }
+  return registrationRequest(identifier, widgetToken)
+}
 
 object NoOpDeviceTokenProvider : DeviceTokenProvider {
   override val platform: String = "unknown"

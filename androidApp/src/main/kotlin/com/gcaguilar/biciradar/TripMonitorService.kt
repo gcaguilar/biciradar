@@ -14,6 +14,7 @@ import com.gcaguilar.biciradar.core.ObserveFavorites
 import com.gcaguilar.biciradar.core.ObserveSurfaceMonitoring
 import com.gcaguilar.biciradar.core.StopStationMonitoring
 import com.gcaguilar.biciradar.core.SurfaceMonitoringSession
+import com.gcaguilar.biciradar.core.SurfaceMonitoringStatus
 import com.gcaguilar.biciradar.core.ToggleFavoriteStation
 import com.gcaguilar.biciradar.core.TripRepository
 import com.gcaguilar.biciradar.core.formatMonitoringCountdown
@@ -276,8 +277,30 @@ class TripMonitorService : Service() {
       )
     }
 
-    // Estilo expandido con toda la información
-    if (bodyText.isNotBlank()) {
+    // Android 16+ Live Updates: promoted ongoing notification with progress
+    // for a single active monitoring session. Falls back to BigTextStyle on
+    // older versions or when several sessions are monitored at once.
+    val progressSession =
+      singleSession?.takeIf {
+        it.isActive && it.status == SurfaceMonitoringStatus.Monitoring
+      }
+    if (progressSession != null) {
+      val totalSeconds =
+        ((progressSession.expiresAtEpoch - progressSession.startedAtEpoch) / 1000L)
+          .coerceAtLeast(1L)
+      val remainingSeconds = progressSession.remainingSeconds().coerceAtLeast(0).toLong()
+      val elapsedSeconds = (totalSeconds - remainingSeconds).coerceIn(0L, totalSeconds)
+      val progress = ((elapsedSeconds * 100L) / totalSeconds).toInt().coerceIn(0, 100)
+      builder
+        .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+        .setStyle(
+          NotificationCompat
+            .ProgressStyle()
+            .setProgress(progress)
+            .setStyledByProgress(true),
+        ).setShortCriticalText(formatMonitoringCountdown(progressSession.remainingSeconds()))
+        .setRequestPromotedOngoing(true)
+    } else if (bodyText.isNotBlank()) {
       builder.setStyle(
         NotificationCompat
           .BigTextStyle()

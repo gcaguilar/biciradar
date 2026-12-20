@@ -7,6 +7,8 @@ import com.gcaguilar.biciradar.core.SavedPlaceAlertCondition
 import com.gcaguilar.biciradar.core.SavedPlaceAlertRule
 import com.gcaguilar.biciradar.core.SavedPlaceAlertTarget
 import com.gcaguilar.biciradar.core.SurfaceMonitoringKind
+import com.gcaguilar.biciradar.core.push.deviceRegistrationRequest
+import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -162,6 +164,57 @@ class BackendContractTest {
 
     assertTrue(patterns.isEmpty())
   }
+
+  @Test
+  fun `encodes device registration with and without widget push token`() {
+    val withWidget =
+      RegisterDeviceRequest(
+        fid = "fid-1",
+        platform = "ios",
+        appId = "com.gcaguilar.biciradar.ios",
+        locale = "es",
+        pushEnvironment = "production",
+        widgetPushToken = "abcdef",
+      )
+    val encodedWithWidget = json.encodeToString(RegisterDeviceRequest.serializer(), withWidget)
+    assertTrue(encodedWithWidget.contains("\"widgetPushToken\":\"abcdef\""))
+    assertFalse(encodedWithWidget.contains("\"token\""))
+
+    val withoutWidget = withWidget.copy(widgetPushToken = null)
+    val encodedWithoutWidget = json.encodeToString(RegisterDeviceRequest.serializer(), withoutWidget)
+    assertFalse(encodedWithoutWidget.contains("widgetPushToken"))
+  }
+
+  @Test
+  fun `encodes live activity push token request`() {
+    val encoded =
+      json.encodeToString(
+        LiveActivityPushTokenRequest.serializer(),
+        LiveActivityPushTokenRequest(pushToken = "deadbeef"),
+      )
+    assertEquals("""{"pushToken":"deadbeef"}""", encoded)
+  }
+
+  @Test
+  fun `device registration request includes widget token from provider`() =
+    runTest {
+      val provider =
+        object : com.gcaguilar.biciradar.core.push.DeviceTokenProvider {
+          override val platform: String = "ios"
+          override val appId: String? = "com.gcaguilar.biciradar.ios"
+          override val locale: String? = "es"
+          override val pushEnvironment: String = "production"
+          override val identifierIsFid: Boolean = true
+
+          override suspend fun currentToken(): String = "fid-1"
+
+          override suspend fun widgetPushToken(): String = "widget-token"
+        }
+      val request = provider.deviceRegistrationRequest("fid-1")
+      assertEquals("fid-1", request.fid)
+      assertNull(request.token)
+      assertEquals("widget-token", request.widgetPushToken)
+    }
 
   @Test
   fun `decodes backend error bodies`() {

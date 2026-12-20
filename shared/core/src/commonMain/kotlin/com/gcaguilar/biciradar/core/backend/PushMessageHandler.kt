@@ -3,6 +3,7 @@ package com.gcaguilar.biciradar.core.backend
 import com.gcaguilar.biciradar.core.RefreshWidgetDataUseCase
 import com.gcaguilar.biciradar.core.StationsRepository
 import com.gcaguilar.biciradar.core.SurfaceMonitoringRepository
+import com.gcaguilar.biciradar.core.SurfaceMonitoringStatus
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -28,10 +29,47 @@ class PushMessageHandler(
     val message = runCatching { json.decodeFromString(PushMessage.serializer(), payload) }.getOrNull() ?: return null
     pushMessageBus.publish(message)
     // Cada evento cierra la ventana que vigilaba esa estación: las superficies
-    // (reloj, widgets y notificación persistente) no deben seguir contando atrás.
-    surfaceMonitoringRepository.stopMonitoring(message.stationId)
+    // (Live Activity, reloj, widgets y notificación persistente) deben mostrar
+    // el resultado terminal en vez de seguir contando atrás.
+    val alternative = message.alternative
+    val alternativeName =
+      alternative?.let { alt ->
+        stationsRepository.state.value.stations
+          .firstOrNull { it.id == alt.stationId }
+          ?.name
+      }
+    surfaceMonitoringRepository.completeMonitoringFromPush(
+      stationId = message.stationId,
+      status = terminalMonitoringStatus(message),
+      bikesAvailable = 0.takeIf { message.event.startsWith("BIKES_") && message.event.isZeroEvent() },
+      docksAvailable = 0.takeIf { message.event.startsWith("DOCKS_") && message.event.isZeroEvent() },
+      alternativeStationId = alternative?.stationId,
+      alternativeStationName = alternativeName,
+      alternativeDistanceMeters = alternative?.distanceMeters,
+    )
     runCatching { stationsRepository.refreshAvailability(listOf(message.stationId)) }
     runCatching { refreshWidgetDataUseCase.execute() }
     return message
   }
+
+  private fun String.isZeroEvent(): Boolean = endsWith("EMPTY") || endsWith("FULL") || endsWith("EQUALS_ZERO")
+
+  private fun terminalMonitoringStatus(message: PushMessage): SurfaceMonitoringStatus =
+    when {
+      message.alternative != null -> {
+        SurfaceMonitoringStatus.AlternativeAvailable
+      }
+
+      message.event.startsWith("BIKES_") && message.event.isZeroEvent() -> {
+        SurfaceMonitoringStatus.ChangedToEmpty
+      }
+
+      message.event.startsWith("DOCKS_") && message.event.isZeroEvent() -> {
+        SurfaceMonitoringStatus.ChangedToFull
+      }
+
+      else -> {
+        SurfaceMonitoringStatus.Ended
+      }
+    }
 }

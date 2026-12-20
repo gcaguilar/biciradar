@@ -77,6 +77,73 @@ final class AppleSurfaceStoreTests: XCTestCase {
         XCTAssertEqual(bundle.station(for: .work)?.id, "work")
     }
 
+    func testDecodesMonitoringSessionsWithWindowId() throws {
+        let json = """
+        {
+          "generatedAtEpoch": 1000,
+          "favoriteStation": null,
+          "nearbyStations": [],
+          "monitoringSession": {
+            "stationId": "station-1",
+            "stationName": "Plaza España",
+            "cityId": "zaragoza",
+            "kind": "Bikes",
+            "status": "AlternativeAvailable",
+            "bikesAvailable": 0,
+            "docksAvailable": 8,
+            "statusLevel": "Empty",
+            "startedAtEpoch": 1000,
+            "expiresAtEpoch": 2000,
+            "lastUpdatedEpoch": 1500,
+            "isActive": false,
+            "windowId": "window-1",
+            "alternativeStationId": "station-2",
+            "alternativeStationName": "Puerta del Carmen",
+            "alternativeDistanceMeters": 210
+          },
+          "monitoringSessions": [],
+          "state": {
+            "hasLocationPermission": true,
+            "hasNotificationPermission": true,
+            "hasFavoriteStation": false,
+            "isDataFresh": true,
+            "lastSyncEpoch": 900,
+            "cityId": "zaragoza",
+            "cityName": "Zaragoza",
+            "userLatitude": null,
+            "userLongitude": null
+          }
+        }
+        """
+
+        let bundle = try JSONDecoder().decode(AppleSurfaceSnapshotBundle.self, from: Data(json.utf8))
+
+        XCTAssertEqual(bundle.monitoringSession?.windowId, "window-1")
+        XCTAssertEqual(bundle.monitoringSession?.status, .alternativeAvailable)
+        XCTAssertEqual(bundle.monitoringSession?.alternativeStationName, "Puerta del Carmen")
+    }
+
+    func testWidgetPushTokenRoundTrip() {
+        BiziSharedStorage.clearWidgetPushToken()
+        defer { BiziSharedStorage.clearWidgetPushToken() }
+
+        BiziSharedStorage.saveWidgetPushToken(
+            Data([0xab, 0xcd, 0x01]),
+            widgetKinds: ["BiciRadarNearbyStations", "BiciRadarFavoriteStation"]
+        )
+
+        XCTAssertEqual(BiziSharedStorage.widgetPushToken(), "abcd01")
+        XCTAssertEqual(
+            BiziSharedStorage.widgetPushWidgetKinds(),
+            ["BiciRadarFavoriteStation", "BiciRadarNearbyStations"]
+        )
+        XCTAssertNotNil(BiziSharedStorage.widgetPushTokenUpdatedAt())
+
+        BiziSharedStorage.saveWidgetPushToken(Data([0x01]), widgetKinds: [])
+        XCTAssertNil(BiziSharedStorage.widgetPushToken())
+        XCTAssertTrue(BiziSharedStorage.widgetPushWidgetKinds().isEmpty)
+    }
+
     func testDecodesLegacyBundleWithoutSavedPlaces() throws {
         let json = """
         {

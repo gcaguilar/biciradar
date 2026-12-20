@@ -201,10 +201,23 @@ actor BiziAppleGraph {
 
         await MainActor.run {
             WidgetTimelineReloadScheduler.shared.scheduleReloads()
+            SurfaceMonitoringActivityController.shared.syncNow()
             if let stationId = data["stationId"], !stationId.isEmpty {
                 AppleLaunchRequestStore.shared.save(navigation.MobileLaunchRequest.ShowStation(stationId: stationId))
                 NotificationCenter.default.post(name: .biziHomeScreenQuickActionRequested, object: nil)
             }
+        }
+    }
+
+    /// Sends the Live Activity's APNs token to the backend so the open
+    /// monitoring window can emit its terminal update without app polling.
+    func registerLiveActivityPushToken(windowId: String, token: String) async -> Bool {
+        guard !windowId.isEmpty, !token.isEmpty else { return false }
+        do {
+            let facade = try await ensureFacade()
+            return try await facade.registerLiveActivityPushToken(windowId: windowId, token: token)
+        } catch {
+            return false
         }
     }
 

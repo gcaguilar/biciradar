@@ -182,6 +182,7 @@ targets:
       - sdk: CoreLocation.framework
     settings:
       base:
+        APS_ENVIRONMENT: development
         CODE_SIGN_ENTITLEMENTS: iosWidgets/BiciRadarWidgets.entitlements
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "Apple Distribution"
@@ -192,6 +193,9 @@ targets:
         INFOPLIST_FILE: iosWidgets/Info.plist
         PRODUCT_BUNDLE_IDENTIFIER: com.gcaguilar.biciradar.ios.widgets
         PRODUCT_NAME: BiciRadar Widgets
+      configs:
+        Release:
+          APS_ENVIRONMENT: production
 
   BiciRadarTests:
     type: bundle.unit-test

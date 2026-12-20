@@ -140,6 +140,7 @@ private func bundle(
         workStation: work,
         nearbyStations: [],
         monitoringSession: nil,
+        monitoringSessions: nil,
         state: AppleSurfaceState(
             hasLocationPermission: true,
             hasNotificationPermission: true,

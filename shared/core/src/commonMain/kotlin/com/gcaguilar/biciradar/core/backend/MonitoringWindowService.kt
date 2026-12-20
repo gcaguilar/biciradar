@@ -6,7 +6,7 @@ import com.gcaguilar.biciradar.core.TripMonitoringFailure
 import com.gcaguilar.biciradar.core.auth.AuthProvider
 import com.gcaguilar.biciradar.core.auth.AuthState
 import com.gcaguilar.biciradar.core.push.DeviceTokenProvider
-import com.gcaguilar.biciradar.core.push.registrationRequest
+import com.gcaguilar.biciradar.core.push.deviceRegistrationRequest
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -46,6 +46,18 @@ interface MonitoringWindowService {
 
   /** Cancela una ventana ya abierta. Idempotente y silencioso ante fallos. */
   suspend fun cancel(windowId: String)
+
+  /**
+   * Liga el token push de una Live Activity iOS a la ventana abierta. El
+   * backend lo usa para enviar el evento terminal (sin bicis/huecos, alternativa
+   * o fin) por APNs sin sondeo continuo.
+   *
+   * @return `true` si el backend aceptó el token.
+   */
+  suspend fun registerLiveActivityToken(
+    windowId: String,
+    token: String,
+  ): Boolean = false
 }
 
 @SingleIn(AppScope::class)
@@ -77,7 +89,7 @@ class MonitoringWindowServiceImpl(
     }
     val windowId =
       runCatching {
-        apiClient.registerDevice(deviceTokenProvider.registrationRequest(pushToken))
+        apiClient.registerDevice(deviceTokenProvider.deviceRegistrationRequest(pushToken))
         apiClient.startMonitoringWindow(
           StartMonitoringWindowRequest(
             cityId = settingsRepository.currentSelectedCity().id,
@@ -97,5 +109,16 @@ class MonitoringWindowServiceImpl(
     if (!apiClient.isConfigured) return
     runCatching { apiClient.cancelMonitoringWindow(windowId) }
       .onFailure { if (it is CancellationException) throw it }
+  }
+
+  override suspend fun registerLiveActivityToken(
+    windowId: String,
+    token: String,
+  ): Boolean {
+    if (!apiClient.isConfigured || token.isBlank()) return false
+    return runCatching {
+      apiClient.registerLiveActivityToken(windowId, LiveActivityPushTokenRequest(pushToken = token))
+    }.onFailure { if (it is CancellationException) throw it }
+      .isSuccess
   }
 }

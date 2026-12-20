@@ -17,6 +17,7 @@ final class SurfaceMonitoringActivityControllerTests: XCTestCase {
             expiresAtEpoch: 2_000,
             lastUpdatedEpoch: 1_500,
             isActive: true,
+            windowId: "window-1",
             alternativeStationId: "station-2",
             alternativeStationName: "Puerta del Carmen",
             alternativeDistanceMeters: 320
@@ -47,6 +48,7 @@ final class SurfaceMonitoringActivityControllerTests: XCTestCase {
             expiresAtEpoch: 2_000,
             lastUpdatedEpoch: 1_500,
             isActive: false,
+            windowId: "window-1",
             alternativeStationId: nil,
             alternativeStationName: nil,
             alternativeDistanceMeters: nil
@@ -70,6 +72,7 @@ final class SurfaceMonitoringActivityControllerTests: XCTestCase {
             expiresAtEpoch: nowEpoch + 300_000,
             lastUpdatedEpoch: nowEpoch - 120_000,
             isActive: true,
+            windowId: "window-1",
             alternativeStationId: nil,
             alternativeStationName: nil,
             alternativeDistanceMeters: nil

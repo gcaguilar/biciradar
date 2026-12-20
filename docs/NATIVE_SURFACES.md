@@ -40,7 +40,7 @@ The snapshot includes:
 - Nearby widget: `androidApp/src/main/kotlin/com/gcaguilar/biciradar/NearbyStationsWidgetProvider.kt`
 - Quick actions widget: `androidApp/src/main/kotlin/com/gcaguilar/biciradar/QuickActionsWidgetProvider.kt`
 - Commute widget: `androidApp/src/main/kotlin/com/gcaguilar/biciradar/CommuteWidgetProvider.kt`
-- Ongoing monitoring notification: `androidApp/src/main/kotlin/com/gcaguilar/biciradar/TripMonitorService.kt`
+- Ongoing monitoring notification (Android counterpart of Live Activity; Android 16+ Live Updates progress style): `androidApp/src/main/kotlin/com/gcaguilar/biciradar/TripMonitorService.kt`
 - Monitoring notification rendering helpers: `androidApp/src/main/kotlin/com/gcaguilar/biciradar/AndroidSurfaceRendering.kt`
 - Dynamic shortcuts: `androidApp/src/main/kotlin/com/gcaguilar/biciradar/AndroidDynamicShortcuts.kt`
 - Launch / deep-link parsing: `androidApp/src/main/kotlin/com/gcaguilar/biciradar/AndroidLaunchRequestParser.kt`
@@ -86,6 +86,9 @@ Current Wear OS coverage:
 - Snapshot reader: `apple/sharedApple/BiziSurfaceStore.swift`
 - Live Activity controller: `apple/iosApp/SurfaceMonitoringActivityController.swift`
 - Widget extension sources: `apple/iosWidgets`
+- WidgetKit push handler (iOS 26+): `apple/iosWidgets/BiciRadarWidgets.swift` + `BiziWidgetPushHandler`
+- Widget push token bridge: `apple/sharedApple/BiziSharedStorage.swift` + `ApplePushTokenProvider.swift`
+- Push-driven surface contract: `docs/IOS_PUSH_SURFACES.md`
 - App Intents / Shortcuts: `apple/iosApp/BiziShortcuts.swift`
 - Home Screen quick actions: `apple/iosApp/BiziHomeScreenQuickActions.swift`
 - Quick action tap handling: `apple/iosApp/BiziAppDelegate.swift`
@@ -96,7 +99,7 @@ Current iOS surface coverage:
 - Configurable quick-station widget on iOS 17 for favorita, casa, or trabajo
 - Nearby widget supports medium and large layouts
 - Lock Screen widgets
-- Live Activity for active monitoring with alternative details, tap-through to the suggested station, and Dynamic Island support
+- Live Activity for active monitoring with alternative details, tap-through to the suggested station, and Dynamic Island support; updated from the backend through ActivityKit push on terminal events (`pushType: .token`, token bound to the monitoring window)
 - App Intents and Siri Shortcuts with station and city parameters
 - Home Screen quick actions (app icon long-press) for nearby, favorites, monitoring, and saved places `Casa` / `Trabajo`, derived from the same shared snapshot as Android
 

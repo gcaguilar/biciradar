@@ -26,6 +26,9 @@ struct BiciRadarApp: App {
         FirebaseBootstrap.configureIfAvailable()
         GoogleMapsBootstrap.configureIfAvailable()
         BiziBackgroundTaskHandler.registerTasks()
+        Task { @MainActor in
+            SurfaceMonitoringActivityController.shared.resumeActiveActivityObservers()
+        }
         Task {
             BiziAppShortcuts.updateAppShortcutParameters()
         }
@@ -53,6 +56,7 @@ struct BiciRadarApp: App {
                     // Register for APNs silently; notification authorization is requested in
                     // context by the shared alert/routine flow, never on first launch.
                     UIApplication.shared.registerForRemoteNotifications()
+                    syncDeviceRegistration()
                 }
                 .onOpenURL { url in
                     guard let request = AppleDeepLinkParser.parse(url) else { return }
@@ -76,6 +80,7 @@ struct BiciRadarApp: App {
                             reason: "scene active",
                             forceDataRefresh: true
                         )
+                        syncDeviceRegistration()
                     case .background:
                         BiziBackgroundTaskHandler.scheduleAppRefresh()
                         handleBackgroundTransitionForMonitoring()
@@ -88,11 +93,20 @@ struct BiciRadarApp: App {
                             syncMonitoring: true,
                             delayNanoseconds: 250_000_000
                         )
+                        syncDeviceRegistration()
                     default:
                         SurfaceMonitoringActivityController.shared.stopRefreshing()
                         break
                     }
                 }
+        }
+    }
+
+    /// Re-registers the device so a WidgetKit push token written by the widget
+    /// extension while the app was closed reaches the backend promptly.
+    private func syncDeviceRegistration() {
+        Task {
+            try? await BiziSharedGraph.graph.subscriptionSyncService.syncNow()
         }
     }
 

@@ -209,22 +209,41 @@ jobs:
             exit 1
           fi
 
-      - name: Verify push entitlement in the iOS profile
+      - name: Verify push entitlement in the iOS and widget profiles
         run: |
-          profile="${RUNNER_TEMP}/signing-profile.mobileprovision"
-          profile_plist="${RUNNER_TEMP}/signing-profile-entitlements.plist"
-          security cms -D -i "$profile" > "$profile_plist"
+          verify_push_profile() {
+            local label="$1"
+            local profile="$2"
+            local expected_bundle="$3"
+            local secret_name="$4"
+            local profile_plist="${RUNNER_TEMP}/verification-${label}.plist"
+            security cms -D -i "$profile" > "$profile_plist"
 
-          aps_environment="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:aps-environment' "$profile_plist" 2>/dev/null || true)"
-          if [[ -z "$aps_environment" ]]; then
-            echo "::error::The iOS provisioning profile has no aps-environment entitlement. Enable Push Notifications on the App ID com.gcaguilar.biciradar.ios, regenerate the App Store profile and update APPLE_PROVISIONING_PROFILE_BASE64."
-            exit 1
-          fi
-          if [[ "$aps_environment" != "production" ]]; then
-            echo "::error::The App Store profile grants aps-environment=$aps_environment; a distribution profile must grant production."
-            exit 1
-          fi
-          echo "Push entitlement OK: aps-environment=$aps_environment"
+            local aps_environment
+            aps_environment="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:aps-environment' "$profile_plist" 2>/dev/null || true)"
+            if [[ -z "$aps_environment" ]]; then
+              echo "::error::The ${label} provisioning profile has no aps-environment entitlement. Enable Push Notifications on the App ID ${expected_bundle}, regenerate the App Store profile and update ${secret_name}."
+              exit 1
+            fi
+            if [[ "$aps_environment" != "production" ]]; then
+              echo "::error::The ${label} App Store profile grants aps-environment=$aps_environment; a distribution profile must grant production."
+              exit 1
+            fi
+            echo "${label} push entitlement OK: aps-environment=$aps_environment"
+          }
+
+          verify_push_profile \
+            "iOS" \
+            "${RUNNER_TEMP}/signing-profile.mobileprovision" \
+            "com.gcaguilar.biciradar.ios" \
+            "APPLE_PROVISIONING_PROFILE_BASE64"
+          # iOS 26 WidgetKit push notifications require aps-environment on the
+          # widget extension profile too (topic <widget bundle id>.push-type.widgets).
+          verify_push_profile \
+            "iOS widget" \
+            "${RUNNER_TEMP}/widget-signing-profile.mobileprovision" \
+            "com.gcaguilar.biciradar.ios.widgets" \
+            "APPLE_WIDGET_PROVISIONING_PROFILE_BASE64"
 
       - name: Set up Ruby and Bundler
         uses: ruby/setup-ruby@v1.349.0

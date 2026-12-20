@@ -2,6 +2,7 @@ package com.gcaguilar.biciradar.core
 
 import com.gcaguilar.biciradar.core.auth.AuthProvider
 import com.gcaguilar.biciradar.core.backend.BiciRadarApiClient
+import com.gcaguilar.biciradar.core.backend.MonitoringWindowService
 import com.gcaguilar.biciradar.core.backend.PushMessageBus
 import com.gcaguilar.biciradar.core.backend.PushMessageHandler
 import com.gcaguilar.biciradar.core.backend.SubscriptionSyncService
@@ -151,6 +152,7 @@ interface BackendFeatureDeps {
   val biciRadarApiClient: BiciRadarApiClient
   val authProvider: AuthProvider
   val subscriptionSyncService: SubscriptionSyncService
+  val monitoringWindowService: MonitoringWindowService
   val pushMessageHandler: PushMessageHandler
   val pushMessageBus: PushMessageBus
 }

@@ -37,6 +37,12 @@ final class ApplePushTokenProvider: KotlinBase, push.DeviceTokenProvider {
         guard registered else { return nil }
         return await FirebaseInstallationIdStore.shared.next(timeoutSeconds: 10)
     }
+
+    /// WidgetKit push token persisted in the App Group by the widget extension's
+    /// `WidgetPushHandler` (iOS 26+). `nil` on older iOS or when no widget is configured.
+    func widgetPushToken() async throws -> String? {
+        BiziSharedStorage.widgetPushToken()
+    }
 }
 
 /// Holds the latest Firebase Installation ID delivered by `MessagingDelegate`.

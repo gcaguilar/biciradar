@@ -64,6 +64,11 @@ data class RegisterDeviceRequest(
   val locale: String? = null,
   /** `sandbox` for development builds, `production` for TestFlight/App Store. */
   val pushEnvironment: String? = null,
+  /**
+   * Hex-encoded WidgetKit APNs token (iOS 26+). The backend sends widget
+   * refreshes to `<widget bundle id>.push-type.widgets` with this token.
+   */
+  val widgetPushToken: String? = null,
 )
 
 @Serializable
@@ -112,6 +117,12 @@ data class StartMonitoringWindowRequest(
 @Serializable
 data class MonitoringWindowResponse(
   val id: String,
+)
+
+@Serializable
+data class LiveActivityPushTokenRequest(
+  /** Hex-encoded ActivityKit APNs token for the Live Activity owned by the window. */
+  val pushToken: String,
 )
 
 @Serializable

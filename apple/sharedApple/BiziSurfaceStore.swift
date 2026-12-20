@@ -14,8 +14,24 @@ enum BiziSurfaceStore {
     }
 
     static func activeMonitoringSession() -> AppleSurfaceMonitoringSession? {
-        guard let session = readSnapshotBundle()?.monitoringSession, session.isActive else { return nil }
-        return session
+        monitoringSessions().first(where: { $0.isActive })
+    }
+
+    /// Last known session for a station (active or terminal), used to finish a
+    /// Live Activity with its final content state after a backend push.
+    static func latestMonitoringSession(stationId: String? = nil) -> AppleSurfaceMonitoringSession? {
+        let sessions = monitoringSessions()
+        if let stationId {
+            return sessions.last(where: { $0.stationId == stationId })
+        }
+        return sessions.first(where: { $0.isActive }) ?? sessions.first
+    }
+
+    private static func monitoringSessions() -> [AppleSurfaceMonitoringSession] {
+        guard let bundle = readSnapshotBundle() else { return [] }
+        let stored = bundle.monitoringSessions ?? []
+        if !stored.isEmpty { return stored }
+        return bundle.monitoringSession.map { [$0] } ?? []
     }
 
     static func relativeUpdateText(lastUpdatedEpoch: Int64?) -> String {
@@ -80,6 +96,7 @@ struct AppleSurfaceSnapshotBundle: Decodable {
     let workStation: AppleSurfaceStationSnapshot?
     let nearbyStations: [AppleSurfaceStationSnapshot]
     let monitoringSession: AppleSurfaceMonitoringSession?
+    let monitoringSessions: [AppleSurfaceMonitoringSession]?
     let state: AppleSurfaceState
 
     func station(for slot: AppleSurfaceSnapshotSlot) -> AppleSurfaceStationSnapshot? {
@@ -126,6 +143,7 @@ struct AppleSurfaceMonitoringSession: Decodable, Hashable {
     let expiresAtEpoch: Int64
     let lastUpdatedEpoch: Int64
     let isActive: Bool
+    let windowId: String?
     let alternativeStationId: String?
     let alternativeStationName: String?
     let alternativeDistanceMeters: Int?

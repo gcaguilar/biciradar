@@ -103,6 +103,22 @@ class BiciRadarApiClient(
   }
 
   /**
+   * Binds the iOS Live Activity push token to an open monitoring window so the
+   * backend can send the terminal ActivityKit update when the condition fires.
+   */
+  suspend fun registerLiveActivityToken(
+    windowId: String,
+    request: LiveActivityPushTokenRequest,
+  ) {
+    requireConfigured()
+    execute(
+      HttpMethod.Put,
+      "/v1/monitoring-windows/${encodePath(windowId)}/live-activity-token",
+      json.encodeToString(LiveActivityPushTokenRequest.serializer(), request),
+    )
+  }
+
+  /**
    * Rolling 7-day hourly patterns for one station. The endpoint is public, so
    * no token is required (the shared [execute] still attaches one when signed
    * in, which the backend ignores).

@@ -100,8 +100,19 @@ Release (`project.yml`). That lets one entitlements file sign both.
 
 After enabling the capability, update the `APPLE_PROVISIONING_PROFILE_BASE64`
 secret with the new profile. CI fails early if the profile lacks the entitlement
-(`Verify push entitlement in the iOS profile`), instead of producing an app that
-silently receives nothing.
+(`Verify push entitlement in the iOS and widget profiles`), instead of producing
+an app that silently receives nothing.
+
+Since iOS 26 the widget extension also supports **WidgetKit push
+notifications** and uses its own APNs token. Enable **Push Notifications** on
+the widget App ID `com.gcaguilar.biciradar.ios.widgets`, regenerate
+`APPLE_WIDGET_PROVISIONING_PROFILE_BASE64` and the `BiciRadarWidgetProfile`
+profile, and keep `aps-environment=$(APS_ENVIRONMENT)` in
+`iosWidgets/BiciRadarWidgets.entitlements` (already configured in `project.yml`).
+The widget handler stores its token in the App Group and the host app sends it
+as `widgetPushToken` when registering the device. The backend APNs payloads and
+the ActivityKit Live Activity token contract are documented in
+`docs/IOS_PUSH_SURFACES.md`.
 
 ### 5. Android (`~/.gradle/gradle.properties` or env vars)
 
