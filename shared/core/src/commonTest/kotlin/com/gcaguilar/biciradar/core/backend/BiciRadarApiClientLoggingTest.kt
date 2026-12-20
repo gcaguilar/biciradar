@@ -120,13 +120,20 @@ class BiciRadarApiClientLoggingTest {
 
       client.registerLiveActivityToken(
         windowId = "window-42",
-        request = LiveActivityPushTokenRequest(pushToken = "activity-secret-token"),
+        request =
+          LiveActivityPushTokenRequest(
+            pushToken = "activity-secret-token",
+            pushEnvironment = "sandbox",
+            locale = "es",
+          ),
       )
 
       val allLogs = logger.messages.joinToString("\n")
       assertFalse(allLogs.contains("activity-secret-token"))
       assertTrue(allLogs.contains("PUT https://api.example.com/v1/monitoring-windows/window-42/live-activity-token"))
       assertTrue(allLogs.contains("\"pushToken\":\"***\""))
+      assertTrue(allLogs.contains("\"pushEnvironment\":\"sandbox\""))
+      assertTrue(allLogs.contains("\"locale\":\"es\""))
       assertEquals(1, logger.messages.count { it.contains("body=") })
     }
 }

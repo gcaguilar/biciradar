@@ -120,9 +120,18 @@ PUT /v1/monitoring-windows/{windowId}/live-activity-token
 Authorization: Bearer <access token>
 Content-Type: application/json
 
-{"pushToken":"<hex activitykit token>"}
+{"pushToken":"<hex activitykit token>","pushEnvironment":"sandbox","locale":"es"}
 ```
 
+- `pushEnvironment` and `locale` are optional context fields sourced from the
+  same `DeviceTokenProvider` used by `POST /v1/devices`. They take precedence
+  over the backend fallback to the user's last registered iOS device; omitting
+  them keeps old-client compatibility and lets the backend use that fallback.
+- Validation: `pushEnvironment` must be `sandbox` or `production`, and `locale`
+  must be at most 64 characters. The client omits invalid values (unknown
+  environment, blank or over-long locale) so the backend applies its fallback;
+  sending an invalid value directly returns `400`, which retry handling treats
+  as a permanent failure. The request body remains capped at 1024 bytes.
 - Token registration retries transient failures with bounded exponential
   backoff and a maximum attempt limit. Permanent HTTP responses (`400`, `401`,
   `403`, `404`, `409`, `410`) stop retries for that token/window; transient
@@ -149,7 +158,10 @@ activity token:
 - `apns-topic: com.gcaguilar.biciradar.ios.push-type.liveactivity`
 - `apns-priority: 10` for the terminal event (5 is also valid but delivery may
   be deferred)
-- Same `pushEnvironment` (`sandbox`/`production`) as the device registration
+- Same `pushEnvironment` (`sandbox`/`production`) as the device registration.
+  When the activity token registration carried `pushEnvironment`/`locale`, use
+  those values for this push; otherwise fall back to the last registered iOS
+  device.
 - Payload (must be ≤ 4 KB; `content-state` keys must match
   `BiziMonitoringActivityAttributes.ContentState` exactly):
 

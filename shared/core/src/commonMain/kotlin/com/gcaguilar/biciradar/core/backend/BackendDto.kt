@@ -123,6 +123,10 @@ data class MonitoringWindowResponse(
 data class LiveActivityPushTokenRequest(
   /** Hex-encoded ActivityKit APNs token for the Live Activity owned by the window. */
   val pushToken: String,
+  /** Optional `sandbox`/`production`; omitted lets the backend use its device fallback. */
+  val pushEnvironment: String? = null,
+  /** Optional locale for the push status text; omitted lets the backend use its device fallback. */
+  val locale: String? = null,
 )
 
 @Serializable

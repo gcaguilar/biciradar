@@ -75,6 +75,8 @@ const val LIVE_ACTIVITY_TOKEN_RETRYABLE_FAILURE: Int = 1
 /** `registerLiveActivityToken` falló de forma permanente. */
 const val LIVE_ACTIVITY_TOKEN_PERMANENT_FAILURE: Int = 2
 
+private const val MAX_LIVE_ACTIVITY_LOCALE_LENGTH = 64
+
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 @Inject
@@ -133,7 +135,16 @@ class MonitoringWindowServiceImpl(
     if (windowId.isBlank() || token.isBlank()) return LIVE_ACTIVITY_TOKEN_PERMANENT_FAILURE
     if (!apiClient.isConfigured) return LIVE_ACTIVITY_TOKEN_RETRYABLE_FAILURE
     return try {
-      apiClient.registerLiveActivityToken(windowId, LiveActivityPushTokenRequest(pushToken = token))
+      val request =
+        LiveActivityPushTokenRequest(
+          pushToken = token,
+          pushEnvironment =
+            deviceTokenProvider.pushEnvironment.takeIf { it == "sandbox" || it == "production" },
+          locale =
+            deviceTokenProvider.locale
+              ?.takeIf { it.isNotBlank() && it.length <= MAX_LIVE_ACTIVITY_LOCALE_LENGTH },
+        )
+      apiClient.registerLiveActivityToken(windowId, request)
       LIVE_ACTIVITY_TOKEN_REGISTERED
     } catch (cancelled: CancellationException) {
       throw cancelled

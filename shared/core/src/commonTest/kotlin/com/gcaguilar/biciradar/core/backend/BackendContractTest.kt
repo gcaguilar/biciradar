@@ -187,12 +187,26 @@ class BackendContractTest {
 
   @Test
   fun `encodes live activity push token request`() {
-    val encoded =
+    val defaultRequest =
       json.encodeToString(
         LiveActivityPushTokenRequest.serializer(),
         LiveActivityPushTokenRequest(pushToken = "deadbeef"),
       )
-    assertEquals("""{"pushToken":"deadbeef"}""", encoded)
+    assertEquals("""{"pushToken":"deadbeef"}""", defaultRequest)
+
+    val withContext =
+      json.encodeToString(
+        LiveActivityPushTokenRequest.serializer(),
+        LiveActivityPushTokenRequest(
+          pushToken = "deadbeef",
+          pushEnvironment = "sandbox",
+          locale = "ca",
+        ),
+      )
+    assertEquals(
+      """{"pushToken":"deadbeef","pushEnvironment":"sandbox","locale":"ca"}""",
+      withContext,
+    )
   }
 
   @Test
