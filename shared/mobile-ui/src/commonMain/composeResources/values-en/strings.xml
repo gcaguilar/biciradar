@@ -320,6 +320,12 @@
     <string name="changelogCityFeedsFixDescription">Stations from GBFS 3.0 networks (Madrid, Barcelona, Valencia, Sevilla, Bilbao and others) are fixed, and 19 active networks are back, including Gijón, Girona, Elx and Pamplona.</string>
     <string name="changelogQuietOnboardingTitle">No unnecessary permissions on first launch</string>
     <string name="changelogQuietOnboardingDescription">On iPhone the app no longer asks for notifications or widget location on launch: it only asks for what is needed, when it is needed.</string>
+    <string name="changelogPushSurfacesTitle">Push updates for widgets and monitoring</string>
+    <string name="changelogPushSurfacesDescription">On iOS 26 widgets update when the server sends a push alert, and the monitoring Live Activity shows the final result and alternative while sending its environment and locale to the backend. On Android 16 the monitoring notification uses Live Updates progress.</string>
+    <string name="changelogStartupRefreshTitle">Faster startup</string>
+    <string name="changelogStartupRefreshDescription">Android and iOS paint the first screen sooner, load local data in the background and reduce recompositions; cards keep smooth animations.</string>
+    <string name="changelogWearReliabilityTitle">More reliable Wear OS</string>
+    <string name="changelogWearReliabilityDescription">Loading indicator on startup, notification permission when monitoring, shortcuts that open Nearby or Favorites and fixed stations in more cities, including GBFS 3.0 networks.</string>
     <string name="changelogDesignRefreshTitle">A refreshed look</string>
     <string name="changelogDesignRefreshDescription">Dark theme in deep blues, custom typography and cards that react when pressed, with corners that tighten and a smooth animation.</string>
     <string name="changelogWatchWidgetsTitle">More widgets on Apple Watch</string>

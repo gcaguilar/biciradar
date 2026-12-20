@@ -195,6 +195,9 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
+      # Android and Wear OS share the same Play package; overlapping edits would
+      # expire each other mid-upload.
+      max-parallel: 1
       matrix:
         include: ${{ fromJson(needs.prepare.outputs.apps) }}
     steps:
@@ -301,6 +304,9 @@ jobs:
           echo "WHATS_NEW_DIR=$notes_directory" >> "$GITHUB_ENV"
 
       - name: Publish to Play Console
+        id: publish_automatic
+        if: ${{ github.event.inputs.changes_not_sent_for_review != 'true' }}
+        continue-on-error: true
         uses: r0adkll/upload-google-play@v1.1.5
         with:
           serviceAccountJson: ${{ steps.auth.outputs.credentials_file_path }}
@@ -313,4 +319,20 @@ jobs:
           releaseName: ${{ env.RELEASE_TAG }}
           inAppUpdatePriority: ${{ matrix.update_criticality && github.event.inputs.update_criticality || '' }}
           whatsNewDirectory: ${{ env.WHATS_NEW_DIR }}
-          changesNotSentForReview: ${{ github.event.inputs.changes_not_sent_for_review == 'true' }}
+          changesNotSentForReview: false
+
+      - name: Publish to Play Console (manual review)
+        if: ${{ github.event.inputs.changes_not_sent_for_review == 'true' || steps.publish_automatic.outcome == 'failure' }}
+        uses: r0adkll/upload-google-play@v1.1.5
+        with:
+          serviceAccountJson: ${{ steps.auth.outputs.credentials_file_path }}
+          packageName: com.gcaguilar.biciradar
+          releaseFiles: ${{ matrix.module }}/build/outputs/bundle/playstoreRelease/*.aab
+          mappingFile: ${{ matrix.module }}/build/outputs/mapping/playstoreRelease/mapping.txt
+          tracks: ${{ matrix.track }}
+          status: ${{ needs.prepare.outputs.status }}
+          userFraction: ${{ needs.prepare.outputs.user_fraction }}
+          releaseName: ${{ env.RELEASE_TAG }}
+          inAppUpdatePriority: ${{ matrix.update_criticality && github.event.inputs.update_criticality || '' }}
+          whatsNewDirectory: ${{ env.WHATS_NEW_DIR }}
+          changesNotSentForReview: true

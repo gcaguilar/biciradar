@@ -282,6 +282,12 @@
     <string name="changelogCityFeedsFixDescription">Es corregeixen les estacions de les xarxes GBFS 3.0 (Madrid, Barcelona, València, Sevilla, Bilbao i altres) i tornen 19 xarxes actives com Gijón, Girona, Elx o Pamplona.</string>
     <string name="changelogQuietOnboardingTitle">Primer arrencament sense permisos innecessaris</string>
     <string name="changelogQuietOnboardingDescription">A l\'iPhone ja no es demanen notificacions ni ubicació per a widgets en obrir l\'app: només es demana el que cal i quan cal.</string>
+    <string name="changelogPushSurfacesTitle">Avisos push en widgets i vigilància</string>
+    <string name="changelogPushSurfacesDescription">A iOS 26 els widgets s\'actualitzen amb un avís push del servidor i la Live Activity de vigilància mostra el resultat final i l\'alternativa, enviant el seu entorn i idioma al backend. A Android 16 la notificació de vigilància fa servir el progrés de Live Updates.</string>
+    <string name="changelogStartupRefreshTitle">Arrencada més ràpida</string>
+    <string name="changelogStartupRefreshDescription">Android i iOS pinten abans la pantalla inicial, carreguen les dades locals en segon pla i redueixen recomposicions; les targetes mantenen animacions suaus.</string>
+    <string name="changelogWearReliabilityTitle">Wear OS més fiable</string>
+    <string name="changelogWearReliabilityDescription">Càrrega inicial amb indicador, permís de notificacions en vigilar, dreceres que obren A prop o Favorits i estacions de més ciutats, incloses les xarxes GBFS 3.0.</string>
     <string name="changelogDesignRefreshTitle">Un aspecte renovat</string>
     <string name="changelogDesignRefreshDescription">Tema fosc en tons blaus, tipografia pròpia i targetes que reaccionen en prémer-les, amb cantonades que s\'ajusten i una animació suau.</string>
     <string name="changelogWatchWidgetsTitle">Més ginys a l\'Apple Watch</string>

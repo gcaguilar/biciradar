@@ -282,6 +282,12 @@
     <string name="changelogCityFeedsFixDescription">GBFS 3.0 sareetako geltokiak zuzendu dira (Madrid, Bartzelona, Valentzia, Sevilla, Bilbo eta beste batzuk) eta 19 sare aktibo itzuli dira, besteak beste Gijón, Girona, Elx eta Pamplona.</string>
     <string name="changelogQuietOnboardingTitle">Lehen abiaraztea baimen alferrik gabe</string>
     <string name="changelogQuietOnboardingDescription">iPhonen jada ez dira jakinarazpenak edo widgeten kokapena eskatzen aplikazioa irekitzean: behar dena soilik eskatzen da, behar denean.</string>
+    <string name="changelogPushSurfacesTitle">Push abisuak widgetetan eta zaintzan</string>
+    <string name="changelogPushSurfacesDescription">iOS 26-n widgetak zerbitzariaren push abisuarekin eguneratzen dira eta zaintzako Live Activity-ak azken emaitza eta alternatiba erakusten ditu, ingurunea eta hizkuntza backendera bidaliz. Android 16-n zaintzako jakinarazpenak Live Updates aurrerapena erabiltzen du.</string>
+    <string name="changelogStartupRefreshTitle">Hasiera azkarragoa</string>
+    <string name="changelogStartupRefreshDescription">Androidek eta iOSek lehen pantaila lehenago margotzen dute, datu lokalak bigarren planoan kargatzen dituzte eta birkonposizioak gutxitzen dituzte; txartelek animazio leunak mantentzen dituzte.</string>
+    <string name="changelogWearReliabilityTitle">Wear OS fidagarriagoa</string>
+    <string name="changelogWearReliabilityDescription">Hasierako karga adierazlearekin, zaintzean jakinarazpen-baimena, Gertu edo Gogokoak irekitzen dituzten lasterbideak eta hiri gehiagotako geltokiak, GBFS 3.0 sareak barne.</string>
     <string name="changelogDesignRefreshTitle">Itxura berritua</string>
     <string name="changelogDesignRefreshDescription">Gai iluna urdin-tonuetan, tipografia propioa eta sakatzean erreakzionatzen duten txartelak, ertzak doitzen direla eta animazio leun batekin.</string>
     <string name="changelogWatchWidgetsTitle">Widget gehiago Apple Watch-ean</string>
