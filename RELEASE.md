@@ -52,11 +52,13 @@ track from the manual `release_track` input:
 - `production`: publishes the mobile app to `production` and Wear OS to
   `wear:production`.
 
-If Play answers "Changes cannot be sent for review automatically" (typical after a
-rejection, or when the app has pending issues in Play Console), re-run the workflow
-with `changes_not_sent_for_review` ticked. The bundle is uploaded and the edit
-committed, but you must then submit it for review from Play Console (Publishing
-overview > Send changes for review).
+The workflow uploads Android and Wear OS serially so their Google Play edits
+never overlap. If Play answers "Changes cannot be sent for review automatically"
+(typical after a rejection, or when the app has pending issues in Play Console),
+it retries the upload with `changesNotSentForReview=true`; ticking
+`changes_not_sent_for_review` skips the automatic attempt. The bundle is uploaded
+and the edit committed, but you must then submit it for review from Play Console
+(Publishing overview > Send changes for review).
 
 `release_status` controls the release state:
 
@@ -93,7 +95,7 @@ Users will see one app listing, but Google Play serves the appropriate version b
 - Add `GOOGLE_MAPS_API_KEY` if you want iOS CI builds to bundle the Google Maps key.
 - Add review-compliance secrets `APP_REVIEW_CONTACT_FIRST_NAME`, `APP_REVIEW_CONTACT_LAST_NAME`, `APP_REVIEW_CONTACT_EMAIL`, `APP_REVIEW_CONTACT_PHONE`, and optional `APP_REVIEW_NOTES`.
 - Add the repository variable `APP_USES_ENCRYPTION` and keep the App Store workflow secrets in a protected environment such as `app-store` for public repositories.
-- Update the localized App Store release notes in `fastlane/metadata/ios/*/release_notes.txt` before publishing a new version. The store workflow uploads them before submitting the build for review.
+- Update the localized App Store release notes in `fastlane/metadata/ios/*/release_notes.txt` before publishing a new version. Keep `support_url.txt` and `privacy_url.txt` in each locale folder as well: App Store Connect rejects review submission when a version is missing its Support URL (`https://biciradar.es/contacto/`) or Privacy Policy URL (`https://gcaguilar.github.io/biciradar-privacy-policy/`). The store workflow uploads them before submitting the build for review.
 - Keep `fastlane/app_rating_config.json` in sync with the App Store Connect age-rating questionnaire. It is sent via `app_rating_config_path` before submitting for review; Apple requires the newer boolean attributes (`socialMedia`, `socialMediaAgeRestricted`) to be set or review submission fails.
 - Publication runs as two jobs: `publish-ios-store` builds and uploads the binary on a macOS runner (`fastlane ios upload_binary_to_app_store`), then `submit-for-review` waits for App Store Connect to finish processing and submits the build (`fastlane ios submit_to_app_store`) on a Linux runner. Locally, `fastlane ios release_to_app_store` still runs both steps in sequence.
 - Set `APPLE_EXPORT_METHOD=app-store` and `APPLE_SIGNING_CERTIFICATE_TYPE=Apple Distribution` for the store workflow.

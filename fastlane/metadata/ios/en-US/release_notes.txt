@@ -1,1 +1,1 @@
-Fixed stations in more cities (Madrid, Barcelona, Valencia, Sevilla, Bilbao and other GBFS 3.0 networks) and 19 restored networks including Gijón, Girona, Elx and Pamplona. On iPhone, first launch no longer asks for notifications or widget location.
+Widgets and Live Activities update via push updates; the monitoring Live Activity sends its locale and environment and shows the final result and alternative. Faster startup and fixed stations in more cities.

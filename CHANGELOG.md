@@ -5,6 +5,46 @@ usuario (también se refleja en `ChangelogCatalog`, en las notas de Play y en la
 notas de la App Store). Las secciones **Release** y **CI** documentan los cambios
 internos de empaquetado, versionado y automatización que acompañan a la versión.
 
+## 0.26.0
+
+`versionName` 0.26.0 · Android `29570237` · Wear OS `29570238` · Apple
+`29570237`.
+
+### App
+
+- **Widgets y vigilancia por push**: en iOS 26 los widgets registran su token
+  push y se actualizan desde el servidor; la Live Activity de vigilancia recibe
+  por push el resultado final y la alternativa, y conserva las sesiones
+  terminales al refrescar. La Live Activity envía al backend su entorno APNs
+  (`sandbox`/`production`) e idioma para acertar el host y el texto aunque haya
+  varios iPhone. En Android 16 la notificación de vigilancia usa el estilo de
+  progreso de Live Updates.
+- **Arranque y rendimiento**: Android e iOS pintan antes la pantalla inicial,
+  cargan los datos locales en segundo plano y Android añade Baseline/Startup
+  Profiles; menos recomposiciones y animaciones de tarjetas más suaves.
+  Crashlytics clasifica los fallos de red inesperados y 5xx como no fatales.
+- **Wear OS**: carga inicial con indicador y timeouts en el puente Wearable,
+  permiso de notificaciones al iniciar vigilancia, atajos que abren Cercanas o
+  Favoritas, `taskAffinity` y errores de red localizados. Se corrige la carga de
+  estaciones GBFS 3.0 (como Madrid) y de las 19 redes recuperadas, causa del
+  rechazo de Play, y el servicio de vigilancia del móvil sobrevive a su ciclo de
+  vida.
+- **iOS**: el splash se pinta antes de cargar y migrar los datos locales, con
+  creación de bases de datos serializada en iOS y watchOS.
+
+### Release
+
+- `bump_version.sh --minor`: Android/iOS `29570237`, Wear OS `29570238`,
+  `BUILD_NUMBER` 2163 (`VERSION` 0.26.0).
+- Notas de Play para `29570237` (móvil) y `29570238` (Wear OS) y de App Store
+  en es y en; entrada en `ChangelogCatalog` con textos en es, en, ca, gl y eu.
+- Flujo Maestro de Wear OS en `maestro/wear/smoke.yaml` y
+  `./tooling/project/run_smoke.sh wear`: instala el build debug, siembra Madrid
+  (GBFS 3.0) y verifica estaciones, ficha, favorita y vigilancia sin teléfono.
+- Prerrequisito: desplegar `biciradar-back` con el soporte de APNs para
+  WidgetKit/Live Activity y los overrides de entorno/idioma antes de publicar
+  esta versión iOS.
+
 ## 0.25.2
 
 `versionName` 0.25.2 · Android `29570235` · Wear OS `29570236` · Apple

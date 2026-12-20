@@ -1,1 +1,1 @@
-Estaciones arregladas en más ciudades (Madrid, Barcelona, Valencia, Sevilla, Bilbao y otras redes GBFS 3.0) y 19 redes recuperadas como Gijón, Girona, Elx o Pamplona. En iPhone, el primer arranque ya no pide notificaciones ni ubicación para widgets.
+Widgets y Live Activities se actualizan con avisos push; la Live Activity de vigilancia envía idioma y entorno y muestra el resultado final y la alternativa. Arranque más rápido y estaciones arregladas en más ciudades.
