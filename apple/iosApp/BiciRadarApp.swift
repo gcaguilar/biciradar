@@ -56,7 +56,7 @@ struct BiciRadarApp: App {
                     // Register for APNs silently; notification authorization is requested in
                     // context by the shared alert/routine flow, never on first launch.
                     UIApplication.shared.registerForRemoteNotifications()
-                    syncDeviceRegistration()
+                    DeviceRegistrationSyncCoordinator.shared.requestSync()
                 }
                 .onOpenURL { url in
                     guard let request = AppleDeepLinkParser.parse(url) else { return }
@@ -80,7 +80,7 @@ struct BiciRadarApp: App {
                             reason: "scene active",
                             forceDataRefresh: true
                         )
-                        syncDeviceRegistration()
+                        DeviceRegistrationSyncCoordinator.shared.requestSync()
                     case .background:
                         BiziBackgroundTaskHandler.scheduleAppRefresh()
                         handleBackgroundTransitionForMonitoring()
@@ -93,20 +93,12 @@ struct BiciRadarApp: App {
                             syncMonitoring: true,
                             delayNanoseconds: 250_000_000
                         )
-                        syncDeviceRegistration()
+                        DeviceRegistrationSyncCoordinator.shared.requestSync()
                     default:
                         SurfaceMonitoringActivityController.shared.stopRefreshing()
                         break
                     }
                 }
-        }
-    }
-
-    /// Re-registers the device so a WidgetKit push token written by the widget
-    /// extension while the app was closed reaches the backend promptly.
-    private func syncDeviceRegistration() {
-        Task {
-            try? await BiziSharedGraph.graph.subscriptionSyncService.syncNow()
         }
     }
 
@@ -126,6 +118,45 @@ struct BiciRadarApp: App {
         composeWrapper.doFinalBackgroundCheck {
             UIApplication.shared.endBackgroundTask(bgTask)
         }
+    }
+}
+
+/// Coalesces device/subscription sync requests from launch/foreground/background
+/// transitions so only one task runs at a time and a request that arrives while
+/// a sync is in flight triggers one follow-up pass after it completes.
+@MainActor
+final class DeviceRegistrationSyncCoordinator {
+    static let shared = DeviceRegistrationSyncCoordinator()
+
+    private var pending = false
+    private var task: Task<Void, Never>?
+
+    func requestSync() {
+        pending = true
+        guard task == nil else { return }
+        task = Task { [weak self] in
+            await self?.runPendingSyncs()
+        }
+    }
+
+    private func runPendingSyncs() async {
+        while pending {
+            pending = false
+            await syncOnce()
+        }
+        task = nil
+    }
+
+    private func syncOnce() async {
+        let backgroundTask = UIApplication.shared.beginBackgroundTask(
+            withName: "BiziDeviceRegistration"
+        ) {}
+        defer {
+            if backgroundTask != .invalid {
+                UIApplication.shared.endBackgroundTask(backgroundTask)
+            }
+        }
+        await BiziAppleGraph.shared.syncDeviceRegistration()
     }
 }
 

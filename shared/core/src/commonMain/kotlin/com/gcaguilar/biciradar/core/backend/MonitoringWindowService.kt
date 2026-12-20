@@ -52,13 +52,28 @@ interface MonitoringWindowService {
    * backend lo usa para enviar el evento terminal (sin bicis/huecos, alternativa
    * o fin) por APNs sin sondeo continuo.
    *
-   * @return `true` si el backend aceptó el token.
+   * @return código de resultado:
+   * - `0`: token registrado correctamente.
+   * - `1`: fallo reintentable (red/timeout, HTTP 429, 5xx o backend no configurado).
+   * - `2`: fallo permanente (HTTP 400/401/403/404/409/410, ventana cerrada/inválida
+   *   o token vacío).
+   *
+   * La implementación por defecto devuelve `1` (reintentable) para no romper fakes.
    */
   suspend fun registerLiveActivityToken(
     windowId: String,
     token: String,
-  ): Boolean = false
+  ): Int = LIVE_ACTIVITY_TOKEN_RETRYABLE_FAILURE
 }
+
+/** `registerLiveActivityToken` registró el token en el backend. */
+const val LIVE_ACTIVITY_TOKEN_REGISTERED: Int = 0
+
+/** `registerLiveActivityToken` falló de forma reintentable. */
+const val LIVE_ACTIVITY_TOKEN_RETRYABLE_FAILURE: Int = 1
+
+/** `registerLiveActivityToken` falló de forma permanente. */
+const val LIVE_ACTIVITY_TOKEN_PERMANENT_FAILURE: Int = 2
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -114,11 +129,40 @@ class MonitoringWindowServiceImpl(
   override suspend fun registerLiveActivityToken(
     windowId: String,
     token: String,
-  ): Boolean {
-    if (!apiClient.isConfigured || token.isBlank()) return false
-    return runCatching {
+  ): Int {
+    if (windowId.isBlank() || token.isBlank()) return LIVE_ACTIVITY_TOKEN_PERMANENT_FAILURE
+    if (!apiClient.isConfigured) return LIVE_ACTIVITY_TOKEN_RETRYABLE_FAILURE
+    return try {
       apiClient.registerLiveActivityToken(windowId, LiveActivityPushTokenRequest(pushToken = token))
-    }.onFailure { if (it is CancellationException) throw it }
-      .isSuccess
+      LIVE_ACTIVITY_TOKEN_REGISTERED
+    } catch (cancelled: CancellationException) {
+      throw cancelled
+    } catch (failure: Throwable) {
+      classifyLiveActivityRegistrationFailure(failure)
+    }
   }
 }
+
+/**
+ * Clasifica el fallo de registro del token de Live Activity:
+ * - 400/401/403/404/409/410 -> permanente (`2`), p. ej. ventana cerrada o inválida.
+ * - 429, 5xx, errores de red/sin status y cualquier otra excepción -> reintentable (`1`).
+ * - [CancellationException] se relanza para preservar la cancelación.
+ */
+internal fun classifyLiveActivityRegistrationFailure(error: Throwable): Int =
+  when (error) {
+    is CancellationException -> {
+      throw error
+    }
+
+    is BackendException -> {
+      when (error.status) {
+        400, 401, 403, 404, 409, 410 -> LIVE_ACTIVITY_TOKEN_PERMANENT_FAILURE
+        else -> LIVE_ACTIVITY_TOKEN_RETRYABLE_FAILURE
+      }
+    }
+
+    else -> {
+      LIVE_ACTIVITY_TOKEN_RETRYABLE_FAILURE
+    }
+  }

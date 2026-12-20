@@ -18,6 +18,10 @@ import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** Raised for transport, protocol or error-status failures against `/v1`. */
 class BackendException(
@@ -155,7 +159,7 @@ class BiciRadarApiClient(
     val token = tokenProvider.accessToken()?.takeIf { it.isNotBlank() }
     val url = config.url(path)
     logger.debug(TAG, "-> ${method.value} $url (bearer=${if (token != null) "yes" else "no"})")
-    jsonBody?.let { logger.debug(TAG, "   body=$it") }
+    jsonBody?.let { logger.debug(TAG, "   body=${redactSensitiveJsonFields(it, json)}") }
     return try {
       val response =
         httpClient.request(url) {
@@ -220,3 +224,59 @@ class BiciRadarApiClient(
 
 /** Log tag for every `/v1` request made from the app. */
 private const val TAG = "BiciRadarApi"
+
+private const val REDACTED_JSON_BODY = "<redacted>"
+
+private val SENSITIVE_JSON_LOG_KEYS =
+  setOf(
+    "token",
+    "pushtoken",
+    "widgetpushtoken",
+    "fid",
+  )
+
+/**
+ * Redacta campos con tokens secretos (`token`, `pushToken`,
+ * `widgetPushToken`, `fid`) antes de escribir un cuerpo JSON en logs de
+ * diagnóstico. Los campos no sensibles se conservan para poder depurar la
+ * petición; si el cuerpo no es JSON válido no se loguea en claro.
+ */
+internal fun redactSensitiveJsonFields(
+  body: String,
+  json: Json = Json,
+): String =
+  runCatching {
+    val element = json.parseToJsonElement(body)
+    when (element) {
+      is JsonObject, is JsonArray -> {
+        json.encodeToString(JsonElement.serializer(), element.redactSensitiveFields())
+      }
+
+      else -> {
+        REDACTED_JSON_BODY
+      }
+    }
+  }.getOrElse { REDACTED_JSON_BODY }
+
+private fun JsonElement.redactSensitiveFields(): JsonElement =
+  when (this) {
+    is JsonObject -> {
+      JsonObject(
+        mapValues { (key, value) ->
+          if (key.lowercase() in SENSITIVE_JSON_LOG_KEYS) {
+            JsonPrimitive("***")
+          } else {
+            value.redactSensitiveFields()
+          }
+        },
+      )
+    }
+
+    is JsonArray -> {
+      JsonArray(map { it.redactSensitiveFields() })
+    }
+
+    else -> {
+      this
+    }
+  }

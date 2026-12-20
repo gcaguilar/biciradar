@@ -61,6 +61,7 @@ import com.gcaguilar.biciradar.core.local.LegacyBlobToRelationalMigration
 import com.gcaguilar.biciradar.core.local.createAndroidDriver
 import com.gcaguilar.biciradar.core.push.DeviceTokenProvider
 import com.gcaguilar.biciradar.core.push.NoOpDeviceTokenProvider
+import com.gcaguilar.biciradar.core.retainVisibleMonitoringSessions
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
@@ -280,11 +281,14 @@ class AndroidPlatformBindings(
         }
       }
     }
-    // El reloj no puede vigilar por su cuenta: publica el estado real de las
-    // sesiones para que las espeje y pare su cuenta atrás cuando terminan.
+    // El reloj no puede vigilar por su cuenta: publica las sesiones visibles
+    // (activas y terminales recientes) para que las espeje y pare su cuenta
+    // atrás cuando terminan.
     platformScope.launch {
       graph.observeSurfaceMonitoring.state.collect { sessions ->
-        watchMonitoringBridge.publishSessions(sessions.values.filter { it.isActive })
+        watchMonitoringBridge.publishSessions(
+          retainVisibleMonitoringSessions(sessions.values.toList()),
+        )
       }
     }
     // La ciudad sólo se configura en el teléfono: la publica para que el reloj

@@ -139,7 +139,7 @@ Repository secrets for CI distribution:
 - `APPLE_SIGNING_CERTIFICATE_P12_BASE64`
 - `APPLE_SIGNING_CERTIFICATE_PASSWORD`
 - `APPLE_PROVISIONING_PROFILE_BASE64`
-- `APPLE_WIDGET_PROVISIONING_PROFILE_BASE64` (Push Notifications enabled on `com.gcaguilar.biciradar.ios.widgets` for iOS 26 WidgetKit push)
+- `APPLE_WIDGET_PROVISIONING_PROFILE_BASE64` (App Store production profile with Push Notifications enabled on `com.gcaguilar.biciradar.ios.widgets` for iOS 26 WidgetKit push; CI verifies the app/widget profiles grant `aps-environment=production`, match their bundle IDs, and match `APPLE_TEAM_ID` when set)
 - `APPLE_KEYCHAIN_PASSWORD` optional
 
 Repository variables:

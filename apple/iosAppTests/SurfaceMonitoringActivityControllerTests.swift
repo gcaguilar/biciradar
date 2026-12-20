@@ -83,4 +83,129 @@ final class SurfaceMonitoringActivityControllerTests: XCTestCase {
         XCTAssertEqual(contentState.lastUpdatedEpoch, session.lastUpdatedEpoch)
         XCTAssertTrue(contentState.isStale)
     }
+
+    func testRecreatesActivityOnlyWhenWindowIdChanges() {
+        XCTAssertFalse(
+            shouldRecreateMonitoringActivity(existingWindowId: "window-1", sessionWindowId: "window-1")
+        )
+        XCTAssertTrue(
+            shouldRecreateMonitoringActivity(existingWindowId: "window-1", sessionWindowId: "window-2")
+        )
+        XCTAssertTrue(
+            shouldRecreateMonitoringActivity(existingWindowId: nil, sessionWindowId: "window-1")
+        )
+        XCTAssertTrue(
+            shouldRecreateMonitoringActivity(existingWindowId: "window-1", sessionWindowId: nil)
+        )
+        XCTAssertFalse(
+            shouldRecreateMonitoringActivity(existingWindowId: nil, sessionWindowId: nil)
+        )
+    }
+
+    func testTokenRegistrationResultMapsKotlinCodes() {
+        XCTAssertEqual(LiveActivityTokenRegistrationResult(kotlinResult: 0), .registered)
+        XCTAssertEqual(LiveActivityTokenRegistrationResult(kotlinResult: 1), .retryableFailure)
+        XCTAssertEqual(LiveActivityTokenRegistrationResult(kotlinResult: 2), .permanentFailure)
+        XCTAssertEqual(LiveActivityTokenRegistrationResult(kotlinResult: 99), .retryableFailure)
+    }
+
+    func testTokenRetryPolicyUsesBoundedBackoffAndStopsAtMaxAttempts() {
+        XCTAssertEqual(LiveActivityTokenRetryPolicy.delay(afterFailedAttempt: 1), 15)
+        XCTAssertEqual(LiveActivityTokenRetryPolicy.delay(afterFailedAttempt: 2), 30)
+        XCTAssertEqual(LiveActivityTokenRetryPolicy.delay(afterFailedAttempt: 3), 60)
+        XCTAssertEqual(LiveActivityTokenRetryPolicy.delay(afterFailedAttempt: 4), 120)
+        XCTAssertEqual(LiveActivityTokenRetryPolicy.delay(afterFailedAttempt: 5), 300)
+        XCTAssertEqual(LiveActivityTokenRetryPolicy.delay(afterFailedAttempt: 6), 300)
+        XCTAssertTrue(LiveActivityTokenRetryPolicy.shouldRetry(failedAttempts: 4))
+        XCTAssertFalse(LiveActivityTokenRetryPolicy.shouldRetry(failedAttempts: 5))
+        XCTAssertFalse(LiveActivityTokenRetryPolicy.shouldRetry(failedAttempts: 6))
+    }
+
+    func testPendingTokenBackoffResetsForNewTokenOrWindow() {
+        let start = Date(timeIntervalSince1970: 1_000)
+        let first = LiveActivityTokenRetryPolicy.pendingAfterFailure(
+            windowId: "window-1",
+            token: "token-1",
+            previous: nil,
+            now: start
+        )
+        let firstPending = first
+        XCTAssertEqual(firstPending?.attempts, 1)
+        XCTAssertEqual(firstPending?.nextRetryAt, start.addingTimeInterval(15))
+        if let firstPending {
+            XCTAssertFalse(
+                LiveActivityTokenRetryPolicy.isRetryDue(
+                    firstPending,
+                    now: start.addingTimeInterval(14)
+                )
+            )
+            XCTAssertTrue(
+                LiveActivityTokenRetryPolicy.isRetryDue(
+                    firstPending,
+                    now: start.addingTimeInterval(15)
+                )
+            )
+        }
+
+        let second = LiveActivityTokenRetryPolicy.pendingAfterFailure(
+            windowId: "window-1",
+            token: "token-1",
+            previous: first,
+            now: start.addingTimeInterval(15)
+        )
+        XCTAssertEqual(second?.attempts, 2)
+        XCTAssertEqual(second?.nextRetryAt, start.addingTimeInterval(45))
+
+        let resetToken = LiveActivityTokenRetryPolicy.pendingAfterFailure(
+            windowId: "window-1",
+            token: "token-2",
+            previous: second,
+            now: start.addingTimeInterval(45)
+        )
+        XCTAssertEqual(resetToken?.attempts, 1)
+        XCTAssertEqual(resetToken?.nextRetryAt, start.addingTimeInterval(60))
+
+        let resetWindow = LiveActivityTokenRetryPolicy.pendingAfterFailure(
+            windowId: "window-2",
+            token: "token-1",
+            previous: second,
+            now: start.addingTimeInterval(45)
+        )
+        XCTAssertEqual(resetWindow?.attempts, 1)
+        XCTAssertEqual(resetWindow?.nextRetryAt, start.addingTimeInterval(60))
+
+        var pending = first
+        var now = start
+        for _ in 2...5 {
+            pending = LiveActivityTokenRetryPolicy.pendingAfterFailure(
+                windowId: "window-1",
+                token: "token-1",
+                previous: pending,
+                now: now
+            )
+            if let pending {
+                now = pending.nextRetryAt
+            }
+        }
+        XCTAssertNil(pending)
+    }
+
+    func testMonitoringActivityRetentionOnlyKeepsTerminalResultStates() {
+        XCTAssertEqual(monitoringActivityRetentionInterval(finalStatus: nil), 0)
+        XCTAssertEqual(monitoringActivityRetentionInterval(finalStatus: .ended), 0)
+        XCTAssertEqual(monitoringActivityRetentionInterval(finalStatus: .expired), 0)
+        XCTAssertEqual(monitoringActivityRetentionInterval(finalStatus: .monitoring), 0)
+        XCTAssertEqual(
+            monitoringActivityRetentionInterval(finalStatus: .changedToEmpty),
+            5 * 60
+        )
+        XCTAssertEqual(
+            monitoringActivityRetentionInterval(finalStatus: .changedToFull),
+            5 * 60
+        )
+        XCTAssertEqual(
+            monitoringActivityRetentionInterval(finalStatus: .alternativeAvailable),
+            5 * 60
+        )
+    }
 }

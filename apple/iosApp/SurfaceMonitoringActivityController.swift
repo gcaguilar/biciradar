@@ -1,5 +1,80 @@
 import Foundation
 
+enum LiveActivityTokenRegistrationResult: Int32, Equatable {
+    case registered = 0
+    case retryableFailure = 1
+    case permanentFailure = 2
+
+    init(kotlinResult: Int32) {
+        self = Self(rawValue: kotlinResult) ?? .retryableFailure
+    }
+}
+
+struct PendingLiveActivityToken: Equatable {
+    let windowId: String
+    let token: String
+    let attempts: Int
+    let nextRetryAt: Date
+}
+
+enum LiveActivityTokenRetryPolicy {
+    static let maxAttempts = 5
+    static let backoffSeconds: [TimeInterval] = [15, 30, 60, 120, 300]
+
+    static func shouldRetry(failedAttempts: Int) -> Bool {
+        failedAttempts < maxAttempts
+    }
+
+    static func delay(afterFailedAttempt attempt: Int) -> TimeInterval {
+        let index = min(max(attempt - 1, 0), backoffSeconds.count - 1)
+        return backoffSeconds[index]
+    }
+
+    static func pendingAfterFailure(
+        windowId: String,
+        token: String,
+        previous: PendingLiveActivityToken?,
+        now: Date
+    ) -> PendingLiveActivityToken? {
+        let priorAttempts: Int
+        if let previous, previous.windowId == windowId, previous.token == token {
+            priorAttempts = previous.attempts
+        } else {
+            priorAttempts = 0
+        }
+        let attempts = priorAttempts + 1
+        guard shouldRetry(failedAttempts: attempts) else { return nil }
+        return PendingLiveActivityToken(
+            windowId: windowId,
+            token: token,
+            attempts: attempts,
+            nextRetryAt: now.addingTimeInterval(delay(afterFailedAttempt: attempts))
+        )
+    }
+
+    static func isRetryDue(_ pending: PendingLiveActivityToken, now: Date) -> Bool {
+        pending.attempts < maxAttempts && now >= pending.nextRetryAt
+    }
+}
+
+func shouldRecreateMonitoringActivity(
+    existingWindowId: String?,
+    sessionWindowId: String?
+) -> Bool {
+    existingWindowId != sessionWindowId
+}
+
+func monitoringActivityRetentionInterval(
+    finalStatus: AppleSurfaceMonitoringStatus?
+) -> TimeInterval {
+    switch finalStatus {
+    case .some(.changedToEmpty), .some(.changedToFull), .some(.alternativeAvailable):
+        return 5 * 60
+    case .some(.monitoring), .some(.ended), .some(.expired), .none:
+        return 0
+    }
+}
+
 #if canImport(ActivityKit)
 import ActivityKit
 
@@ -7,7 +82,7 @@ import ActivityKit
 final class SurfaceMonitoringActivityController {
     static let shared = SurfaceMonitoringActivityController()
 
-    private struct PendingLiveActivityToken {
+    private struct PushTokenIdentity: Equatable {
         let windowId: String
         let token: String
     }
@@ -16,6 +91,7 @@ final class SurfaceMonitoringActivityController {
     private var lastPublishedFingerprint: MonitoringSurfaceFingerprint?
     private var pushTokenObservers: [String: Task<Void, Never>] = [:]
     private var pendingPushTokens: [String: PendingLiveActivityToken] = [:]
+    private var blockedPushTokens: [String: PushTokenIdentity] = [:]
 
     func startRefreshing() {
         guard #available(iOS 16.2, *) else { return }
@@ -64,6 +140,7 @@ final class SurfaceMonitoringActivityController {
         }
         pushTokenObservers = pushTokenObservers.filter { liveIds.contains($0.key) }
         pendingPushTokens = pendingPushTokens.filter { liveIds.contains($0.key) }
+        blockedPushTokens = blockedPushTokens.filter { liveIds.contains($0.key) }
 
         let fingerprint = MonitoringSurfaceFingerprint(session: session)
         FavoritesSyncBridge.shared.syncMonitoringFromSurfaceSnapshot()
@@ -86,28 +163,34 @@ final class SurfaceMonitoringActivityController {
 
         let contentState = monitoringContentState(from: session)
 
+        var replacedActivityId: String?
         if let activity = activities.first(where: { $0.attributes.stationId == session.stationId }) {
-            await activity.update(ActivityContent(state: contentState, staleDate: nil))
-            observePushTokenUpdates(
-                for: activity,
-                windowId: session.windowId ?? activity.attributes.windowId
-            )
-            await retryPendingPushToken(for: activity)
-            for otherActivity in activities where otherActivity.id != activity.id {
-                await endActivity(
-                    otherActivity,
-                    finalSession: BiziSurfaceStore.latestMonitoringSession(
-                        stationId: otherActivity.attributes.stationId
+            if shouldRecreateMonitoringActivity(
+                existingWindowId: activity.attributes.windowId,
+                sessionWindowId: session.windowId
+            ) {
+                await endActivity(activity, finalSession: nil)
+                replacedActivityId = activity.id
+            } else {
+                await activity.update(ActivityContent(state: contentState, staleDate: nil))
+                observePushTokenUpdates(for: activity, windowId: session.windowId)
+                await retryPendingPushToken(for: activity)
+                for otherActivity in activities where otherActivity.id != activity.id {
+                    await endActivity(
+                        otherActivity,
+                        finalSession: BiziSurfaceStore.latestMonitoringSession(
+                            stationId: otherActivity.attributes.stationId
+                        )
                     )
-                )
-            }
-            if lastPublishedFingerprint != fingerprint {
-                lastPublishedFingerprint = fingerprint
-                await MainActor.run {
-                    WidgetTimelineReloadScheduler.shared.scheduleReloads()
                 }
+                if lastPublishedFingerprint != fingerprint {
+                    lastPublishedFingerprint = fingerprint
+                    await MainActor.run {
+                        WidgetTimelineReloadScheduler.shared.scheduleReloads()
+                    }
+                }
+                return
             }
-            return
         }
 
         let attributes = BiziMonitoringActivityAttributes(
@@ -115,12 +198,28 @@ final class SurfaceMonitoringActivityController {
             stationName: session.stationName,
             windowId: session.windowId
         )
-        if let activity = try? Activity.request(
+        let createdActivity = try? Activity.request(
             attributes: attributes,
             content: ActivityContent(state: contentState, staleDate: nil),
             pushType: .token
-        ) {
-            observePushTokenUpdates(for: activity, windowId: session.windowId)
+        )
+        if let createdActivity {
+            observePushTokenUpdates(for: createdActivity, windowId: session.windowId)
+        }
+        var activityIdsToKeep = Set<String>()
+        if let createdActivity {
+            activityIdsToKeep.insert(createdActivity.id)
+        }
+        if let replacedActivityId {
+            activityIdsToKeep.insert(replacedActivityId)
+        }
+        for otherActivity in activities where !activityIdsToKeep.contains(otherActivity.id) {
+            await endActivity(
+                otherActivity,
+                finalSession: BiziSurfaceStore.latestMonitoringSession(
+                    stationId: otherActivity.attributes.stationId
+                )
+            )
         }
         if lastPublishedFingerprint != fingerprint {
             lastPublishedFingerprint = fingerprint
@@ -163,18 +262,28 @@ final class SurfaceMonitoringActivityController {
             windowId ??
             BiziSurfaceStore.latestMonitoringSession(stationId: stationId)?.windowId
         guard let resolvedWindowId, !resolvedWindowId.isEmpty, !token.isEmpty else { return }
-        let success = await BiziAppleGraph.shared.registerLiveActivityPushToken(
-            windowId: resolvedWindowId,
-            token: token
-        )
-        if success {
+        let identity = PushTokenIdentity(windowId: resolvedWindowId, token: token)
+        if let pending = pendingPushTokens[activityId] {
+            if pending.windowId == resolvedWindowId, pending.token == token { return }
             pendingPushTokens.removeValue(forKey: activityId)
-        } else {
-            pendingPushTokens[activityId] = PendingLiveActivityToken(
+        }
+        if let blocked = blockedPushTokens[activityId] {
+            if blocked == identity { return }
+            blockedPushTokens.removeValue(forKey: activityId)
+        }
+        let result = LiveActivityTokenRegistrationResult(
+            kotlinResult: await BiziAppleGraph.shared.registerLiveActivityPushToken(
                 windowId: resolvedWindowId,
                 token: token
             )
-        }
+        )
+        guard !Task.isCancelled else { return }
+        applyPushTokenRegistrationResult(
+            result,
+            activityId: activityId,
+            identity: identity,
+            previousPending: nil
+        )
     }
 
     @available(iOS 16.2, *)
@@ -182,12 +291,52 @@ final class SurfaceMonitoringActivityController {
         for activity: Activity<BiziMonitoringActivityAttributes>
     ) async {
         guard let pending = pendingPushTokens[activity.id] else { return }
-        let success = await BiziAppleGraph.shared.registerLiveActivityPushToken(
-            windowId: pending.windowId,
-            token: pending.token
+        guard LiveActivityTokenRetryPolicy.isRetryDue(pending, now: Date()) else { return }
+        let identity = PushTokenIdentity(windowId: pending.windowId, token: pending.token)
+        let result = LiveActivityTokenRegistrationResult(
+            kotlinResult: await BiziAppleGraph.shared.registerLiveActivityPushToken(
+                windowId: pending.windowId,
+                token: pending.token
+            )
         )
-        if success {
-            pendingPushTokens.removeValue(forKey: activity.id)
+        // Ignore a stale response if the pending token/window changed or the
+        // activity ended while the network call was in flight.
+        guard pendingPushTokens[activity.id] == pending else { return }
+        applyPushTokenRegistrationResult(
+            result,
+            activityId: activity.id,
+            identity: identity,
+            previousPending: pending
+        )
+    }
+
+    private func applyPushTokenRegistrationResult(
+        _ result: LiveActivityTokenRegistrationResult,
+        activityId: String,
+        identity: PushTokenIdentity,
+        previousPending: PendingLiveActivityToken?,
+        now: Date = Date()
+    ) {
+        switch result {
+        case .registered:
+            pendingPushTokens.removeValue(forKey: activityId)
+            blockedPushTokens.removeValue(forKey: activityId)
+        case .permanentFailure:
+            pendingPushTokens.removeValue(forKey: activityId)
+            blockedPushTokens[activityId] = identity
+        case .retryableFailure:
+            if let pending = LiveActivityTokenRetryPolicy.pendingAfterFailure(
+                windowId: identity.windowId,
+                token: identity.token,
+                previous: previousPending,
+                now: now
+            ) {
+                pendingPushTokens[activityId] = pending
+                blockedPushTokens.removeValue(forKey: activityId)
+            } else {
+                pendingPushTokens.removeValue(forKey: activityId)
+                blockedPushTokens[activityId] = identity
+            }
         }
     }
 
@@ -198,14 +347,14 @@ final class SurfaceMonitoringActivityController {
     ) async {
         pushTokenObservers.removeValue(forKey: activity.id)?.cancel()
         pendingPushTokens.removeValue(forKey: activity.id)
+        blockedPushTokens.removeValue(forKey: activity.id)
         let state = finalSession.map { monitoringContentState(from: $0) } ?? activity.content.state
         let content = ActivityContent(state: state, staleDate: nil)
-        let dismissalPolicy: ActivityUIDismissalPolicy
-        if finalSession?.status == .ended {
-            dismissalPolicy = .immediate
-        } else {
-            dismissalPolicy = .after(Date().addingTimeInterval(5 * 60))
-        }
+        let retentionInterval = monitoringActivityRetentionInterval(finalStatus: finalSession?.status)
+        let dismissalPolicy: ActivityUIDismissalPolicy =
+            retentionInterval > 0
+                ? .after(Date().addingTimeInterval(retentionInterval))
+                : .immediate
         await activity.end(content, dismissalPolicy: dismissalPolicy)
     }
 }
@@ -274,6 +423,7 @@ final class SurfaceMonitoringActivityController {
     func startRefreshing() {}
     func stopRefreshing() {}
     func syncNow() {}
+    func resumeActiveActivityObservers() {}
 }
 
 #endif

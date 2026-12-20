@@ -6,6 +6,19 @@ import kotlinx.serialization.Serializable
 const val DEFAULT_LOW_AVAILABILITY_THRESHOLD = 3
 const val DEFAULT_SURFACE_MONITORING_DURATION_SECONDS = 10 * 60
 
+/**
+ * Tiempo que una sesión terminal (no activa) sigue siendo visible en el
+ * snapshot y en la persistencia después de su último cambio.
+ *
+ * Se conservan activas y terminales recientes para que widgets, Live Activity,
+ * reloj y restauración puedan mostrar el resultado final / alternativa de un
+ * push aunque otra sesión siga activa. Pasado este tiempo las terminales se
+ * podan en el snapshot, la persistencia y el bootstrap para evitar crecimiento
+ * indefinido; [SurfaceMonitoringRepository.clearMonitoring] las borra todas de
+ * inmediato.
+ */
+const val TERMINAL_MONITORING_SESSION_RETENTION_MS = 5 * 60 * 1000L
+
 @Serializable
 enum class SurfaceStatusLevel {
   Good,
@@ -107,12 +120,42 @@ data class SurfaceSnapshotBundle(
   val monitoringSessions: List<SurfaceMonitoringSession> = emptyList(),
   val state: SurfaceState,
 ) {
-  /** Sesiones activas, o las últimas conocidas si no hay ninguna activa. */
+  /**
+   * Sesiones visibles para superficies: activas primero, seguidas de las
+   * terminales recientes (ver [retainVisibleMonitoringSessions]).
+   *
+   * Las activas nunca se ocultan porque otra sesión siga activa, y una sesión
+   * terminal reciente conserva su estado y alternativa para widgets, Live
+   * Activity, reloj y restauración. La primera de la lista es la sesión
+   * principal.
+   */
   val visibleMonitoringSessions: List<SurfaceMonitoringSession>
     get() =
-      monitoringSessions
-        .ifEmpty { listOfNotNull(monitoringSession) }
-        .let { sessions -> sessions.filter { it.isActive }.ifEmpty { sessions } }
+      retainVisibleMonitoringSessions(
+        monitoringSessions.ifEmpty { listOfNotNull(monitoringSession) },
+      )
+}
+
+/**
+ * Política de retención del estado de monitorización expuesto a superficies.
+ *
+ * Devuelve todas las sesiones activas (en su orden original) seguidas de las
+ * terminales cuyo `lastUpdatedEpoch` esté dentro de [terminalRetentionMs]
+ * respecto a [nowEpoch]. Así una sesión terminada por push no desaparece al
+ * refrescar el snapshot mientras otra sesión sigue activa, pero las terminales
+ * antiguas se podan al persistir/restaurar.
+ */
+fun retainVisibleMonitoringSessions(
+  sessions: List<SurfaceMonitoringSession>,
+  nowEpoch: Long = currentTimeMs(),
+  terminalRetentionMs: Long = TERMINAL_MONITORING_SESSION_RETENTION_MS,
+): List<SurfaceMonitoringSession> {
+  val active = sessions.filter { it.isActive }
+  val recentTerminal =
+    sessions.filter { session ->
+      !session.isActive && nowEpoch - session.lastUpdatedEpoch <= terminalRetentionMs
+    }
+  return active + recentTerminal
 }
 
 fun Station.toSurfaceSnapshot(

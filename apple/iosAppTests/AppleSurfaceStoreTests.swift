@@ -171,4 +171,100 @@ final class AppleSurfaceStoreTests: XCTestCase {
         XCTAssertFalse(bundle.state.isDataFresh)
         XCTAssertNil(bundle.station(for: .home))
     }
+
+    func testLatestMonitoringSessionSelectsNewestForStationRegardlessOfOrder() {
+        let older = monitoringSession(
+            stationId: "station-1",
+            windowId: "window-old",
+            status: .ended,
+            isActive: false,
+            startedAtEpoch: 1_000,
+            lastUpdatedEpoch: 2_000
+        )
+        let newer = monitoringSession(
+            stationId: "station-1",
+            windowId: "window-new",
+            status: .alternativeAvailable,
+            isActive: false,
+            startedAtEpoch: 3_000,
+            lastUpdatedEpoch: 4_000
+        )
+        let otherStation = monitoringSession(
+            stationId: "station-2",
+            windowId: "window-other",
+            status: .monitoring,
+            isActive: true,
+            startedAtEpoch: 5_000,
+            lastUpdatedEpoch: 6_000
+        )
+
+        let sessions = [newer, otherStation, older]
+
+        XCTAssertEqual(
+            BiziSurfaceStore.selectLatestMonitoringSession(from: sessions, stationId: "station-1")?.windowId,
+            "window-new"
+        )
+        XCTAssertEqual(
+            BiziSurfaceStore.selectLatestMonitoringSession(from: sessions, stationId: "station-2")?.windowId,
+            "window-other"
+        )
+        XCTAssertNil(
+            BiziSurfaceStore.selectLatestMonitoringSession(from: sessions, stationId: "station-3")
+        )
+    }
+
+    func testLatestMonitoringSessionBreaksUpdatedEpochTiesByStartedAt() {
+        let olderStart = monitoringSession(
+            stationId: "station-1",
+            windowId: "window-older",
+            status: .changedToFull,
+            isActive: false,
+            startedAtEpoch: 1_000,
+            lastUpdatedEpoch: 5_000
+        )
+        let newerStart = monitoringSession(
+            stationId: "station-1",
+            windowId: "window-newer",
+            status: .changedToEmpty,
+            isActive: false,
+            startedAtEpoch: 2_000,
+            lastUpdatedEpoch: 5_000
+        )
+
+        XCTAssertEqual(
+            BiziSurfaceStore.selectLatestMonitoringSession(
+                from: [newerStart, olderStart],
+                stationId: "station-1"
+            )?.windowId,
+            "window-newer"
+        )
+    }
+}
+
+private func monitoringSession(
+    stationId: String,
+    windowId: String,
+    status: AppleSurfaceMonitoringStatus,
+    isActive: Bool,
+    startedAtEpoch: Int64,
+    lastUpdatedEpoch: Int64
+) -> AppleSurfaceMonitoringSession {
+    AppleSurfaceMonitoringSession(
+        stationId: stationId,
+        stationName: stationId,
+        cityId: "zaragoza",
+        kind: .bikes,
+        status: status,
+        bikesAvailable: 0,
+        docksAvailable: 8,
+        statusLevel: .empty,
+        startedAtEpoch: startedAtEpoch,
+        expiresAtEpoch: startedAtEpoch + 600_000,
+        lastUpdatedEpoch: lastUpdatedEpoch,
+        isActive: isActive,
+        windowId: windowId,
+        alternativeStationId: nil,
+        alternativeStationName: nil,
+        alternativeDistanceMeters: nil
+    )
 }

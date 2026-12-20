@@ -14,17 +14,40 @@ enum BiziSurfaceStore {
     }
 
     static func activeMonitoringSession() -> AppleSurfaceMonitoringSession? {
-        monitoringSessions().first(where: { $0.isActive })
+        newest(monitoringSessions().filter(\.isActive))
     }
 
     /// Last known session for a station (active or terminal), used to finish a
     /// Live Activity with its final content state after a backend push.
     static func latestMonitoringSession(stationId: String? = nil) -> AppleSurfaceMonitoringSession? {
-        let sessions = monitoringSessions()
+        selectLatestMonitoringSession(from: monitoringSessions(), stationId: stationId)
+    }
+
+    static func selectLatestMonitoringSession(
+        from sessions: [AppleSurfaceMonitoringSession],
+        stationId: String? = nil
+    ) -> AppleSurfaceMonitoringSession? {
         if let stationId {
-            return sessions.last(where: { $0.stationId == stationId })
+            return newest(sessions.filter { $0.stationId == stationId })
         }
-        return sessions.first(where: { $0.isActive }) ?? sessions.first
+        return newest(sessions.filter(\.isActive)) ?? newest(sessions)
+    }
+
+    private static func newest(
+        _ sessions: [AppleSurfaceMonitoringSession]
+    ) -> AppleSurfaceMonitoringSession? {
+        sessions.max { lhs, rhs in
+            if lhs.lastUpdatedEpoch != rhs.lastUpdatedEpoch {
+                return lhs.lastUpdatedEpoch < rhs.lastUpdatedEpoch
+            }
+            if lhs.startedAtEpoch != rhs.startedAtEpoch {
+                return lhs.startedAtEpoch < rhs.startedAtEpoch
+            }
+            if lhs.isActive != rhs.isActive {
+                return !lhs.isActive
+            }
+            return lhs.expiresAtEpoch < rhs.expiresAtEpoch
+        }
     }
 
     private static func monitoringSessions() -> [AppleSurfaceMonitoringSession] {

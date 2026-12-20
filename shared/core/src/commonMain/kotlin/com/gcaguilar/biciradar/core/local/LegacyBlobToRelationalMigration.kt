@@ -19,6 +19,7 @@ import com.gcaguilar.biciradar.core.SurfaceStatusLevel
 import com.gcaguilar.biciradar.core.Surface_header
 import com.gcaguilar.biciradar.core.Surface_monitoring_sessions
 import com.gcaguilar.biciradar.core.Surface_station_row
+import com.gcaguilar.biciradar.core.retainVisibleMonitoringSessions
 import kotlinx.serialization.json.Json
 
 /**
@@ -442,7 +443,7 @@ internal fun surfaceBundleFromRows(
   val home = byRole["home"]?.firstOrNull()?.let(::mapRow)
   val work = byRole["work"]?.firstOrNull()?.let(::mapRow)
   val nearby = byRole["nearby"].orEmpty().sortedBy { it.slot_index }.map(::mapRow)
-  val monitoringSessions =
+  val monitoredSessions =
     monRows.map { mon ->
       SurfaceMonitoringSession(
         stationId = mon.station_id,
@@ -463,6 +464,7 @@ internal fun surfaceBundleFromRows(
         alternativeDistanceMeters = mon.alternative_distance_meters?.toInt(),
       )
     }
+  val monitoringSessions = retainVisibleMonitoringSessions(monitoredSessions)
   return SurfaceSnapshotBundle(
     generatedAtEpoch = header.generated_at_epoch,
     favoriteStation = favorite,

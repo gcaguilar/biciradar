@@ -162,7 +162,7 @@ class SurfaceSnapshotRepositoryImpl(
       }
     val hasNotificationPermission = localNotifier.hasPermission()
 
-    val previousMonitoring = mutableBundle.value?.visibleMonitoringSessions.orEmpty()
+    val previousMonitoring = previousBundle?.visibleMonitoringSessions.orEmpty()
     val mergedFavorite = favoriteStation.mergeMonitoring(previousMonitoring)
     val mergedHome = homeStation.mergeMonitoring(previousMonitoring)
     val mergedWork = workStation.mergeMonitoring(previousMonitoring)
@@ -197,17 +197,18 @@ class SurfaceSnapshotRepositoryImpl(
   override suspend fun saveMonitoringSessions(sessions: List<SurfaceMonitoringSession>) {
     if (!bootstrapped) bootstrap()
     val current = mutableBundle.value ?: emptyBundle()
-    val updatedFavorite = current.favoriteStation.mergeMonitoring(sessions)
-    val updatedHome = current.homeStation.mergeMonitoring(sessions)
-    val updatedWork = current.workStation.mergeMonitoring(sessions)
+    val visibleSessions = retainVisibleMonitoringSessions(sessions)
+    val updatedFavorite = current.favoriteStation.mergeMonitoring(visibleSessions)
+    val updatedHome = current.homeStation.mergeMonitoring(visibleSessions)
+    val updatedWork = current.workStation.mergeMonitoring(visibleSessions)
     persist(
       current.copy(
         generatedAtEpoch = currentTimeMs(),
         favoriteStation = updatedFavorite,
         homeStation = updatedHome,
         workStation = updatedWork,
-        monitoringSession = sessions.firstOrNull(),
-        monitoringSessions = sessions,
+        monitoringSession = visibleSessions.firstOrNull(),
+        monitoringSessions = visibleSessions,
       ),
     )
   }

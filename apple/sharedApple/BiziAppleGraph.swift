@@ -211,14 +211,28 @@ actor BiziAppleGraph {
 
     /// Sends the Live Activity's APNs token to the backend so the open
     /// monitoring window can emit its terminal update without app polling.
-    func registerLiveActivityPushToken(windowId: String, token: String) async -> Bool {
-        guard !windowId.isEmpty, !token.isEmpty else { return false }
+    /// Returns the Kotlin result code: `0` registered, `1` retryable failure,
+    /// `2` permanent failure.
+    func registerLiveActivityPushToken(windowId: String, token: String) async -> Int32 {
+        guard !windowId.isEmpty, !token.isEmpty else { return 2 }
         do {
             let facade = try await ensureFacade()
             return try await facade.registerLiveActivityPushToken(windowId: windowId, token: token)
         } catch {
-            return false
+            return 1
         }
+    }
+
+    /// Bootstraps the shared graph before pushing the device/subscription state,
+    /// so early lifecycle syncs never send an empty subscriptions payload from
+    /// repositories that have not restored favorites, alerts, or the city yet.
+    func syncDeviceRegistration() async {
+        do {
+            _ = try await ensureFacade()
+        } catch {
+            return
+        }
+        try? await BiziSharedGraph.graph.subscriptionSyncService.syncNow()
     }
 
     @discardableResult

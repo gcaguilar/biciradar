@@ -229,7 +229,55 @@ jobs:
               echo "::error::The ${label} App Store profile grants aps-environment=$aps_environment; a distribution profile must grant production."
               exit 1
             fi
-            echo "${label} push entitlement OK: aps-environment=$aps_environment"
+
+            local application_identifier
+            application_identifier="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$profile_plist" 2>/dev/null || true)"
+            application_identifier="${application_identifier//$'\r'/}"
+            if [[ -z "$application_identifier" ]]; then
+              echo "::error::The ${label} provisioning profile has no application-identifier entitlement. Regenerate the App Store profile for ${expected_bundle} and update ${secret_name}."
+              exit 1
+            fi
+            if [[ "$application_identifier" != "$expected_bundle" && "$application_identifier" != *".${expected_bundle}" ]]; then
+              echo "::error::The ${label} provisioning profile is for application-identifier=${application_identifier}, not ${expected_bundle}. Regenerate the App Store profile for ${expected_bundle} and update ${secret_name}."
+              exit 1
+            fi
+
+            # Widget profiles may not carry com.apple.developer.team-identifier,
+            # but every provisioning profile has the TeamIdentifier array.
+            local profile_team
+            profile_team="$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$profile_plist" 2>/dev/null || true)"
+            profile_team="${profile_team//$'\r'/}"
+            if [[ -z "$profile_team" ]]; then
+              echo "::error::The ${label} provisioning profile has no TeamIdentifier entry. Regenerate the App Store profile for the expected Apple team and update ${secret_name}."
+              exit 1
+            fi
+
+            local entitlement_team
+            entitlement_team="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.developer.team-identifier' "$profile_plist" 2>/dev/null || true)"
+            entitlement_team="${entitlement_team//$'\r'/}"
+            if [[ -n "$entitlement_team" && "$entitlement_team" != "$profile_team" ]]; then
+              echo "::error::The ${label} provisioning profile TeamIdentifier=${profile_team} does not match com.apple.developer.team-identifier=${entitlement_team}. Regenerate the App Store profile and update ${secret_name}."
+              exit 1
+            fi
+
+            if [[ "$application_identifier" == *".${expected_bundle}" ]]; then
+              local application_team="${application_identifier%%.*}"
+              if [[ "$application_team" != "$profile_team" ]]; then
+                echo "::error::The ${label} provisioning profile application-identifier=${application_identifier} belongs to team ${application_team}, not TeamIdentifier=${profile_team}. Regenerate the App Store profile and update ${secret_name}."
+                exit 1
+              fi
+            fi
+
+            if [[ -n "${APPLE_TEAM_ID:-}" ]]; then
+              if [[ "$profile_team" != "$APPLE_TEAM_ID" ]]; then
+                echo "::error::The ${label} provisioning profile belongs to TeamIdentifier=${profile_team}, not APPLE_TEAM_ID=${APPLE_TEAM_ID}. Regenerate the App Store profile for the expected team and update ${secret_name}."
+                exit 1
+              fi
+            else
+              echo "::notice::APPLE_TEAM_ID is not set; validated that the ${label} profile TeamIdentifier is present (${profile_team})."
+            fi
+
+            echo "${label} push entitlement OK: bundle=${application_identifier}, team=${profile_team}, aps-environment=$aps_environment"
           }
 
           verify_push_profile \

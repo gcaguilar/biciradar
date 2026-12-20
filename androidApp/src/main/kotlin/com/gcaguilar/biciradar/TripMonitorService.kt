@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.gcaguilar.biciradar.core.ObserveFavorites
@@ -277,14 +278,14 @@ class TripMonitorService : Service() {
       )
     }
 
-    // Android 16+ Live Updates: promoted ongoing notification with progress
-    // for a single active monitoring session. Falls back to BigTextStyle on
-    // older versions or when several sessions are monitored at once.
+    // Android 16+ (API 36+) Live Updates: promoted ongoing notification with
+    // progress for a single active monitoring session. On older versions, or
+    // when several sessions are monitored at once, falls back to BigTextStyle.
     val progressSession =
       singleSession?.takeIf {
         it.isActive && it.status == SurfaceMonitoringStatus.Monitoring
       }
-    if (progressSession != null) {
+    if (progressSession != null && Build.VERSION.SDK_INT >= 36) {
       val totalSeconds =
         ((progressSession.expiresAtEpoch - progressSession.startedAtEpoch) / 1000L)
           .coerceAtLeast(1L)

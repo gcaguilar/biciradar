@@ -92,8 +92,8 @@ extension BiziAppDelegate: MessagingDelegate {
     func messaging(_ messaging: Messaging, didReceiveRegistration installationId: String?) {
         // Installation registered/refreshed: re-register it with the backend when signed in.
         FirebaseInstallationIdStore.shared.update(installationId)
-        Task {
-            try? await BiziSharedGraph.graph.subscriptionSyncService.syncNow()
+        Task { @MainActor in
+            DeviceRegistrationSyncCoordinator.shared.requestSync()
         }
     }
 }

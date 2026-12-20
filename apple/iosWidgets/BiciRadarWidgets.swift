@@ -691,8 +691,10 @@ struct BiziMonitoringLiveActivityWidget: Widget {
                             .font(.caption2)
                     }
                 }
-                Text(Date(timeIntervalSince1970: TimeInterval(context.state.expiresAtEpoch) / 1000), style: .timer)
-                    .font(.caption2.monospacedDigit())
+                if context.state.isActive {
+                    Text(Date(timeIntervalSince1970: TimeInterval(context.state.expiresAtEpoch) / 1000), style: .timer)
+                        .font(.caption2.monospacedDigit())
+                }
             }
             .padding(16)
             .activityBackgroundTint(Color(red: 0.95, green: 0.97, blue: 1.0))

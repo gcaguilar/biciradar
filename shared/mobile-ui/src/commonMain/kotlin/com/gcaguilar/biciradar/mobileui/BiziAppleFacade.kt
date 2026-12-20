@@ -162,11 +162,15 @@ class BiziAppleFacade private constructor(
   /**
    * Binds an iOS Live Activity push token to an open backend monitoring window
    * so terminal events can update the Lock Screen / Dynamic Island directly.
+   *
+   * @return `0` registered, `1` retryable failure (network/timeout/429/5xx/backend
+   *   not configured), `2` permanent failure (400/401/403/404/409/410, closed or
+   *   invalid window, blank token).
    */
   suspend fun registerLiveActivityPushToken(
     windowId: String,
     token: String,
-  ): Boolean = backend.monitoringWindowService.registerLiveActivityToken(windowId, token)
+  ): Int = backend.monitoringWindowService.registerLiveActivityToken(windowId, token)
 
   // ─────────────────────────── Factory ─────────────────────────────────────
 

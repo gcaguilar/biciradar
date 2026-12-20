@@ -13,8 +13,21 @@ The snapshot includes:
 - favorite station summary
 - nearby stations summary
 - shared freshness and city state
+- `monitoringSessions`: all concurrent surface monitoring sessions (one per
+  station), plus `monitoringSession` as the first/legacy primary entry
+- each session's backend `windowId` (the monitoring window that emits pushes;
+  `null` for visual-only sessions such as watch handoffs without a backend
+  window)
 - active monitoring session when one exists
 - suggested alternative station data when monitoring finds one
+- terminal sessions retained in `monitoringSessions` with `isActive = false`,
+  final status, counts, and alternative so widgets, watch surfaces,
+  notifications, and the Live Activity can render the result.
+  `visibleMonitoringSessions` returns active sessions followed by terminal
+  sessions whose `lastUpdatedEpoch` is within the last 5 minutes
+  (`TERMINAL_MONITORING_SESSION_RETENTION_MS`); older terminal entries are
+  pruned from `monitoringSessions` in the snapshot, persistence, and bootstrap,
+  and `clearMonitoring()` removes all sessions immediately.
 
 ## Shared use cases
 
@@ -40,10 +53,22 @@ The snapshot includes:
 - Nearby widget: `androidApp/src/main/kotlin/com/gcaguilar/biciradar/NearbyStationsWidgetProvider.kt`
 - Quick actions widget: `androidApp/src/main/kotlin/com/gcaguilar/biciradar/QuickActionsWidgetProvider.kt`
 - Commute widget: `androidApp/src/main/kotlin/com/gcaguilar/biciradar/CommuteWidgetProvider.kt`
-- Ongoing monitoring notification (Android counterpart of Live Activity; Android 16+ Live Updates progress style): `androidApp/src/main/kotlin/com/gcaguilar/biciradar/TripMonitorService.kt`
+- Ongoing monitoring notification (Android counterpart of Live Activity; Android 16+ / API 36+ Live Updates progress style): `androidApp/src/main/kotlin/com/gcaguilar/biciradar/TripMonitorService.kt`
 - Monitoring notification rendering helpers: `androidApp/src/main/kotlin/com/gcaguilar/biciradar/AndroidSurfaceRendering.kt`
 - Dynamic shortcuts: `androidApp/src/main/kotlin/com/gcaguilar/biciradar/AndroidDynamicShortcuts.kt`
 - Launch / deep-link parsing: `androidApp/src/main/kotlin/com/gcaguilar/biciradar/AndroidLaunchRequestParser.kt`
+
+Current Android monitoring surface:
+
+- `TripMonitorService` keeps the ongoing foreground notification while at least
+  one session is active and stops itself when none remains, removing the
+  persistent notification.
+- On Android 16+ (API 36+), a single active `Monitoring` session uses
+  `NotificationCompat.ProgressStyle` with `CATEGORY_PROGRESS`, critical
+  countdown text and the promoted-ongoing request; older Android releases and
+  multi-session monitoring fall back to `BigTextStyle`.
+- The normal high-priority alert push still presents the terminal result to the
+  user.
 
 Current Android shortcut coverage:
 
@@ -99,7 +124,7 @@ Current iOS surface coverage:
 - Configurable quick-station widget on iOS 17 for favorita, casa, or trabajo
 - Nearby widget supports medium and large layouts
 - Lock Screen widgets
-- Live Activity for active monitoring with alternative details, tap-through to the suggested station, and Dynamic Island support; updated from the backend through ActivityKit push on terminal events (`pushType: .token`, token bound to the monitoring window)
+- Live Activity for active monitoring with alternative details, tap-through to the suggested station, and Dynamic Island support; updated from the backend through ActivityKit push on terminal events (`pushType: .token`, token bound to the monitoring window); `windowId` is stored in the snapshot session and `BiziSurfaceStore.latestMonitoringSession(stationId:)` resolves retained terminal sessions for the final state
 - App Intents and Siri Shortcuts with station and city parameters
 - Home Screen quick actions (app icon long-press) for nearby, favorites, monitoring, and saved places `Casa` / `Trabajo`, derived from the same shared snapshot as Android
 
@@ -137,3 +162,11 @@ Current Apple Watch coverage:
 
 Apple widget, watch, and complication targets are defined in `apple/project.yml`.
 If the checked-in Xcode project is out of sync, regenerate `apple/BiciRadar.xcodeproj` from `apple/project.yml` before shipping from macOS.
+
+## Profile validation in CI
+
+`.github/workflows/publish-ios-store.yml` verifies both the iOS app and widget
+provisioning profiles before building: `aps-environment = production`,
+`application-identifier` matching `com.gcaguilar.biciradar.ios` /
+`com.gcaguilar.biciradar.ios.widgets`, and `TeamIdentifier` matching
+`APPLE_TEAM_ID` when that variable is set.
