@@ -46,7 +46,7 @@ export function playStoreUrlForLocale(locale: Locale): string {
 }
 
 type CityStoreListing = {
-  apple?: { url: string; verifiedLocales: readonly Locale[] };
+  apple?: { url: string; localizedUrls?: Partial<Record<Locale, string>>; verifiedLocales: readonly Locale[] };
   play?: { listing: string; verifiedLocales: readonly Locale[] };
 };
 
@@ -56,22 +56,23 @@ type CityStoreListing = {
 const cityStoreListings: Partial<Record<CityKey, CityStoreListing>> = {
   zaragoza: {
     apple: {
-      url: 'https://apps.apple.com/us/app/biciradar/id6760931316?ppid=ff9c51b5-dbc2-40e0-b12d-63d6b0ad1ef2',
-      verifiedLocales: [],
+      url: 'https://apps.apple.com/es/app/biciradar/id6760931316?ppid=ff9c51b5-dbc2-40e0-b12d-63d6b0ad1ef2',
+      verifiedLocales: ['es'],
     },
     play: { listing: 'zaragoza-bizi', verifiedLocales: [] },
   },
   madrid: {
     apple: {
-      url: 'https://apps.apple.com/us/app/biciradar/id6760931316?ppid=6ae9624a-2cc9-4826-b984-3f5b07eec888',
-      verifiedLocales: [],
+      url: 'https://apps.apple.com/es/app/biciradar/id6760931316?ppid=6ae9624a-2cc9-4826-b984-3f5b07eec888',
+      verifiedLocales: ['es'],
     },
     play: { listing: 'madrid-bicimad', verifiedLocales: [] },
   },
   barcelona: {
     apple: {
-      url: 'https://apps.apple.com/us/app/biciradar/id6760931316?ppid=ac770d4d-70f0-44ec-b486-c17c4a774753',
-      verifiedLocales: [],
+      url: 'https://apps.apple.com/es/app/biciradar/id6760931316?ppid=ac770d4d-70f0-44ec-b486-c17c4a774753',
+      localizedUrls: { ca: 'https://apps.apple.com/es/app/biciradar/id6760931316?ppid=ac770d4d-70f0-44ec-b486-c17c4a774753&l=ca' },
+      verifiedLocales: ['es', 'ca'],
     },
     play: { listing: 'barcelona-bicing', verifiedLocales: [] },
   },
@@ -79,7 +80,7 @@ const cityStoreListings: Partial<Record<CityKey, CityStoreListing>> = {
 
 export function resolveCityStoreUrls(locale: Locale, custom?: CityStoreListing) {
   const appStoreHref = custom?.apple?.verifiedLocales.includes(locale)
-    ? custom.apple.url
+    ? (custom.apple.localizedUrls?.[locale] ?? custom.apple.url)
     : appStoreUrlForLocale(locale);
   const playUrl = new URL(playStoreUrlForLocale(locale));
   if (custom?.play?.verifiedLocales.includes(locale)) {
