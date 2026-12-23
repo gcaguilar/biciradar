@@ -5,6 +5,30 @@ usuario (también se refleja en `ChangelogCatalog`, en las notas de Play y en la
 notas de la App Store). Las secciones **Release** y **CI** documentan los cambios
 internos de empaquetado, versionado y automatización que acompañan a la versión.
 
+## 0.26.0 · reedición solo Wear OS
+
+`versionName` 0.26.0 · Wear OS `29570239`. Android `29570237`, Apple `29570237`
+y `BUILD_NUMBER` 2163 no cambian.
+
+Reedición de la app del reloj tras el rechazo de Play por la guía de calidad
+«Watch shapes»: el contenido se cortaba en pantallas redondas.
+
+### App
+
+- **Wear OS, pantallas redondas**: panel, ficha de estación, vigilancia, error
+  y capturas usan `TransformingLazyColumn`, padding responsivo y
+  transformaciones de escala/alpha en el borde; las tarjetas dejan de duplicar
+  padding interno y caben dentro del círculo.
+- **Wear OS, smoke**: la lista se desplaza hasta pestañas, estaciones y
+  favorita antes de comprobarlas en pantallas pequeñas.
+
+### Release
+
+- `tooling/project/bump_version.sh --wear-only` sube solo Wear OS a `29570239`
+  (Play no deja reutilizar `29570238`); `VERSION` 0.26.0, `BUILD_NUMBER` 2163,
+  Android y Apple no cambian.
+- Notas de Play para `29570239` en es y en.
+
 ## 0.26.0
 
 `versionName` 0.26.0 · Android `29570237` · Wear OS `29570238` · Apple

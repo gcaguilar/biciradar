@@ -1,0 +1,1 @@
+Wear OS: the dashboard, station detail, monitoring, error and screenshot screens now fit round watch displays without clipping text or controls.

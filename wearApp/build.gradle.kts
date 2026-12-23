@@ -71,7 +71,7 @@ android {
     applicationId = wearApplicationId
     minSdk = 30
     targetSdk = 37
-    versionCode = 29570238
+    versionCode = 29570239
     versionName = "0.26.0"
   }
 
