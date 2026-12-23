@@ -6,7 +6,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -41,28 +41,36 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.wear.compose.foundation.lazy.AutoCenteringParams
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Card
+import androidx.wear.compose.material3.CardDefaults
 import androidx.wear.compose.material3.ChildButton
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.ListHeaderDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.OutlinedButton
 import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.TextDefaults
+import androidx.wear.compose.material3.lazy.TransformationSpec
+import androidx.wear.compose.material3.lazy.rememberTransformationSpec
+import androidx.wear.compose.material3.lazy.transformedHeight
 import com.gcaguilar.biciradar.core.GeoPoint
 import com.gcaguilar.biciradar.core.PlatformBindings
 import com.gcaguilar.biciradar.core.SharedGraph
@@ -228,6 +236,33 @@ internal fun WearRoot(
   }
 }
 
+private fun TransformingLazyColumnItemScope.wearListItemModifier(
+  transformationSpec: TransformationSpec,
+  minimumTopPadding: Dp,
+  minimumBottomPadding: Dp = minimumTopPadding,
+): Modifier =
+  Modifier
+    .transformedHeight(this, transformationSpec)
+    .minimumVerticalContentPadding(minimumTopPadding, minimumBottomPadding)
+
+@Composable
+private fun TransformingLazyColumnItemScope.wearTransformedListItemModifier(
+  transformationSpec: TransformationSpec,
+  minimumTopPadding: Dp,
+  minimumBottomPadding: Dp = minimumTopPadding,
+): Modifier {
+  val transformation = SurfaceTransformation(transformationSpec)
+  return wearListItemModifier(
+    transformationSpec = transformationSpec,
+    minimumTopPadding = minimumTopPadding,
+    minimumBottomPadding = minimumBottomPadding,
+  ).graphicsLayer {
+    with(transformation) { applyContainerTransformation() }
+  }.graphicsLayer {
+    with(transformation) { applyContentTransformation() }
+  }
+}
+
 @Composable
 private fun WearScreenshotRoot(screenshotSurface: WearScreenshotSurface) {
   when (screenshotSurface) {
@@ -258,63 +293,115 @@ private fun WearScreenshotRoot(screenshotSurface: WearScreenshotSurface) {
 @Composable
 private fun WearScreenshotDashboard() {
   val wearText = rememberWearText()
-  Column(
-    modifier =
-      Modifier
-        .fillMaxSize()
-        .padding(horizontal = 20.dp, vertical = 28.dp),
-    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-  ) {
-    Text(
-      text = "BiciRadar",
-      style = MaterialTheme.typography.titleSmall,
-      color = WearPrimaryText,
-      fontWeight = FontWeight.Bold,
-      modifier = Modifier.align(Alignment.CenterHorizontally),
-    )
-    WearFavoriteSurfaceCard(
-      state = wearFavoriteSurfaceState(wearText, sampleWearSurfaceBundle),
-      onClick = {},
-    )
-    WearSavedPlaceSurfaceCard(
-      state = sampleWearSavedPlaceSurface(wearText),
-      hasLargeFont = false,
-      onClick = {},
-    )
+  val listState = rememberTransformingLazyColumnState()
+  val transformationSpec = rememberTransformationSpec()
+  ScreenScaffold(scrollState = listState) { scaffoldPadding ->
+    TransformingLazyColumn(
+      modifier = Modifier.fillMaxSize(),
+      state = listState,
+      contentPadding = scaffoldPadding,
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      item {
+        Text(
+          text = "BiciRadar",
+          style = MaterialTheme.typography.titleSmall,
+          color = WearPrimaryText,
+          fontWeight = FontWeight.Bold,
+          modifier =
+            wearTransformedListItemModifier(
+              transformationSpec = transformationSpec,
+              minimumTopPadding = TextDefaults.minimumTopListContentPadding,
+              minimumBottomPadding = TextDefaults.minimumBottomListContentPadding,
+            ).padding(horizontal = 8.dp),
+        )
+      }
+      item {
+        WearFavoriteSurfaceCard(
+          state = wearFavoriteSurfaceState(wearText, sampleWearSurfaceBundle),
+          modifier =
+            wearListItemModifier(
+              transformationSpec = transformationSpec,
+              minimumTopPadding = CardDefaults.minimumVerticalListContentPadding,
+            ),
+          transformation = SurfaceTransformation(transformationSpec),
+          onClick = {},
+        )
+      }
+      item {
+        WearSavedPlaceSurfaceCard(
+          state = sampleWearSavedPlaceSurface(wearText),
+          hasLargeFont = false,
+          modifier =
+            wearListItemModifier(
+              transformationSpec = transformationSpec,
+              minimumTopPadding = CardDefaults.minimumVerticalListContentPadding,
+            ),
+          transformation = SurfaceTransformation(transformationSpec),
+          onClick = {},
+        )
+      }
+    }
   }
 }
 
 @Composable
 private fun WearScreenshotMonitoring() {
   val wearText = rememberWearText()
-  Column(
-    modifier =
-      Modifier
-        .fillMaxSize()
-        .padding(horizontal = 20.dp, vertical = 28.dp),
-    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-  ) {
-    Text(
-      text = stringResource(R.string.wear_label_monitoring),
-      style = MaterialTheme.typography.titleSmall,
-      color = WearPrimaryText,
-      fontWeight = FontWeight.Bold,
-      modifier = Modifier.align(Alignment.CenterHorizontally),
-    )
-    WearMonitoringSurfaceCard(
-      state =
-        wearMonitoringSurfaceState(
-          wearText,
-          sampleWearMonitoringSession,
-          sampleWearMonitoringSession.remainingSeconds(),
-        ),
-      onClick = {},
-    )
-    FilledTonalButton(
-      modifier = Modifier.fillMaxWidth(),
-      onClick = {},
+  val listState = rememberTransformingLazyColumnState()
+  val transformationSpec = rememberTransformationSpec()
+  ScreenScaffold(scrollState = listState) { scaffoldPadding ->
+    TransformingLazyColumn(
+      modifier = Modifier.fillMaxSize(),
+      state = listState,
+      contentPadding = scaffoldPadding,
+      horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      WearButtonLabel(text = stringResource(R.string.wear_action_open_alternative))
+      item {
+        Text(
+          text = stringResource(R.string.wear_label_monitoring),
+          style = MaterialTheme.typography.titleSmall,
+          color = WearPrimaryText,
+          fontWeight = FontWeight.Bold,
+          modifier =
+            wearTransformedListItemModifier(
+              transformationSpec = transformationSpec,
+              minimumTopPadding = TextDefaults.minimumTopListContentPadding,
+              minimumBottomPadding = TextDefaults.minimumBottomListContentPadding,
+            ).padding(horizontal = 8.dp),
+        )
+      }
+      item {
+        WearMonitoringSurfaceCard(
+          state =
+            wearMonitoringSurfaceState(
+              wearText,
+              sampleWearMonitoringSession,
+              sampleWearMonitoringSession.remainingSeconds(),
+            ),
+          modifier =
+            wearListItemModifier(
+              transformationSpec = transformationSpec,
+              minimumTopPadding = CardDefaults.minimumVerticalListContentPadding,
+            ),
+          transformation = SurfaceTransformation(transformationSpec),
+          onClick = {},
+        )
+      }
+      item {
+        FilledTonalButton(
+          modifier =
+            wearListItemModifier(
+              transformationSpec = transformationSpec,
+              minimumTopPadding = ButtonDefaults.minimumVerticalListContentPadding,
+            ).fillMaxWidth()
+              .padding(horizontal = 8.dp),
+          transformation = SurfaceTransformation(transformationSpec),
+          onClick = {},
+        ) {
+          WearButtonLabel(text = stringResource(R.string.wear_action_open_alternative))
+        }
+      }
     }
   }
 }
@@ -344,7 +431,8 @@ private fun WearDashboard(
       homeStationId = homeStationId,
       workStationId = workStationId,
     )
-  val listState = rememberScalingLazyListState()
+  val listState = rememberTransformingLazyColumnState()
+  val transformationSpec = rememberTransformationSpec()
   val favoriteSurface = wearFavoriteSurfaceState(wearText, surfaceSnapshot)
   val monitoringSurface = activeMonitoring?.let { wearMonitoringSurfaceState(wearText, it, it.remainingSeconds()) }
   val savedPlaceSurfaces =
@@ -367,24 +455,22 @@ private fun WearDashboard(
       }
     },
   ) { scaffoldPadding ->
-    ScalingLazyColumn(
+    TransformingLazyColumn(
       modifier = Modifier.fillMaxSize().testTag(WearTestTags.Dashboard),
       state = listState,
-      // autoCentering = null is required for the spacing above the edge button.
-      autoCentering = null,
-      contentPadding =
-        PaddingValues(
-          start = 16.dp,
-          end = 16.dp,
-          top = 32.dp,
-          bottom = scaffoldPadding.calculateBottomPadding(),
-        ),
+      contentPadding = scaffoldPadding,
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       monitoringSurface?.let { monitoring ->
         item {
           WearMonitoringSurfaceCard(
             state = monitoring,
+            modifier =
+              wearListItemModifier(
+                transformationSpec = transformationSpec,
+                minimumTopPadding = CardDefaults.minimumVerticalListContentPadding,
+              ),
+            transformation = SurfaceTransformation(transformationSpec),
             onClick = { onOpenSurfaceStation(monitoring.stationId) },
           )
         }
@@ -392,7 +478,13 @@ private fun WearDashboard(
           activeMonitoring.alternativeStationId?.let { alternativeStationId ->
             item {
               FilledTonalButton(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                modifier =
+                  wearListItemModifier(
+                    transformationSpec = transformationSpec,
+                    minimumTopPadding = ButtonDefaults.minimumVerticalListContentPadding,
+                  ).fillMaxWidth()
+                    .padding(horizontal = 8.dp),
+                transformation = SurfaceTransformation(transformationSpec),
                 onClick = { onOpenSurfaceStation(alternativeStationId) },
               ) {
                 WearButtonLabel(text = stringResource(R.string.wear_action_open_alternative))
@@ -403,10 +495,13 @@ private fun WearDashboard(
         item {
           FilledTonalButton(
             modifier =
-              Modifier
-                .fillMaxWidth()
+              wearListItemModifier(
+                transformationSpec = transformationSpec,
+                minimumTopPadding = ButtonDefaults.minimumVerticalListContentPadding,
+              ).fillMaxWidth()
                 .padding(horizontal = 8.dp)
                 .testTag(WearTestTags.StopMonitoring),
+            transformation = SurfaceTransformation(transformationSpec),
             onClick = onStopMonitoring,
           ) {
             WearButtonLabel(text = stringResource(R.string.wear_action_stop_monitoring))
@@ -417,6 +512,12 @@ private fun WearDashboard(
       item {
         WearFavoriteSurfaceCard(
           state = favoriteSurface,
+          modifier =
+            wearListItemModifier(
+              transformationSpec = transformationSpec,
+              minimumTopPadding = CardDefaults.minimumVerticalListContentPadding,
+            ),
+          transformation = SurfaceTransformation(transformationSpec),
           onClick = { favoriteSurface.stationId?.let(onOpenSurfaceStation) },
         )
       }
@@ -428,10 +529,13 @@ private fun WearDashboard(
         item {
           Button(
             modifier =
-              Modifier
-                .fillMaxWidth()
+              wearListItemModifier(
+                transformationSpec = transformationSpec,
+                minimumTopPadding = ButtonDefaults.minimumVerticalListContentPadding,
+              ).fillMaxWidth()
                 .padding(horizontal = 8.dp)
                 .testTag(WearTestTags.MonitorFavorite),
+            transformation = SurfaceTransformation(transformationSpec),
             onClick = { onStartMonitoringFavorite(favoriteSurface.stationId) },
           ) {
             WearButtonLabel(text = stringResource(R.string.wear_action_monitor_favorite))
@@ -441,7 +545,15 @@ private fun WearDashboard(
 
       if (savedPlaceSurfaces.isNotEmpty()) {
         item {
-          ListHeader {
+          ListHeader(
+            modifier =
+              wearListItemModifier(
+                transformationSpec = transformationSpec,
+                minimumTopPadding = ListHeaderDefaults.minimumTopListContentPadding,
+                minimumBottomPadding = ListHeaderDefaults.minimumBottomListContentPadding,
+              ),
+            transformation = SurfaceTransformation(transformationSpec),
+          ) {
             Text(text = stringResource(R.string.wear_section_trips))
           }
         }
@@ -449,14 +561,26 @@ private fun WearDashboard(
           WearSavedPlaceSurfaceCard(
             state = savedPlace,
             hasLargeFont = hasLargeFont,
+            modifier =
+              wearListItemModifier(
+                transformationSpec = transformationSpec,
+                minimumTopPadding = CardDefaults.minimumVerticalListContentPadding,
+              ),
+            transformation = SurfaceTransformation(transformationSpec),
             onClick = { onOpenSurfaceStation(savedPlace.stationId) },
           )
         }
       }
 
       item {
+        val transformation = SurfaceTransformation(transformationSpec)
         FlowRow(
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+          modifier =
+            wearListItemModifier(
+              transformationSpec = transformationSpec,
+              minimumTopPadding = ButtonDefaults.minimumVerticalListContentPadding,
+            ).fillMaxWidth()
+              .padding(horizontal = 8.dp),
           horizontalArrangement = Arrangement.spacedBy(4.dp),
           verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -473,9 +597,19 @@ private fun WearDashboard(
               )
             }
             if (isSelected) {
-              Button(modifier = tabModifier, onClick = { onTabSelected(tab) }, content = tabLabel)
+              Button(
+                modifier = tabModifier,
+                transformation = transformation,
+                onClick = { onTabSelected(tab) },
+                content = tabLabel,
+              )
             } else {
-              FilledTonalButton(modifier = tabModifier, onClick = { onTabSelected(tab) }, content = tabLabel)
+              FilledTonalButton(
+                modifier = tabModifier,
+                transformation = transformation,
+                onClick = { onTabSelected(tab) },
+                content = tabLabel,
+              )
             }
           }
         }
@@ -498,7 +632,11 @@ private fun WearDashboard(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(16.dp),
+            modifier =
+              wearTransformedListItemModifier(
+                transformationSpec = transformationSpec,
+                minimumTopPadding = CardDefaults.minimumVerticalListContentPadding,
+              ).padding(16.dp),
           )
         }
       } else {
@@ -508,6 +646,12 @@ private fun WearDashboard(
             hasLargeFont = hasLargeFont,
             isFavorite = station.id in favoriteIds,
             savedPlaceLabel = wearSavedPlaceLabel(wearText, station.id, homeStationId, workStationId),
+            modifier =
+              wearListItemModifier(
+                transformationSpec = transformationSpec,
+                minimumTopPadding = CardDefaults.minimumVerticalListContentPadding,
+              ),
+            transformation = SurfaceTransformation(transformationSpec),
             onClick = { onStationSelected(station) },
           )
         }
@@ -539,15 +683,19 @@ private fun WearStationRow(
   hasLargeFont: Boolean,
   isFavorite: Boolean,
   savedPlaceLabel: String?,
+  modifier: Modifier = Modifier,
+  transformation: SurfaceTransformation? = null,
   onClick: () -> Unit,
 ) {
   val wearText = rememberWearText()
   Card(
     modifier =
-      Modifier
+      modifier
         .fillMaxWidth()
         .padding(horizontal = 4.dp)
         .testTag(WearTestTags.stationRow(station.id)),
+    contentPadding = PaddingValues(0.dp),
+    transformation = transformation,
     onClick = onClick,
   ) {
     Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
@@ -678,15 +826,19 @@ private fun WearStatBadge(
 @Composable
 private fun WearFavoriteSurfaceCard(
   state: WearFavoriteSurfaceState,
+  modifier: Modifier = Modifier,
+  transformation: SurfaceTransformation? = null,
   onClick: () -> Unit,
 ) {
   val hasLargeFont = LocalDensity.current.fontScale >= WEAR_LARGE_FONT_SCALE
   Card(
     modifier =
-      Modifier
+      modifier
         .fillMaxWidth()
         .padding(horizontal = 4.dp)
         .testTag(WearTestTags.FavoriteCard),
+    contentPadding = PaddingValues(0.dp),
+    transformation = transformation,
     onClick = onClick,
   ) {
     Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
@@ -748,15 +900,19 @@ private fun WearFavoriteSurfaceCard(
 @Composable
 private fun WearMonitoringSurfaceCard(
   state: WearMonitoringSurfaceState,
+  modifier: Modifier = Modifier,
+  transformation: SurfaceTransformation? = null,
   onClick: () -> Unit,
 ) {
   val hasLargeFont = LocalDensity.current.fontScale >= WEAR_LARGE_FONT_SCALE
   Card(
     modifier =
-      Modifier
+      modifier
         .fillMaxWidth()
         .padding(horizontal = 4.dp)
         .testTag(WearTestTags.MonitoringCard),
+    contentPadding = PaddingValues(0.dp),
+    transformation = transformation,
     onClick = onClick,
   ) {
     Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
@@ -811,14 +967,18 @@ private fun WearMonitoringSurfaceCard(
 private fun WearSavedPlaceSurfaceCard(
   state: WearSavedPlaceSurfaceState,
   hasLargeFont: Boolean,
+  modifier: Modifier = Modifier,
+  transformation: SurfaceTransformation? = null,
   onClick: () -> Unit,
 ) {
   Card(
     modifier =
-      Modifier
+      modifier
         .fillMaxWidth()
         .padding(horizontal = 4.dp)
         .testTag(WearTestTags.savedPlace(state.stationId)),
+    contentPadding = PaddingValues(0.dp),
+    transformation = transformation,
     onClick = onClick,
   ) {
     Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
@@ -876,7 +1036,8 @@ private fun WearStationDetail(
 ) {
   val hasLargeFont = LocalDensity.current.fontScale >= WEAR_LARGE_FONT_SCALE
   val wearText = rememberWearText()
-  val listState = rememberScalingLazyListState()
+  val listState = rememberTransformingLazyColumnState()
+  val transformationSpec = rememberTransformationSpec()
   val isMonitoringThisStation = currentMonitoring?.stationId == station.id && currentMonitoring.isActive
   val monitoringActionLabel =
     when {
@@ -884,18 +1045,11 @@ private fun WearStationDetail(
       currentMonitoring?.isActive == true -> stringResource(R.string.wear_action_monitor_here)
       else -> stringResource(R.string.wear_action_monitor_docks)
     }
-  val detailContent: @Composable BoxScope.(PaddingValues) -> Unit = { _ ->
-    ScalingLazyColumn(
+  ScreenScaffold(scrollState = listState) { scaffoldPadding ->
+    TransformingLazyColumn(
       modifier = Modifier.fillMaxSize().testTag(WearTestTags.StationDetail),
       state = listState,
-      autoCentering = AutoCenteringParams(),
-      contentPadding =
-        PaddingValues(
-          start = 16.dp,
-          end = 16.dp,
-          top = 32.dp,
-          bottom = 32.dp,
-        ),
+      contentPadding = scaffoldPadding,
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       item {
@@ -908,8 +1062,10 @@ private fun WearStationDetail(
           maxLines = if (hasLargeFont) 4 else 3,
           overflow = TextOverflow.Ellipsis,
           modifier =
-            Modifier
-              .fillMaxWidth()
+            wearTransformedListItemModifier(
+              transformationSpec = transformationSpec,
+              minimumTopPadding = CardDefaults.minimumVerticalListContentPadding,
+            ).fillMaxWidth()
               .padding(horizontal = 8.dp)
               .testTag(WearTestTags.StationName),
         )
@@ -922,7 +1078,12 @@ private fun WearStationDetail(
           textAlign = TextAlign.Center,
           maxLines = if (hasLargeFont) 4 else 3,
           overflow = TextOverflow.Ellipsis,
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+          modifier =
+            wearTransformedListItemModifier(
+              transformationSpec = transformationSpec,
+              minimumTopPadding = CardDefaults.minimumVerticalListContentPadding,
+            ).fillMaxWidth()
+              .padding(horizontal = 8.dp),
         )
       }
       savedPlaceLabel?.let { label ->
@@ -931,6 +1092,11 @@ private fun WearStationDetail(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier =
+              wearTransformedListItemModifier(
+                transformationSpec = transformationSpec,
+                minimumTopPadding = CardDefaults.minimumVerticalListContentPadding,
+              ),
           )
         }
       }
@@ -939,6 +1105,11 @@ private fun WearStationDetail(
           text = wearText.statusLabel(station),
           style = MaterialTheme.typography.bodySmall,
           color = wearStatusColor(station.surfaceStatusLevel()),
+          modifier =
+            wearTransformedListItemModifier(
+              transformationSpec = transformationSpec,
+              minimumTopPadding = CardDefaults.minimumVerticalListContentPadding,
+            ),
         )
       }
       item {
@@ -946,13 +1117,22 @@ private fun WearStationDetail(
           text = formatDistance(station.distanceMeters),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier =
+            wearTransformedListItemModifier(
+              transformationSpec = transformationSpec,
+              minimumTopPadding = CardDefaults.minimumVerticalListContentPadding,
+            ),
         )
       }
       item {
         FlowRow(
           horizontalArrangement = Arrangement.spacedBy(12.dp),
           verticalArrangement = Arrangement.spacedBy(8.dp),
-          modifier = Modifier.padding(vertical = 4.dp),
+          modifier =
+            wearTransformedListItemModifier(
+              transformationSpec = transformationSpec,
+              minimumTopPadding = CardDefaults.minimumVerticalListContentPadding,
+            ).padding(vertical = 4.dp),
         ) {
           WearStatBadge(
             label = stringResource(R.string.wear_stat_bikes),
@@ -974,10 +1154,13 @@ private fun WearStationDetail(
         item {
           FilledTonalButton(
             modifier =
-              Modifier
-                .fillMaxWidth()
+              wearListItemModifier(
+                transformationSpec = transformationSpec,
+                minimumTopPadding = ButtonDefaults.minimumVerticalListContentPadding,
+              ).fillMaxWidth()
                 .padding(horizontal = 8.dp)
                 .testTag(WearTestTags.RouteOnWatch),
+            transformation = SurfaceTransformation(transformationSpec),
             onClick = routeAction,
           ) {
             WearButtonLabel(text = stringResource(R.string.wear_action_open_route))
@@ -988,10 +1171,13 @@ private fun WearStationDetail(
         item {
           FilledTonalButton(
             modifier =
-              Modifier
-                .fillMaxWidth()
+              wearListItemModifier(
+                transformationSpec = transformationSpec,
+                minimumTopPadding = ButtonDefaults.minimumVerticalListContentPadding,
+              ).fillMaxWidth()
                 .padding(horizontal = 8.dp)
                 .testTag(WearTestTags.RouteOnPhone),
+            transformation = SurfaceTransformation(transformationSpec),
             onClick = routeInPhoneAction,
           ) {
             WearButtonLabel(text = stringResource(R.string.wear_action_route_on_phone))
@@ -1001,10 +1187,13 @@ private fun WearStationDetail(
       item {
         FilledTonalButton(
           modifier =
-            Modifier
-              .fillMaxWidth()
+            wearListItemModifier(
+              transformationSpec = transformationSpec,
+              minimumTopPadding = ButtonDefaults.minimumVerticalListContentPadding,
+            ).fillMaxWidth()
               .padding(horizontal = 8.dp)
               .testTag(WearTestTags.MonitorStation),
+          transformation = SurfaceTransformation(transformationSpec),
           onClick = onToggleMonitoring,
         ) {
           WearButtonLabel(text = monitoringActionLabel)
@@ -1013,10 +1202,13 @@ private fun WearStationDetail(
       item {
         OutlinedButton(
           modifier =
-            Modifier
-              .fillMaxWidth()
+            wearListItemModifier(
+              transformationSpec = transformationSpec,
+              minimumTopPadding = ButtonDefaults.minimumVerticalListContentPadding,
+            ).fillMaxWidth()
               .padding(horizontal = 8.dp)
               .testTag(WearTestTags.FavoriteToggle),
+          transformation = SurfaceTransformation(transformationSpec),
           onClick = onToggleFavorite,
         ) {
           WearButtonLabel(
@@ -1030,10 +1222,13 @@ private fun WearStationDetail(
       item {
         ChildButton(
           modifier =
-            Modifier
-              .fillMaxWidth()
+            wearListItemModifier(
+              transformationSpec = transformationSpec,
+              minimumTopPadding = ButtonDefaults.minimumVerticalListContentPadding,
+            ).fillMaxWidth()
               .padding(horizontal = 8.dp)
               .testTag(WearTestTags.Back),
+          transformation = SurfaceTransformation(transformationSpec),
           onClick = onBack,
         ) {
           WearButtonLabel(text = stringResource(R.string.wear_action_back))
@@ -1041,7 +1236,6 @@ private fun WearStationDetail(
       }
     }
   }
-  ScreenScaffold(scrollState = listState, content = detailContent)
 }
 
 @Composable
@@ -1075,27 +1269,42 @@ private fun wearStatusColor(level: SurfaceStatusLevel): Color =
 
 @Composable
 private fun WearErrorScreen(onRetry: () -> Unit) {
-  Column(
-    modifier =
-      Modifier
-        .fillMaxSize()
-        .padding(16.dp)
-        .testTag(WearTestTags.Error),
-    verticalArrangement = Arrangement.Center,
-    horizontalAlignment = Alignment.CenterHorizontally,
-  ) {
-    Text(
-      text = stringResource(R.string.wear_data_unavailable),
-      color = MaterialTheme.colorScheme.error,
-      textAlign = TextAlign.Center,
-      style = MaterialTheme.typography.bodySmall,
-    )
-    Spacer(Modifier.height(8.dp))
-    Button(
-      modifier = Modifier.testTag(WearTestTags.Retry),
-      onClick = onRetry,
+  val listState = rememberTransformingLazyColumnState()
+  val transformationSpec = rememberTransformationSpec()
+  ScreenScaffold(scrollState = listState) { scaffoldPadding ->
+    TransformingLazyColumn(
+      modifier = Modifier.fillMaxSize().testTag(WearTestTags.Error),
+      state = listState,
+      contentPadding = scaffoldPadding,
+      verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+      horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      WearButtonLabel(text = stringResource(R.string.wear_action_retry))
+      item {
+        Text(
+          text = stringResource(R.string.wear_data_unavailable),
+          color = MaterialTheme.colorScheme.error,
+          textAlign = TextAlign.Center,
+          style = MaterialTheme.typography.bodySmall,
+          modifier =
+            wearTransformedListItemModifier(
+              transformationSpec = transformationSpec,
+              minimumTopPadding = CardDefaults.minimumVerticalListContentPadding,
+            ).padding(horizontal = 8.dp),
+        )
+      }
+      item {
+        Button(
+          modifier =
+            wearListItemModifier(
+              transformationSpec = transformationSpec,
+              minimumTopPadding = ButtonDefaults.minimumVerticalListContentPadding,
+            ).testTag(WearTestTags.Retry),
+          transformation = SurfaceTransformation(transformationSpec),
+          onClick = onRetry,
+        ) {
+          WearButtonLabel(text = stringResource(R.string.wear_action_retry))
+        }
+      }
     }
   }
 }
