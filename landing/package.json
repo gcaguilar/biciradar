@@ -16,8 +16,8 @@
     "preview:gh": "npm run build && npx serve dist"
   },
   "dependencies": {
-    "astro": "^7.5.1",
-    "posthog-js": "1.453.0",
+    "astro": "^7.5.2",
+    "posthog-js": "1.464.1",
     "typescript": "7.0.2"
   },
   "devDependencies": {
