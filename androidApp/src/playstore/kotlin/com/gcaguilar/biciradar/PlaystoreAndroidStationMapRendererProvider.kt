@@ -22,6 +22,14 @@ import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
 
+internal class MarkerIcons<T : Any>(
+  private val create: (Float) -> T,
+) {
+  private val icons = mutableMapOf<Float, T>()
+
+  operator fun get(hue: Float): T = icons.getOrPut(hue) { create(hue) }
+}
+
 class PlaystoreAndroidStationMapRendererProvider : AndroidStationMapRenderer {
   @Composable
   override fun Render(
@@ -55,9 +63,10 @@ class PlaystoreAndroidStationMapRendererProvider : AndroidStationMapRenderer {
     var hasZoomed by remember { mutableStateOf(false) }
     var lastHandledRecenterToken by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(userLocation, stations) {
+    val focusPoint = userLocation ?: stations.firstOrNull()?.location
+    LaunchedEffect(userLocation, focusPoint) {
       if (hasZoomed) return@LaunchedEffect
-      val focusPoint = userLocation ?: stations.firstOrNull()?.location ?: return@LaunchedEffect
+      if (focusPoint == null) return@LaunchedEffect
       cameraPositionState.position =
         CameraPosition.fromLatLngZoom(
           LatLng(focusPoint.latitude, focusPoint.longitude),
@@ -66,10 +75,10 @@ class PlaystoreAndroidStationMapRendererProvider : AndroidStationMapRenderer {
       hasZoomed = true
     }
 
-    LaunchedEffect(recenterRequestToken, userLocation, stations) {
+    LaunchedEffect(recenterRequestToken, userLocation, focusPoint) {
       if (recenterRequestToken == 0) return@LaunchedEffect
       if (recenterRequestToken == lastHandledRecenterToken) return@LaunchedEffect
-      val focusPoint = userLocation ?: stations.firstOrNull()?.location ?: return@LaunchedEffect
+      if (focusPoint == null) return@LaunchedEffect
       cameraPositionState.position =
         CameraPosition.fromLatLngZoom(
           LatLng(focusPoint.latitude, focusPoint.longitude),
@@ -90,6 +99,7 @@ class PlaystoreAndroidStationMapRendererProvider : AndroidStationMapRenderer {
           null
         },
     ) {
+      val icons = remember { MarkerIcons { hue -> BitmapDescriptorFactory.defaultMarker(hue) } }
       stations.forEach { station ->
         key(station.id) {
           val markerState =
@@ -100,10 +110,7 @@ class PlaystoreAndroidStationMapRendererProvider : AndroidStationMapRenderer {
             state = markerState,
             title = station.name,
             snippet = stationSnippet(station),
-            icon =
-              BitmapDescriptorFactory.defaultMarker(
-                stationMarkerHue(station, station.id == highlightedStationId),
-              ),
+            icon = icons[stationMarkerHue(station, station.id == highlightedStationId)],
             onClick = {
               onStationSelected(station)
               false
@@ -119,7 +126,7 @@ class PlaystoreAndroidStationMapRendererProvider : AndroidStationMapRenderer {
                 MarkerState(position = LatLng(pinLocation.latitude, pinLocation.longitude))
               },
             title = pinTitle,
-            icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE),
+            icon = icons[BitmapDescriptorFactory.HUE_AZURE],
           )
         }
       }

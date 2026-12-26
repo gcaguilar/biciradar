@@ -6,11 +6,10 @@ import UIKit
 
 final class GoogleMapsStationMapFactory: KotlinBase, StationMapViewFactory {
     private var onStationSelected: ((Station) -> Void)?
-    private weak var mapDelegate: GoogleMapsStationMapDelegate?
     private var hasZoomed = false
     // Track markers by station id to avoid full redraw on highlight change
     private var markersByStationId: [String: GMSMarker] = [:]
-    private var lastStations: [Station] = []
+    private var icons: [UIColor: UIImage] = [:]
     private var lastHighlightedStationId: String? = nil
     private var lastRecenterRequestToken: Int32 = 0
     // Last camera target + viewport, so a resize (fold/unfold, rotation, iPad resize) can
@@ -23,7 +22,7 @@ final class GoogleMapsStationMapFactory: KotlinBase, StationMapViewFactory {
         // Reset per-view state so a second call doesn't inherit stale markers/zoom
         hasZoomed = false
         markersByStationId.removeAll()
-        lastStations = []
+        icons.removeAll()
         lastHighlightedStationId = nil
         lastRecenterRequestToken = 0
         lastFocusPoint = nil
@@ -45,7 +44,6 @@ final class GoogleMapsStationMapFactory: KotlinBase, StationMapViewFactory {
             del,
             .OBJC_ASSOCIATION_RETAIN_NONATOMIC
         )
-        self.mapDelegate = del
         return mapView
     }
 
@@ -60,10 +58,11 @@ final class GoogleMapsStationMapFactory: KotlinBase, StationMapViewFactory {
     ) {
         guard let mapView = view as? GMSMapView else { return }
         self.onStationSelected = onStationSelected
-        mapDelegate?.stations = stations
-        mapDelegate?.highlightedStationId = highlightedStationId
-        mapView.overrideUserInterfaceStyle = isDarkTheme ? .dark : .light
-        mapView.mapStyle = isDarkTheme ? try? GMSMapStyle(jsonString: Self.darkMapStyleJSON) : nil
+        let style: UIUserInterfaceStyle = isDarkTheme ? .dark : .light
+        if mapView.overrideUserInterfaceStyle != style {
+            mapView.overrideUserInterfaceStyle = style
+            mapView.mapStyle = isDarkTheme ? (try? GMSMapStyle(jsonString: Self.darkMapStyleJSON)) : nil
+        }
 
         // Enable native blue dot for user location
         mapView.isMyLocationEnabled = userLocation != nil
@@ -91,43 +90,45 @@ final class GoogleMapsStationMapFactory: KotlinBase, StationMapViewFactory {
             lastMapSize = mapSize
         }
 
-        let stationsChanged = stations.map(\.id) != lastStations.map(\.id)
-            || zip(stations, lastStations).contains(where: {
-                $0.bikesAvailable != $1.bikesAvailable || $0.slotsFree != $1.slotsFree
-            })
-
-        if stationsChanged {
-            // Full redraw: station list or state changed
-            mapView.clear()
-            markersByStationId.removeAll()
-
-            for station in stations {
-                let marker = GMSMarker()
-                marker.position = CLLocationCoordinate2DMake(
-                    station.location.latitude,
-                    station.location.longitude
-                )
-                marker.title = station.name
-                marker.snippet = "\(station.bikesAvailable) bicis · \(station.slotsFree) libres"
-                marker.icon = GMSMarker.markerImage(with: stationMarkerColor(
-                    station: station,
-                    highlighted: station.id == highlightedStationId
-                ))
-                marker.userData = station
-                marker.map = mapView
-                markersByStationId[station.id] = marker
+        let visibleIds = Set(stations.lazy.map(\.id))
+        for id in markersByStationId.keys.filter({ !visibleIds.contains($0) }) {
+            markersByStationId.removeValue(forKey: id)?.map = nil
+        }
+        for station in stations {
+            let id = station.id
+            let marker = markersByStationId[id] ?? GMSMarker()
+            let previous = marker.userData as? Station
+            let highlighted = id == highlightedStationId
+            let highlightChanged = highlighted != (id == lastHighlightedStationId)
+            if previous === station && !highlightChanged && marker.map === mapView { continue }
+            let location = station.location
+            if previous == nil || marker.position.latitude != location.latitude
+                || marker.position.longitude != location.longitude {
+                marker.position = CLLocationCoordinate2DMake(location.latitude, location.longitude)
             }
-            lastStations = stations
-        } else if highlightedStationId != lastHighlightedStationId {
-            // Only the selection changed — update the two affected markers in place
-            let affectedIds: [String?] = [lastHighlightedStationId, highlightedStationId]
-            for stationId in affectedIds.compactMap({ $0 }) {
-                guard let marker = markersByStationId[stationId],
-                      let station = lastStations.first(where: { $0.id == stationId }) else { continue }
-                marker.icon = GMSMarker.markerImage(with: stationMarkerColor(
-                    station: station,
-                    highlighted: stationId == highlightedStationId
-                ))
+            if previous?.name != station.name {
+                marker.title = station.name
+            }
+            let availabilityChanged = previous?.bikesAvailable != station.bikesAvailable
+                || previous?.slotsFree != station.slotsFree
+            if availabilityChanged {
+                marker.snippet = "\(station.bikesAvailable) bicis · \(station.slotsFree) libres"
+            }
+            if availabilityChanged || highlightChanged {
+                let color = stationMarkerColor(station: station, highlighted: highlighted)
+                if icons[color] == nil {
+                    icons[color] = GMSMarker.markerImage(with: color)
+                }
+                if marker.icon !== icons[color] {
+                    marker.icon = icons[color]
+                }
+            }
+            if previous !== station {
+                marker.userData = station
+            }
+            if marker.map !== mapView {
+                marker.map = mapView
+                markersByStationId[id] = marker
             }
         }
 
@@ -201,8 +202,6 @@ final class GoogleMapsStationMapFactory: KotlinBase, StationMapViewFactory {
 }
 
 private final class GoogleMapsStationMapDelegate: NSObject, GMSMapViewDelegate {
-    var stations: [Station] = []
-    var highlightedStationId: String?
     private let onStationSelected: (Station) -> Void
 
     init(onStationSelected: @escaping (Station) -> Void) {
