@@ -48,7 +48,24 @@ interface RoutineRepository {
  * backend synchronisation; tests and anonymous mode can depend on the local
  * implementation directly.
  */
-interface LocalRoutineRepository : RoutineRepository
+interface LocalRoutineRepository : RoutineRepository {
+  /** Persistent implementations must write the sync marker in the same transaction. */
+  suspend fun upsertAndQueue(
+    routine: Routine,
+    enqueue: () -> Unit,
+  ) {
+    upsertRoutine(routine)
+    enqueue()
+  }
+
+  suspend fun deleteAndQueue(
+    id: String,
+    enqueue: () -> Unit,
+  ) {
+    deleteRoutine(id)
+    enqueue()
+  }
+}
 
 /**
  * Implementación de LocalRoutineRepository.
@@ -113,32 +130,27 @@ class RoutineRepositoryImpl(
 
   override fun routineById(id: String): Routine? = mutableState.value.firstOrNull { it.id == id }
 
-  override suspend fun upsertRoutine(routine: Routine) {
+  override suspend fun upsertRoutine(routine: Routine) = upsertAndQueue(routine) {}
+
+  override suspend fun upsertAndQueue(
+    routine: Routine,
+    enqueue: () -> Unit,
+  ) {
     if (!bootstrapped) bootstrap()
-    mutex.withLock {
-      upsertRoutineLocked(routine)
-    }
+    mutex.withLock { upsertRoutineLocked(routine, enqueue) }
   }
 
-  override suspend fun deleteRoutine(id: String) {
+  override suspend fun deleteRoutine(id: String) = deleteAndQueue(id) {}
+
+  override suspend fun deleteAndQueue(
+    id: String,
+    enqueue: () -> Unit,
+  ) {
     if (!bootstrapped) bootstrap()
     mutex.withLock {
-      val db = database
-      if (db == null) {
-        mutableState.value = mutableState.value.filterNot { it.id == id }
-        return@withLock
-      }
-      val deleted =
-        withContext(Dispatchers.Default) {
-          runCatching {
-            db.transaction {
-              db.biciradarQueries.deleteRoutineSteps(id)
-              db.biciradarQueries.deleteRoutine(id)
-            }
-          }.isSuccess
-        }
-      if (deleted) {
-        mutableState.value = mutableState.value.filterNot { it.id == id }
+      commitLocked(mutableState.value.filterNot { it.id == id }, enqueue) { db ->
+        db.biciradarQueries.deleteRoutineSteps(id)
+        db.biciradarQueries.deleteRoutine(id)
       }
     }
   }
@@ -154,47 +166,57 @@ class RoutineRepositoryImpl(
     }
   }
 
-  private suspend fun upsertRoutineLocked(routine: Routine) {
+  private suspend fun upsertRoutineLocked(
+    routine: Routine,
+    enqueue: () -> Unit = {},
+  ) {
+    val next = (mutableState.value.filterNot { it.id == routine.id } + routine).sortedBy { it.id }
+    commitLocked(next, enqueue) { db ->
+      db.biciradarQueries.upsertRoutine(
+        id = routine.id,
+        name = routine.name,
+        daysBitmap = routineDaysToBitmap(routine.daysOfWeek),
+        hour = routine.hour.toLong(),
+        minute = routine.minute.toLong(),
+        isEnabled = if (routine.isEnabled) 1L else 0L,
+      )
+      db.biciradarQueries.deleteRoutineSteps(routine.id)
+      routine.steps.forEachIndexed { index, step ->
+        db.biciradarQueries.insertRoutineStep(
+          id = step.id,
+          routineId = routine.id,
+          position = index.toLong(),
+          stationId = step.stationId,
+          stationName = step.stationName,
+          cityId = step.cityId,
+          durationSeconds = step.durationSeconds.toLong(),
+          kind = step.kind.name,
+          threshold = step.threshold?.toLong(),
+          fallbackStationId = step.fallbackStationId,
+          alternativeRadiusMeters = step.alternativeRadiusMeters?.toLong(),
+        )
+      }
+    }
+  }
+
+  private suspend fun commitLocked(
+    next: List<Routine>,
+    enqueue: () -> Unit,
+    write: (BiciRadarDatabase) -> Unit,
+  ) {
     val db = database
     if (db == null) {
-      mutableState.value =
-        (mutableState.value.filterNot { it.id == routine.id } + routine).sortedBy { it.id }
+      enqueue()
+      mutableState.value = next
       return
     }
-    val wrote =
-      withContext(Dispatchers.Default) {
-        runCatching {
-          db.transaction {
-            db.biciradarQueries.upsertRoutine(
-              id = routine.id,
-              name = routine.name,
-              daysBitmap = routineDaysToBitmap(routine.daysOfWeek),
-              hour = routine.hour.toLong(),
-              minute = routine.minute.toLong(),
-              isEnabled = if (routine.isEnabled) 1L else 0L,
-            )
-            db.biciradarQueries.deleteRoutineSteps(routine.id)
-            routine.steps.forEachIndexed { index, step ->
-              db.biciradarQueries.insertRoutineStep(
-                id = step.id,
-                routineId = routine.id,
-                position = index.toLong(),
-                stationId = step.stationId,
-                stationName = step.stationName,
-                cityId = step.cityId,
-                durationSeconds = step.durationSeconds.toLong(),
-                kind = step.kind.name,
-                threshold = step.threshold?.toLong(),
-                fallbackStationId = step.fallbackStationId,
-                alternativeRadiusMeters = step.alternativeRadiusMeters?.toLong(),
-              )
-            }
-          }
-        }.isSuccess
+    withContext(Dispatchers.Default) {
+      db.transaction {
+        write(db)
+        enqueue()
       }
-    if (wrote) {
-      mutableState.value =
-        (mutableState.value.filterNot { it.id == routine.id } + routine).sortedBy { it.id }
+      // Publish before the cancellable dispatch back to the caller.
+      mutableState.value = next
     }
   }
 

@@ -1,5 +1,6 @@
 package com.gcaguilar.biciradar.core.backend
 
+import app.cash.sqldelight.Query
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.gcaguilar.biciradar.core.LocalRoutineRepository
 import com.gcaguilar.biciradar.core.NoOpLogger
@@ -14,17 +15,86 @@ import com.gcaguilar.biciradar.core.local.BiciRadarDatabase
 import com.gcaguilar.biciradar.core.local.LegacyBlobToRelationalMigration
 import com.gcaguilar.biciradar.testutils.FakeSettingsRepository
 import com.gcaguilar.biciradar.testutils.FakeStationsRepository
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import java.io.File
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class SyncingRoutineRepositoryTest {
+  @Test
+  fun `cancellation on commit preserves edits and deletions for the next sync`() =
+    runTest {
+      val env = environment(backgroundScope)
+      val item = routine("r-1")
+      env.syncStore.markSynced()
+      val query = env.database.biciradarQueries.getAllRoutines()
+
+      suspend fun cancelOnCommit(write: suspend () -> Unit) {
+        val job = launch(start = CoroutineStart.LAZY) { write() }
+        val listener =
+          object : Query.Listener {
+            override fun queryResultsChanged() {
+              job.cancel()
+            }
+          }
+        query.addListener(listener)
+        try {
+          job.join()
+          assertTrue(job.isCancelled)
+        } finally {
+          query.removeListener(listener)
+        }
+      }
+
+      cancelOnCommit { env.syncing.upsertRoutine(item) }
+      assertEquals(item, env.local.routineById(item.id))
+      assertEquals(setOf(item.id), env.syncStore.dirtyIds())
+      env.syncing.syncNow()
+      assertEquals(item, env.backend.routines[item.id])
+
+      cancelOnCommit { env.syncing.deleteRoutine(item.id) }
+      assertTrue(env.local.state.value.isEmpty())
+      assertEquals(setOf(item.id), env.syncStore.pendingDeletes())
+      env.syncing.syncNow()
+      assertTrue(env.backend.routines.isEmpty())
+      assertTrue(env.local.state.value.isEmpty())
+    }
+
+  @Test
+  fun `failed local and queue writes roll back the entire mutation`() =
+    runTest {
+      val env = environment(backgroundScope)
+      val item = routine("r-1")
+      env.local.seed(item)
+      env.driver.execute(
+        null,
+        "CREATE TRIGGER reject_edit BEFORE INSERT ON routine_steps BEGIN SELECT RAISE(ABORT, 'edit'); END",
+        0,
+      )
+      env.driver.execute(
+        null,
+        "CREATE TRIGGER reject_queue BEFORE INSERT ON routine_pending_deletes BEGIN SELECT RAISE(ABORT, 'queue'); END",
+        0,
+      )
+
+      assertFailsWith<java.sql.SQLException> { env.syncing.setEnabled(item.id, false) }
+      assertFailsWith<java.sql.SQLException> { env.syncing.deleteRoutine(item.id) }
+
+      assertEquals(item, env.local.routineById(item.id))
+      assertEquals(1L, env.database.biciradarQueries.getAllRoutines().executeAsOne().is_enabled)
+      assertEquals(item.steps.single().id, env.database.biciradarQueries.getAllRoutineSteps().executeAsOne().id)
+      assertTrue(env.syncStore.dirtyIds().isEmpty())
+      assertTrue(env.syncStore.pendingDeletes().isEmpty())
+    }
+
   @Test
   fun `first sync uploads local routines`() =
     runTest {
@@ -141,7 +211,7 @@ class SyncingRoutineRepositoryTest {
         logger = NoOpLogger,
         scope = scope,
       )
-    return Environment(local, backend, syncStore, syncing)
+    return Environment(local, backend, syncStore, syncing, driver, database)
   }
 
   private data class Environment(
@@ -149,6 +219,8 @@ class SyncingRoutineRepositoryTest {
     val backend: FakeRoutineBackendApi,
     val syncStore: RoutineSyncStore,
     val syncing: SyncingRoutineRepository,
+    val driver: JdbcSqliteDriver,
+    val database: BiciRadarDatabase,
   )
 
   private fun routine(id: String): Routine =
