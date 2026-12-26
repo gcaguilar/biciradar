@@ -4,6 +4,7 @@ import com.gcaguilar.biciradar.testutils.FakeSettingsRepository
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -56,6 +57,73 @@ class BiziApiConcurrencyTest {
       {"vehicle_type_id":"EFIT","propulsion_type":"electric"}
     ]}}
     """.trimIndent()
+
+  @Test
+  fun `late failure cannot evict replacement discovery or its vehicle types`() =
+    runTest {
+      val entered = CompletableDeferred<Unit>()
+      val release = CompletableDeferred<Unit>()
+      var discoveries = 0
+      var types = 0
+      var statuses = 0
+      val api =
+        gbfsApi { url ->
+          when (url) {
+            discoveryUrl -> discovery.also { discoveries++ }
+            vehicleTypesUrl -> vehicleTypes.also { types++ }
+
+            statusUrl -> {
+              when (++statuses) {
+                1 -> {
+                  entered.complete(Unit)
+                  release.await()
+                  error("late failure")
+                }
+
+                2 -> error("invalidate first discovery")
+                else -> status
+              }
+            }
+
+            else -> error(url)
+          }
+        }
+      val ids = listOf("1406")
+      val late = async { api.fetchAvailability(ids) }
+      entered.await()
+      assertTrue(api.fetchAvailability(ids).isEmpty())
+      assertTrue(api.fetchAvailability(ids).isNotEmpty())
+      release.complete(Unit)
+      assertTrue(late.await().isEmpty())
+      assertTrue(api.fetchAvailability(ids).isNotEmpty())
+      assertEquals(2, discoveries)
+      assertEquals(2, types)
+    }
+
+  @Test
+  fun `Zaragoza shares eight permits across batches and deduplicates ids`() =
+    runTest {
+      val release = CompletableDeferred<Unit>()
+      var started = 0
+      val gate =
+        createClientPlugin("AvailabilityGate") {
+          onRequest { _, _ ->
+            started++
+            release.await()
+          }
+        }
+      val client = HttpClient(MockEngine { respond("{}") }) { install(gate) }
+      val configuration = AppConfiguration(city = City.ZARAGOZA, stationsApiUrl = "https://example.test/zaragoza")
+      val api = ZaragozaBiziApi(client, configuration, fallbackBiziApi)
+      val first = async { api.fetchAvailability((1..8).map { it.toString() }) }
+      val second = async { api.fetchAvailability(listOf("9", "9")) }
+      runCurrent()
+      assertEquals(8, started)
+      release.complete(Unit)
+      first.await()
+      second.await()
+      assertEquals(9, started)
+    }
 
   @Test
   fun `fetchStations reuses the cached discovery shared with fetchAvailability`() =

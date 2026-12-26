@@ -30,6 +30,66 @@ class SubscriptionSyncServiceConcurrencyTest {
   private val jsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
 
   @Test
+  fun `authenticated startup sends once and pins both requests to snapshot credentials`() =
+    runTest {
+      val requests = mutableListOf<Pair<String, String?>>()
+      val firstPut = CompletableDeferred<Unit>()
+      val client =
+        HttpClient(
+          MockEngine { request ->
+            requests += request.url.encodedPath to request.headers[HttpHeaders.Authorization]
+            if (request.url.encodedPath == "/v1/subscriptions") firstPut.complete(Unit)
+            respond("""{"subscriptions":[]}""", headers = jsonHeaders)
+          },
+        )
+      val auth = FakeSubscriptionAuthProvider(AuthState.Authenticated, "snapshot")
+      val service = service(client, backgroundScope, auth, FakeDeviceTokenProvider("device"))
+      service.start()
+      runCurrent()
+      firstPut.await()
+      // An explicit retry queues behind all startup pushes and remains unconditional.
+      service.syncNow()
+      assertEquals(
+        listOf<Pair<String, String?>>(
+          "/v1/devices" to "Bearer snapshot",
+          "/v1/subscriptions" to "Bearer snapshot",
+          "/v1/subscriptions" to "Bearer snapshot",
+        ),
+        requests.toList(),
+      )
+    }
+
+  @Test
+  fun `switch during registration drops stale subscription snapshot`() =
+    runTest {
+      val entered = CompletableDeferred<Unit>()
+      val release = CompletableDeferred<Unit>()
+      val puts = mutableListOf<String?>()
+      val client =
+        HttpClient(
+          MockEngine { request ->
+            if (request.url.encodedPath == "/v1/devices") {
+              entered.complete(Unit)
+              release.await()
+            } else {
+              puts += request.headers[HttpHeaders.Authorization]
+            }
+            respond("""{"subscriptions":[]}""", headers = jsonHeaders)
+          },
+        )
+      val auth = FakeSubscriptionAuthProvider(AuthState.Authenticated, "first")
+      val service = service(client, backgroundScope, auth, FakeDeviceTokenProvider("device"))
+      val push = async { service.syncNow() }
+      entered.await()
+      auth.accessTokenValue = "second"
+      release.complete(Unit)
+      push.await()
+      assertEquals(0, puts.size)
+      service.syncNow()
+      assertEquals(listOf<String?>("Bearer second"), puts)
+    }
+
+  @Test
   fun `unchanged device token is not registered twice and failed registration retries`() =
     runTest {
       var deviceCalls = 0

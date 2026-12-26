@@ -83,10 +83,15 @@ class GbfsBiziApi(
   private val settingsRepository: SettingsRepository? = null,
   private val logger: Logger = NoOpLogger,
 ) : BiziApi {
-  private val discoveryCache = mutableMapOf<String, GbfsDiscoveryEnvelope>()
+  private class DiscoveryEntry(
+    val data: GbfsDiscoveryData,
+  ) {
+    val propulsionLock = Mutex()
+    var propulsion: Map<String, String>? = null
+  }
+
+  private val discoveryCache = mutableMapOf<String, DiscoveryEntry>()
   private val discoveryCacheLock = Mutex()
-  private val vehicleTypePropulsionCache = mutableMapOf<String, Map<String, String>>()
-  private val vehicleTypePropulsionLock = Mutex()
 
   private data class GbfsTarget(
     val cacheKey: String,
@@ -103,9 +108,8 @@ class GbfsBiziApi(
 
   override suspend fun fetchStations(origin: GeoPoint): List<Station> {
     val target = currentTarget()
+    val discovery = discoveryFor(target) ?: error("No GBFS discovery feed found for ${target.cacheKey}")
     return try {
-      val discovery =
-        discoveryFor(target) ?: error("No GBFS discovery feed found for ${target.cacheKey}")
       val stationInfoUrl =
         discovery.data.feeds
           .firstOrNull { it.name == "station_information" }
@@ -148,15 +152,15 @@ class GbfsBiziApi(
     } catch (cancelled: CancellationException) {
       throw cancelled
     } catch (error: Throwable) {
-      withContext(NonCancellable) { invalidateCaches(target) }
+      withContext(NonCancellable) { invalidateCaches(target, discovery) }
       throw error
     }
   }
 
   override suspend fun fetchAvailability(stationIds: List<String>): Map<String, StationAvailability> {
     val target = currentTarget()
+    val discovery = discoveryFor(target) ?: return emptyMap()
     return try {
-      val discovery = discoveryFor(target) ?: return emptyMap()
       val stationStatusUrl =
         discovery.data.feeds
           .firstOrNull { it.name == "station_status" }
@@ -181,14 +185,14 @@ class GbfsBiziApi(
     } catch (cancelled: CancellationException) {
       throw cancelled
     } catch (e: Exception) {
-      withContext(NonCancellable) { invalidateCaches(target) }
+      withContext(NonCancellable) { invalidateCaches(target, discovery) }
       logger.logNetworkFailure("GbfsBiziApi", "Failed to fetch availability for ${target.cacheKey}", e)
       emptyMap()
     }
   }
 
   /** Resolves and caches the discovery document; the feeds rarely change. */
-  private suspend fun discoveryFor(target: GbfsTarget): GbfsDiscoveryEnvelope? =
+  private suspend fun discoveryFor(target: GbfsTarget): DiscoveryEntry? =
     discoveryCacheLock.withLock {
       discoveryCache[target.cacheKey]?.let { return@withLock it }
       val discovery =
@@ -201,8 +205,7 @@ class GbfsBiziApi(
             error,
           )
         }.getOrNull() ?: return@withLock null
-      discoveryCache[target.cacheKey] = discovery
-      discovery
+      DiscoveryEntry(discovery.data).also { discoveryCache[target.cacheKey] = it }
     }
 
   /**
@@ -211,17 +214,17 @@ class GbfsBiziApi(
    * heuristic alone is not enough to tell e-bikes apart.
    */
   private suspend fun resolveVehicleTypePropulsion(
-    discovery: GbfsDiscoveryEnvelope,
+    discovery: DiscoveryEntry,
     target: GbfsTarget,
   ): Map<String, String> =
-    vehicleTypePropulsionLock.withLock {
-      vehicleTypePropulsionCache[target.cacheKey]?.let { return@withLock it }
+    discovery.propulsionLock.withLock {
+      discovery.propulsion?.let { return@withLock it }
       val vehicleTypesUrl =
         discovery.data.feeds
           .firstOrNull { it.name == "vehicle_types" }
           ?.url
       if (vehicleTypesUrl == null) {
-        vehicleTypePropulsionCache[target.cacheKey] = emptyMap()
+        discovery.propulsion = emptyMap()
         return@withLock emptyMap()
       }
       val types =
@@ -235,7 +238,7 @@ class GbfsBiziApi(
           )
         }.getOrNull() ?: return@withLock emptyMap()
       val propulsion = types.data.vehicleTypes.associate { it.vehicleTypeId to it.propulsionType }
-      vehicleTypePropulsionCache[target.cacheKey] = propulsion
+      discovery.propulsion = propulsion
       propulsion
     }
 
@@ -261,9 +264,13 @@ class GbfsBiziApi(
       contains("efit", ignoreCase = true) ||
       contains("boost", ignoreCase = true)
 
-  private suspend fun invalidateCaches(target: GbfsTarget) {
-    discoveryCacheLock.withLock { discoveryCache.remove(target.cacheKey) }
-    vehicleTypePropulsionLock.withLock { vehicleTypePropulsionCache.remove(target.cacheKey) }
+  private suspend fun invalidateCaches(
+    target: GbfsTarget,
+    discovery: DiscoveryEntry,
+  ) {
+    discoveryCacheLock.withLock {
+      if (discoveryCache[target.cacheKey] === discovery) discoveryCache.remove(target.cacheKey)
+    }
   }
 }
 
@@ -285,11 +292,11 @@ class ZaragozaBiziApi(
 
   override suspend fun fetchAvailability(stationIds: List<String>): Map<String, StationAvailability> =
     coroutineScope {
-      val semaphore = Semaphore(MAX_CONCURRENT_AVAILABILITY_REQUESTS)
       stationIds
+        .distinct()
         .map { id ->
           async {
-            semaphore.withPermit {
+            availabilityPermits.withPermit {
               runCatchingCancellable {
                 val station =
                   httpClient
@@ -375,6 +382,7 @@ class RoutingBiziApi(
 }
 
 private const val MAX_CONCURRENT_AVAILABILITY_REQUESTS = 8
+private val availabilityPermits = Semaphore(MAX_CONCURRENT_AVAILABILITY_REQUESTS)
 
 @Serializable
 private data class ZaragozaStationsEnvelope(

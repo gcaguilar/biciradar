@@ -53,6 +53,7 @@ class InstallationIdentityRepository(
   private val logger: Logger = com.gcaguilar.biciradar.core.NoOpLogger,
 ) {
   private val mutex = Mutex()
+  private var pendingWrite = false
 
   @kotlin.concurrent.Volatile
   private var cached: Pair<InstallationIdentity, com.gcaguilar.biciradar.core.crypto.PlatformKeyPair>? = null
@@ -67,6 +68,10 @@ class InstallationIdentityRepository(
   suspend fun getOrRegister(): Pair<InstallationIdentity, com.gcaguilar.biciradar.core.crypto.PlatformKeyPair> =
     mutex.withLock {
       cached?.let {
+        if (pendingWrite) {
+          withContext(Dispatchers.Default) { saveToDisk(it.first) }
+          pendingWrite = false
+        }
         logger.debug("InstallRepo", "returning cached identity installationId=${it.first.installationId}")
         return@withLock it
       }
@@ -184,8 +189,12 @@ class InstallationIdentityRepository(
         val current = cached ?: return@withLock
         val updated = current.first.copy(refreshToken = newRefreshToken)
         withContext(Dispatchers.Default) {
-          saveToDisk(updated)
+          // The server already invalidated the previous token. Retry persistence
+          // before using the rotated identity if the filesystem is unavailable.
           cached = updated to current.second
+          pendingWrite = true
+          saveToDisk(updated)
+          pendingWrite = false
         }
         logger.debug("InstallRepo", "refreshToken rotated and persisted")
       }
@@ -199,6 +208,7 @@ class InstallationIdentityRepository(
         logger.debug("InstallRepo", "clearing identity from cache and disk")
         withContext(Dispatchers.Default) {
           cached = null
+          pendingWrite = false
           val path = identityPath()
           if (fileSystem.exists(path)) fileSystem.delete(path)
           secureKeyStore.deleteKeyPair(INSTALLATION_KEY_ALIAS)
@@ -232,8 +242,12 @@ class InstallationIdentityRepository(
     val path = identityPath()
     val dir = path.parent ?: return
     fileSystem.createDirectories(dir)
-    fileSystem.write(path) {
-      writeUtf8(json.encodeToString(identity))
+    val temporary = dir / "installation_identity.${kotlin.random.Random.nextLong()}.tmp"
+    try {
+      fileSystem.write(temporary) { writeUtf8(json.encodeToString(identity)) }
+      fileSystem.atomicMove(temporary, path)
+    } finally {
+      fileSystem.delete(temporary)
     }
   }
 
