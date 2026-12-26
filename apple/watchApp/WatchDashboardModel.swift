@@ -37,6 +37,7 @@ final class WatchDashboardModel: ObservableObject {
         workStationId: String? = nil,
         forceRefresh: Bool = false
     ) async {
+        guard !Task.isCancelled else { return }
         let request = RefreshRequest(
             favoriteIds: favoriteIds,
             homeStationId: homeStationId,
@@ -65,17 +66,13 @@ final class WatchDashboardModel: ObservableObject {
             errorMessage = nil
         }
 
-        var currentRequest: RefreshRequest? = request
-        while let request = currentRequest {
+        await performRefresh(request)
+        while let next = pendingRequest {
             pendingRequest = nil
-            await performRefresh(request)
-            currentRequest = pendingRequest
-            pendingRequest = nil
-            if currentRequest != nil {
-                withAnimation(.easeOut(duration: 0.18)) {
-                    errorMessage = nil
-                }
-            }
+            errorMessage = nil
+            // The queued caller has returned. Its work must survive cancellation
+            // of the first caller, while remaining serialized with that refresh.
+            await Task { @MainActor in await self.performRefresh(next) }.value
         }
 
         withAnimation(.easeOut(duration: 0.18)) {
@@ -94,6 +91,7 @@ final class WatchDashboardModel: ObservableObject {
                 homeStationId: request.homeStationId,
                 workStationId: request.workStationId
             )
+            guard pendingRequest == nil, !Task.isCancelled else { return }
             surfaceStore.write(
                 WatchSurfaceSnapshotBundle(
                     generatedAtEpoch: Int64(Date().timeIntervalSince1970 * 1000),
@@ -107,6 +105,7 @@ final class WatchDashboardModel: ObservableObject {
             }
             WidgetCenter.shared.reloadAllTimelines()
         } catch {
+            guard pendingRequest == nil, !Task.isCancelled, !isCancellationFailure(error) else { return }
             let cachedSnapshot = surfaceStore.read()
             withAnimation(.easeOut(duration: 0.18)) {
                 errorMessage = friendlyMessage(for: error)

@@ -224,6 +224,7 @@ targets:
           - plan.md
       - path: watchShared
       - path: sharedApple/BiziSyncModels.swift
+      - path: sharedApple/AppleGraphSupport.swift
       - path: sharedApple/BiziShortcutDialogHelpers.swift
     dependencies:
       - sdk: SwiftUI.framework
@@ -301,6 +302,7 @@ targets:
       - path: watchApp/WatchShortcutRunner.swift
       - path: watchApp/WatchDashboardModel.swift
       - path: sharedApple/BiziSyncModels.swift
+      - path: sharedApple/AppleGraphSupport.swift
       - path: sharedApple/BiziShortcutDialogHelpers.swift
     dependencies:
       - target: BiciRadarWatch

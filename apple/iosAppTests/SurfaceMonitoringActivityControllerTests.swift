@@ -212,6 +212,64 @@ final class SurfaceMonitoringActivityControllerTests: XCTestCase {
 
 @MainActor
 final class AppleSurfaceRefreshCoordinatorTests: XCTestCase {
+    func testSameTurnRefreshMergesFlagsBeforeStarting() async {
+        let recorder = RefreshCallRecorder()
+        let started = expectation(description: "merged refresh")
+        recorder.onCallRecorded = { _ in started.fulfill() }
+        let coordinator = AppleSurfaceRefreshCoordinator { reason, force, sync in
+            await recorder.record(reason: reason, forceDataRefresh: force, syncMonitoring: sync)
+        }
+        coordinator.refreshNow(reason: "force", forceDataRefresh: true, syncMonitoring: false)
+        coordinator.refreshNow(reason: "sync")
+        await fulfillment(of: [started], timeout: 1)
+        withExtendedLifetime(coordinator) {}
+        XCTAssertEqual(recorder.calls, [RefreshCall(reason: "sync", forceDataRefresh: true, syncMonitoring: true)])
+    }
+
+    func testCancellationUsesErrorIdentityInsteadOfMessage() {
+        let ordinary = NSError(domain: "cancellation", code: 1, userInfo: [
+            NSLocalizedDescriptionKey: "Cancellation service unavailable"
+        ])
+        XCTAssertFalse(isCancellationFailure(ordinary))
+        XCTAssertTrue(isCancellationFailure(CancellationError()))
+        XCTAssertTrue(isCancellationFailure(NSError(domain: "wrapper", code: 1, userInfo: [
+            NSUnderlyingErrorKey: URLError(.cancelled)
+        ])))
+    }
+
+    func testCancelledWaiterDoesNotDiscardSuccessfulStartup() async throws {
+        let bootstrap = AppleGraphBootstrap()
+        let recorder = RefreshCallRecorder()
+        let started = expectation(description: "bootstrap started")
+        recorder.holdNextCall()
+        recorder.onCallRecorded = { _ in started.fulfill() }
+        let waiter = Task {
+            try await bootstrap.ensure {
+                await recorder.record(reason: "bootstrap", forceDataRefresh: false, syncMonitoring: false)
+            }
+        }
+        await fulfillment(of: [started], timeout: 1)
+        waiter.cancel()
+        recorder.releaseHeldCall()
+        do {
+            try await waiter.value
+            XCTFail("Cancelled waiter returned success")
+        } catch is CancellationError {}
+        try await bootstrap.ensure { XCTFail("Cancelled waiter discarded successful startup") }
+    }
+
+    func testBootstrapRetriesFailureAndCachesSuccess() async throws {
+        let bootstrap = AppleGraphBootstrap()
+        do {
+            try await bootstrap.ensure { throw URLError(.timedOut) }
+            XCTFail("Expected startup failure")
+        } catch let error as URLError {
+            XCTAssertEqual(error.code, .timedOut)
+        }
+        try await bootstrap.ensure {}
+        try await bootstrap.ensure { XCTFail("Repeated successful bootstrap") }
+    }
+
     func testDelayedRequestDoesNotDemoteReadyImmediateFollowUp() async {
         let firstStarted = expectation(description: "first refresh started")
         let followUpStarted = expectation(description: "follow-up refresh started")
