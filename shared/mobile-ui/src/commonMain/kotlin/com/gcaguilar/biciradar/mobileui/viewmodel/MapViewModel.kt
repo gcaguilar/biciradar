@@ -299,7 +299,7 @@ internal class MapViewModel(
   }
 
   fun onRetry() {
-    viewModelScope.launch { stationsRepository.forceRefresh() }
+    viewModelScope.launch { stationsRepository.loadIfNeeded() }
   }
 
   fun onFavoriteToggle(station: Station) {

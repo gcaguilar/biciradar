@@ -46,7 +46,7 @@ class WearMonitoringCommandService : WearableListenerService() {
               failure = TripMonitoringFailure.BackendUnavailable,
             )
           }
-      BiziAppGraph.platformBindings.watchMonitoringBridge.sendResult(result)
+      BiziAppGraph.platformBindings.watchMonitoringBridge.sendResult(result.copy(requestId = command.requestId))
     }
   }
 

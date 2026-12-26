@@ -211,7 +211,7 @@ class MapViewModelTest {
     }
 
   @Test
-  fun `retry forces a refresh even after a failed load`() =
+  fun `retry respects the station cache`() =
     runTest(dispatcher) {
       val stationsRepository = FakeMapStationsRepository()
       val viewModel =
@@ -227,8 +227,8 @@ class MapViewModelTest {
       viewModel.onRetry()
       advanceUntilIdle()
 
-      assertEquals(0, stationsRepository.loadIfNeededCalls)
-      assertEquals(1, stationsRepository.forceRefreshCalls)
+      assertEquals(1, stationsRepository.loadIfNeededCalls)
+      assertEquals(0, stationsRepository.forceRefreshCalls)
     }
 
   @Test

@@ -177,6 +177,7 @@ dependencies {
   implementation(libs.androidx.wear.tiles)
   implementation(libs.androidx.wear.ongoing)
   implementation(libs.androidx.wear.watchface.complications.data.source.ktx)
+  testImplementation(libs.coroutines.test)
   testImplementation(libs.junit)
 
   // Play Store flavor dependencies

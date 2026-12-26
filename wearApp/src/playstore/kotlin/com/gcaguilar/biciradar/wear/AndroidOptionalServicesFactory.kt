@@ -248,6 +248,7 @@ private class WearPlaystoreWatchMonitoringBridge(
         WatchMonitoringCommandResult(
           stationId = payload.stationId,
           success = payload.success,
+          requestId = payload.requestId,
           failure =
             payload.failure?.let { name ->
               TripMonitoringFailure.entries.firstOrNull { it.name == name }
@@ -264,11 +265,13 @@ private class WearPlaystoreWatchMonitoringBridge(
     stationId: String,
     durationSeconds: Int,
     kind: SurfaceMonitoringKind,
+    requestId: String?,
   ) {
     val delivered =
       sendCommand(
         WatchMonitoringCommandPayload(
           action = WatchMonitoringProtocol.ACTION_START,
+          requestId = requestId,
           stationId = stationId,
           durationSeconds = durationSeconds,
           kind = kind.name,
@@ -278,7 +281,12 @@ private class WearPlaystoreWatchMonitoringBridge(
     // notificamos para que el reloj no muestre una cuenta atrás que no sirve.
     if (!delivered) {
       results.tryEmit(
-        WatchMonitoringCommandResult(stationId = stationId, success = false, phoneUnreachable = true),
+        WatchMonitoringCommandResult(
+          stationId = stationId,
+          success = false,
+          phoneUnreachable = true,
+          requestId = requestId,
+        ),
       )
     }
   }

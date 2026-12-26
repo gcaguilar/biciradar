@@ -808,7 +808,42 @@ class TripViewModelTest {
       assertEquals(TripMapPickerMode.Destination, state.mapPickerMode)
       assertEquals(location, state.pickedLocation)
       assertFalse(state.isReverseGeocoding)
-      assertFalse(state.canConfirmMapSelection)
+      assertTrue(state.canConfirmMapSelection)
+      assertEquals("41.65, -0.88", state.selectedMapLocationLabel)
+    }
+
+  @Test
+  fun `retyping a query cancels the previous search even within debounce`() =
+    runTest(dispatcher) {
+      val cancelled = CompletableDeferred<Unit>()
+      var calls = 0
+      val api =
+        TripTestGeoApi(
+          searchResults = mapOf("plaza" to listOf(GeoResult("id", "Plaza", "Centro", 41.65, -0.88))),
+          beforeSearch = {
+            if (++calls == 1) {
+              try {
+                kotlinx.coroutines.awaitCancellation()
+              } finally {
+                cancelled.complete(Unit)
+              }
+            }
+          },
+        )
+      val viewModel =
+        buildTripViewModel(
+          settingsRepository = TripTestSettingsRepository(),
+          tripRepository = TripTestTripRepository(),
+          geoApi = api,
+        )
+      viewModel.onQueryChange("plaza")
+      advanceTimeBy(401)
+      viewModel.onQueryChange("otra")
+      viewModel.onQueryChange("plaza")
+      advanceUntilIdle()
+      assertTrue(cancelled.isCompleted)
+      assertEquals(2, calls)
+      assertFalse(viewModel.uiState.value.isLoadingSuggestions)
     }
 
   @Test
@@ -1054,6 +1089,7 @@ private class TripTestSurfaceMonitoringRepository : SurfaceMonitoringRepository 
 private class TripTestGeoApi(
   private val searchResults: Map<String, List<GeoResult>> = emptyMap(),
   private val reverseGeocodeResults: Map<GeoPoint, GeoResult> = emptyMap(),
+  private val beforeSearch: suspend () -> Unit = {},
   private val searchFailures: Map<String, Throwable> = emptyMap(),
   private val reverseGeocodeFailures: Map<GeoPoint, Throwable> = emptyMap(),
 ) : GeoApi {
@@ -1061,6 +1097,7 @@ private class TripTestGeoApi(
 
   override suspend fun search(query: String): List<GeoResult> {
     searchCalls += query
+    beforeSearch()
     searchFailures[query]?.let { throw it }
     return searchResults[query] ?: searchResults.values.firstOrNull().orEmpty()
   }

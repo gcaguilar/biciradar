@@ -434,7 +434,8 @@ private class LazyWatchMonitoringBridge(
     stationId: String,
     durationSeconds: Int,
     kind: SurfaceMonitoringKind,
-  ) = delegate.requestStart(stationId, durationSeconds, kind)
+    requestId: String?,
+  ) = delegate.requestStart(stationId, durationSeconds, kind, requestId)
 
   override suspend fun requestStop(stationId: String?) = delegate.requestStop(stationId)
 
