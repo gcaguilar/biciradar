@@ -4,9 +4,12 @@ import com.gcaguilar.biciradar.core.geo.currentTimeMs
 import com.gcaguilar.biciradar.testutils.FakeFavoritesRepository
 import com.gcaguilar.biciradar.testutils.FakeSettingsRepository
 import com.gcaguilar.biciradar.testutils.FakeStationsRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -362,6 +365,42 @@ class SurfaceMonitoringRepositoryTest {
     }
 
   @Test
+  fun `clear waits for an in-flight bootstrap before removing restored sessions`() =
+    runTest {
+      val gate = CompletableDeferred<Unit>()
+      val snapshot = RecordingSurfaceSnapshotRepository(bootstrapGate = gate)
+      val session = repoSession("station-a", isActive = true, expiresAtEpoch = currentTimeMs() + 600_000L)
+      snapshot.saveMonitoringSessions(listOf(session))
+      val monitoring = monitoringRepo(snapshot, scope = backgroundScope)
+      val restore = async(start = CoroutineStart.UNDISPATCHED) { monitoring.bootstrap() }
+      val clear = async(start = CoroutineStart.UNDISPATCHED) { monitoring.clearMonitoring() }
+      val waited = !clear.isCompleted
+      gate.complete(Unit)
+      restore.await()
+      clear.await()
+
+      assertTrue(waited)
+      assertTrue(monitoring.state.value.isEmpty())
+      assertTrue(snapshot.savedSessions.last().isEmpty())
+    }
+
+  @Test
+  fun `cancelled push still persists terminal state`() =
+    runTest {
+      val snapshot = RecordingSurfaceSnapshotRepository(saveDelayMs = 10L)
+      val monitoring = monitoringRepo(snapshot, scope = backgroundScope)
+      monitoring.startMonitoring("station-a", durationSeconds = 600)
+      val completion =
+        async(start = CoroutineStart.UNDISPATCHED) {
+          monitoring.completeMonitoringFromPush("station-a", SurfaceMonitoringStatus.Ended)
+        }
+      completion.cancelAndJoin()
+
+      assertFalse(snapshot.savedSessions.last().single().isActive)
+      assertEquals(SurfaceMonitoringStatus.Ended, snapshot.savedSessions.last().single().status)
+    }
+
+  @Test
   fun `clearMonitoring removes active and recent terminal sessions`() =
     runTest {
       val snapshot = RecordingSurfaceSnapshotRepository()
@@ -551,13 +590,16 @@ private fun repoSession(
 
 private class RecordingSurfaceSnapshotRepository(
   private val saveDelayMs: Long = 0L,
+  private val bootstrapGate: CompletableDeferred<Unit>? = null,
 ) : SurfaceSnapshotRepository {
   private val mutableBundle = MutableStateFlow<SurfaceSnapshotBundle?>(null)
   val savedSessions = mutableListOf<List<SurfaceMonitoringSession>>()
 
   override val bundle: StateFlow<SurfaceSnapshotBundle?> = mutableBundle.asStateFlow()
 
-  override suspend fun bootstrap() = Unit
+  override suspend fun bootstrap() {
+    bootstrapGate?.await()
+  }
 
   override suspend fun refreshSnapshot() = Unit
 

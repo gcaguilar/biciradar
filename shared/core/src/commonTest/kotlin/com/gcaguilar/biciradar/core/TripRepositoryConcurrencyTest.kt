@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
 
 class TripRepositoryConcurrencyTest {
   @Test
-  fun `concurrent trip monitoring starts cancel the previous window and keep one active`() =
+  fun `concurrent trip monitoring starts share one window`() =
     runTest {
       val station =
         Station(
@@ -64,9 +64,9 @@ class TripRepositoryConcurrencyTest {
         )
       }
 
-      assertEquals(2, windowService.startCount)
-      assertEquals(listOf("window-1"), windowService.cancelledWindowIds)
-      assertEquals("window-2", repository.state.value.activeWindowId)
+      assertEquals(1, windowService.startCount)
+      assertTrue(windowService.cancelledWindowIds.isEmpty())
+      assertEquals("window-1", repository.state.value.activeWindowId)
       assertTrue(repository.state.value.monitoring.isActive)
       assertEquals(600, repository.state.value.monitoring.totalSeconds)
     }
@@ -83,7 +83,7 @@ class TripRepositoryConcurrencyTest {
       val first = async { repository.startMonitoring(durationSeconds = 600) }
       runCurrent()
       assertEquals(1, windowService.enteredCount)
-      val second = async { repository.startMonitoring(durationSeconds = 600) }
+      val second = async { repository.startMonitoring(durationSeconds = 300) }
       runCurrent()
       assertEquals(1, windowService.enteredCount)
 

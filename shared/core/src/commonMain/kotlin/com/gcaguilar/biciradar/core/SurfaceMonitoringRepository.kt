@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * Gestiona una o varias sesiones de monitorización concurrentes, indexadas por
@@ -472,6 +474,7 @@ class SurfaceMonitoringRepositoryImpl(
   }
 
   override suspend fun clearMonitoring() {
+    bootstrap()
     val workers =
       mutateInternal { current ->
         current.copy(stations = emptyMap()) to current.stations.values.mapNotNull { it.worker }
@@ -589,14 +592,17 @@ class SurfaceMonitoringRepositoryImpl(
   }
 
   private suspend fun saveSessions() {
-    saveMutex.withLock {
-      // Se lee el estado más reciente dentro del lock de guardado: si otra
-      // mutación ocurrió mientras se escribía el snapshot anterior, esta
-      // escritura la incluye y nunca persiste un mapa más viejo.
-      val snapshot =
-        internalState.value.stations.values
-          .map { it.session }
-      surfaceSnapshotRepository.saveMonitoringSessions(snapshot)
+    // Once published, the mutation must survive cancellation of the caller.
+    withContext(NonCancellable) {
+      saveMutex.withLock {
+        // Se lee el estado más reciente dentro del lock de guardado: si otra
+        // mutación ocurrió mientras se escribía el snapshot anterior, esta
+        // escritura la incluye y nunca persiste un mapa más viejo.
+        val snapshot =
+          internalState.value.stations.values
+            .map { it.session }
+        surfaceSnapshotRepository.saveMonitoringSessions(snapshot)
+      }
     }
   }
 

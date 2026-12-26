@@ -228,6 +228,24 @@ class PushMessageHandlerTest {
     }
 
   @Test
+  fun `push without routine id cannot close replacement created during refresh`() =
+    runTest {
+      val original = session("station-1", windowId = "window-1")
+      val replacement = original.copy(windowId = "window-2")
+      val monitoring = RecordingMonitoringRepository(mapOf("station-1" to original))
+      val stations =
+        RecordingStationsRepository(
+          onRefresh = { _, _ -> monitoring.state.value = mapOf("station-1" to replacement) },
+        )
+      val message = PushMessage("zaragoza", "station-1", "DOCKS_EMPTY")
+
+      handler(monitoring, stations).onDataMessage(mapOf("payload" to encode(message)))
+
+      assertEquals(emptyList(), monitoring.completed)
+      assertEquals(replacement, monitoring.sessionFor("station-1"))
+    }
+
+  @Test
   fun `stale push does not complete replacement session captured during name resolution`() =
     runTest {
       val original = session("station-1", windowId = "window-1")

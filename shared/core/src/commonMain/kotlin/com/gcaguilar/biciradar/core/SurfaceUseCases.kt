@@ -6,8 +6,8 @@ import com.gcaguilar.biciradar.core.geo.currentTimeMs
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 @Inject
 class GetFavoriteStations(
@@ -88,7 +88,15 @@ class GetStationStatus(
   }
 }
 
-private val stationMonitoringGate = Mutex()
+private data class StationStart(
+  val repository: SurfaceMonitoringRepository,
+  val stationId: String,
+  val durationSeconds: Int,
+  val kind: SurfaceMonitoringKind,
+  val openWindow: Boolean,
+)
+
+private val stationMonitoringGate = MonitoringGate<StationStart, Boolean>()
 
 @SingleIn(AppScope::class)
 @Inject
@@ -119,7 +127,10 @@ class StartStationMonitoring(
     kind: SurfaceMonitoringKind = SurfaceMonitoringKind.Docks,
     openWindow: Boolean = true,
   ): Boolean =
-    stationMonitoringGate.withLock {
+    stationMonitoringGate.withLock(
+      StationStart(surfaceMonitoringRepository, stationId, durationSeconds, kind, openWindow),
+    ) {
+      surfaceMonitoringRepository.bootstrap()
       if (!openWindow) {
         return@withLock surfaceMonitoringRepository.startMonitoring(
           stationId = stationId,
@@ -134,21 +145,23 @@ class StartStationMonitoring(
           is MonitoringWindowStart.Started -> start.windowId
           is MonitoringWindowStart.Failed -> return@withLock false
         }
-      val started =
+      try {
         surfaceMonitoringRepository.startMonitoring(
           stationId = stationId,
           durationSeconds = durationSeconds,
           kind = kind,
           windowId = windowId,
         )
-      if (!started) {
-        monitoringWindowService.cancel(windowId)
-        return@withLock false
+      } finally {
+        // Persistence can fail after publication. Keep the window actually owned by the session.
+        withContext(NonCancellable) {
+          val current = surfaceMonitoringRepository.sessionFor(stationId)?.windowId
+          if (current != windowId) monitoringWindowService.cancel(windowId)
+          if (previousWindowId != null && previousWindowId != current && previousWindowId != windowId) {
+            monitoringWindowService.cancel(previousWindowId)
+          }
+        }
       }
-      if (previousWindowId != null && previousWindowId != windowId) {
-        monitoringWindowService.cancel(previousWindowId)
-      }
-      true
     }
 }
 
@@ -161,7 +174,8 @@ class StopStationMonitoring(
     clear: Boolean = false,
     stationId: String? = null,
   ) {
-    stationMonitoringGate.withLock {
+    stationMonitoringGate.withLock(key = null) {
+      surfaceMonitoringRepository.bootstrap()
       val sessions =
         if (clear) {
           surfaceMonitoringRepository.activeSessions()
@@ -178,6 +192,7 @@ class StopStationMonitoring(
       } else {
         surfaceMonitoringRepository.stopMonitoring(stationId)
       }
+      true
     }
   }
 }

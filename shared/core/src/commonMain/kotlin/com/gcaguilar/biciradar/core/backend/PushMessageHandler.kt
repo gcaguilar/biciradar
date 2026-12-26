@@ -32,6 +32,7 @@ class PushMessageHandler(
     pushMessageBus.publish(message)
     surfaceMonitoringRepository.bootstrap()
 
+    val session = surfaceMonitoringRepository.sessionFor(message.stationId)
     val alternative = message.alternative?.takeIf { it.stationId.isNotBlank() }
     val stationIdsToRefresh =
       buildList {
@@ -44,7 +45,6 @@ class PushMessageHandler(
       .onFailure { if (it is CancellationException) throw it }
 
     val terminal = terminalMonitoringUpdate(message)
-    val session = surfaceMonitoringRepository.sessionFor(message.stationId)
     if (terminal != null && session != null && shouldCompleteMonitoring(message, session)) {
       val alternativeName = alternative?.let { alt -> resolveStationName(alt.stationId) }
       surfaceMonitoringRepository.completeMonitoringFromPushIfActive(
