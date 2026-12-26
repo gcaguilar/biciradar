@@ -18,6 +18,8 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import okio.FileSystem
+import okio.ForwardingFileSystem
+import okio.Path
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,6 +29,43 @@ class GeoAuthConcurrencyTest {
   private val baseUrl = InstallationIdentityRepository.BASE_URL
   private val testJson = Json { ignoreUnknownKeys = true }
   private val jsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
+
+  @Test
+  fun `failed atomic replacement preserves old file and retries rotated token`() =
+    runTest {
+      var fail = false
+      lateinit var identity: Path
+      val fs =
+        object : ForwardingFileSystem(FileSystem.SYSTEM) {
+          override fun atomicMove(
+            source: Path,
+            target: Path,
+          ) {
+            identity = target
+            check(!fail)
+            super.atomicMove(source, target)
+          }
+        }
+      val client =
+        httpClient(
+          MockEngine {
+            respond("""{"installId":"install-1","refreshToken":"old"}""", headers = jsonHeaders)
+          },
+        )
+      val repository = identityRepository(client, fs)
+      try {
+        val original = repository.getOrRegister().first
+        fail = true
+        assertFailsWith<IllegalStateException> { repository.updateRefreshToken("new") }
+        assertEquals(original, testJson.decodeFromString<InstallationIdentity>(fs.read(identity) { readUtf8() }))
+        fail = false
+        val rotated = repository.getOrRegister().first
+        assertEquals("new", rotated.refreshToken)
+        assertEquals(rotated, testJson.decodeFromString<InstallationIdentity>(fs.read(identity) { readUtf8() }))
+      } finally {
+        repository.clear()
+      }
+    }
 
   @Test
   fun `concurrent getOrRegister performs a single registration`() =
@@ -386,7 +425,10 @@ class GeoAuthConcurrencyTest {
       install(ContentNegotiation) { json(testJson) }
     }
 
-  private fun identityRepository(httpClient: HttpClient): InstallationIdentityRepository {
+  private fun identityRepository(
+    httpClient: HttpClient,
+    fileSystem: FileSystem = FileSystem.SYSTEM,
+  ): InstallationIdentityRepository {
     val storage =
       object : StorageDirectoryProvider {
         override val rootPath = "${FileSystem.SYSTEM_TEMPORARY_DIRECTORY}/biciradar-geo-${Random.nextInt()}"
@@ -394,7 +436,7 @@ class GeoAuthConcurrencyTest {
     return InstallationIdentityRepository(
       httpClient = httpClient,
       json = testJson,
-      fileSystem = FileSystem.SYSTEM,
+      fileSystem = fileSystem,
       storageDirectoryProvider = storage,
       secureKeyStore = SecureKeyStore(storage),
       appVersion = "1.0",

@@ -7,6 +7,7 @@ import com.gcaguilar.biciradar.core.SavedPlaceAlertsRepository
 import com.gcaguilar.biciradar.core.SettingsRepository
 import com.gcaguilar.biciradar.core.auth.AuthProvider
 import com.gcaguilar.biciradar.core.auth.AuthState
+import com.gcaguilar.biciradar.core.auth.DevAuthProvider
 import com.gcaguilar.biciradar.core.push.DeviceTokenProvider
 import com.gcaguilar.biciradar.core.push.deviceRegistrationRequest
 import com.gcaguilar.biciradar.core.runCatchingCancellable
@@ -15,6 +16,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -41,7 +43,7 @@ class SubscriptionSyncService(
 ) {
   @kotlin.concurrent.Volatile private var started = false
 
-  @kotlin.concurrent.Volatile private var authGeneration = 0L
+  private val authGeneration = MutableStateFlow(0L)
 
   @kotlin.concurrent.Volatile private var lastRegisteredDevice: RegisteredDeviceKey? = null
   private val startMutex = Mutex()
@@ -52,32 +54,29 @@ class SubscriptionSyncService(
     startMutex.withLock {
       if (started) return@withLock
       started = true
+      scope.launch(Dispatchers.Unconfined) {
+        var previousState: AuthState? = null
+        authProvider.credentialsState.collect { state ->
+          val changed = previousState != null && previousState != state
+          if (changed) {
+            // Auth transitions must invalidate the cached registration even when
+            // the previous push is still in flight, so never block this collector.
+            lastRegisteredDevice = null
+            authGeneration.value += 1
+          }
+          previousState = state
+        }
+      }
       scope.launch {
         combine(
           favoritesRepository.favoriteIds,
           favoritesRepository.homeStationId,
           favoritesRepository.workStationId,
           savedPlaceAlertsRepository.rules,
-        ) { _, _, _, _ ->
-          Unit
-        }.collect { push() }
-      }
-      scope.launch(Dispatchers.Unconfined) {
-        var previousState: AuthState? = null
-        authProvider.credentialsState.collect { state ->
-          if (previousState != null && previousState != state) {
-            // Auth transitions must invalidate the cached registration even when
-            // the previous push is still in flight, so never block this collector.
-            authGeneration += 1
-            lastRegisteredDevice = null
-          }
-          previousState = state
-          if (state == AuthState.Authenticated) {
-            scope.launch {
-              runCatchingCancellable { push() }
-            }
-          }
-        }
+          authGeneration,
+        ) { _, _, _, _, generation ->
+          generation
+        }.collect { generation -> runCatchingCancellable { push(generation) } }
       }
     }
   }
@@ -95,32 +94,49 @@ class SubscriptionSyncService(
       rules = savedPlaceAlertsRepository.rules.value,
     )
 
-  private suspend fun push() {
+  private suspend fun push(generation: Long = authGeneration.value) {
     if (!apiClient.isConfigured) return
     mutex.withLock {
       if (authProvider.credentialsState.value != AuthState.Authenticated) {
         lastRegisteredDevice = null
         return@withLock
       }
+      if (generation != authGeneration.value) return@withLock
+      val token = authProvider.accessToken()
+      if (token.isNullOrBlank() && authProvider !== DevAuthProvider) return@withLock
+      val client = apiClient.forAccessToken(token)
       val cityId = settingsRepository.currentSelectedCity().id
       val subscriptions = buildSubscriptions(currentSnapshot(), cityId)
-      registerDevice()
-      runCatchingCancellable { apiClient.putSubscriptions(subscriptions) }
+      registerDevice(client, generation, token)
+      if (!isCurrent(generation, token)) return@withLock
+      runCatchingCancellable { client.putSubscriptions(subscriptions) }
     }
   }
 
+  private suspend fun isCurrent(
+    generation: Long,
+    token: String?,
+  ): Boolean =
+    authProvider.accessToken() == token &&
+      authProvider.credentialsState.value == AuthState.Authenticated &&
+      authGeneration.value == generation
+
   /** Registers/rotates the push token so the backend can deliver alerts. */
-  private suspend fun registerDevice() {
+  private suspend fun registerDevice(
+    client: BiciRadarApiClient,
+    generation: Long,
+    accessToken: String?,
+  ) {
     val token = deviceTokenProvider.currentToken()?.takeIf { it.isNotBlank() } ?: return
     val request = deviceTokenProvider.deviceRegistrationRequest(token)
     val key =
       RegisteredDeviceKey(
-        authGeneration = authGeneration,
-        accessToken = authProvider.accessToken(),
+        authGeneration = generation,
+        accessToken = accessToken,
         request = request,
       )
-    if (key == lastRegisteredDevice) return
-    val result = runCatchingCancellable { apiClient.registerDevice(request) }
+    if (key == lastRegisteredDevice || !isCurrent(generation, accessToken)) return
+    val result = runCatchingCancellable { client.registerDevice(request) }
     if (result.isSuccess) lastRegisteredDevice = key
   }
 }

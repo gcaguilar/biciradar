@@ -48,6 +48,10 @@ class BiciRadarApiClient(
   AccountBackendApi {
   override val isConfigured: Boolean get() = config.isConfigured
 
+  /** Keep a multi-request sync on the credentials that owned its snapshot. */
+  internal fun forAccessToken(token: String?): BiciRadarApiClient =
+    BiciRadarApiClient(httpClient, json, config, AuthTokenProvider { token }, logger)
+
   override suspend fun deleteAccount() {
     requireConfigured()
     execute(HttpMethod.Delete, "/v1/me", null)
