@@ -13,6 +13,22 @@ import kotlin.native.HiddenFromObjC
  */
 const val STATION_CACHE_REFRESH_INTERVAL_MS = 60 * 1000L // 1 minute
 
+internal fun BiciRadarDatabase.stationEntities() =
+  biciradarQueries.getAllStations { id, name, address, latitude, longitude, bikes, slots, ebikes, regular, updated ->
+    StationEntity(
+      id = id,
+      name = name,
+      address = address.orEmpty(),
+      latitude = latitude,
+      longitude = longitude,
+      bikesAvailable = bikes.toInt(),
+      slotsFree = slots.toInt(),
+      ebikesAvailable = ebikes.toInt(),
+      regularBikesAvailable = regular.toInt(),
+      updatedAt = updated,
+    )
+  }
+
 class StationCacheStore(
   private val database: BiciRadarDatabase,
 ) : StationCacheStorage {
@@ -20,20 +36,7 @@ class StationCacheStore(
     try {
       val metadata = database.biciradarQueries.getCacheMetadata().executeAsOneOrNull()
       if (metadata?.city_id == cityId) {
-        database.biciradarQueries.getAllStations().executeAsList().map { row ->
-          StationEntity(
-            id = row.id,
-            name = row.name,
-            address = row.address ?: "",
-            latitude = row.latitude,
-            longitude = row.longitude,
-            bikesAvailable = row.bikes_available.toInt(),
-            slotsFree = row.slots_free.toInt(),
-            ebikesAvailable = row.ebikes_available.toInt(),
-            regularBikesAvailable = row.regular_bikes_available.toInt(),
-            updatedAt = row.updated_at,
-          )
-        }
+        database.stationEntities().executeAsList()
       } else {
         null
       }

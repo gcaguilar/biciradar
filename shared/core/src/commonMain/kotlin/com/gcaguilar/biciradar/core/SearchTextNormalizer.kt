@@ -13,6 +13,12 @@ package com.gcaguilar.biciradar.core
  * - `normalizePanEuropean`: normalización ligera de acentos para búsqueda de ciudades y atajos
  */
 object SearchTextNormalizer {
+  private val street = Regex("\\bc/\\s*")
+  private val square = Regex("\\bpza\\.?\\b")
+  private val avenue = Regex("\\bavda\\.?\\b")
+  private val shortAvenue = Regex("\\bav\\.?\\b")
+  private val separators = Regex("[^a-z0-9 ]+")
+
   private val STATION_STOPWORDS =
     setOf(
       "de",
@@ -49,12 +55,11 @@ object SearchTextNormalizer {
       .replace("ù", "u")
       .replace("ü", "u")
       .replace("ñ", "n")
-      .replace("\\bc/\\s*".toRegex(), " calle ")
-      .replace("\\bpza\\.?\\b".toRegex(), " plaza ")
-      .replace("\\bavda\\.?\\b".toRegex(), " avenida ")
-      .replace("\\bav\\.?\\b".toRegex(), " avenida ")
-      .replace("[^a-z0-9 ]".toRegex(), " ")
-      .replace("\\s+".toRegex(), " ")
+      .replace(street, " calle ")
+      .replace(square, " plaza ")
+      .replace(avenue, " avenida ")
+      .replace(shortAvenue, " avenida ")
+      .replace(separators, " ")
       .split(' ')
       .filter { token -> token.isNotBlank() && token !in STATION_STOPWORDS }
       .joinToString(" ")

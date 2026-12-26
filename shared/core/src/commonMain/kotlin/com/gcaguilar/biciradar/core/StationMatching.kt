@@ -8,7 +8,7 @@ fun findStationMatchingQuery(
   if (normalizedQuery.isEmpty()) return stations.firstOrNull()
   val numericQuery = query.orEmpty().filter(Char::isDigit)
 
-  return rankStationsForQuery(stations, normalizedQuery, numericQuery).firstOrNull()
+  return matchingStations(stations, normalizedQuery, numericQuery).minWithOrNull(stationOrder)?.station
 }
 
 fun findStationMatchingQueryOrPinnedAlias(
@@ -34,7 +34,10 @@ fun filterStationsByQuery(
   val normalizedQuery = normalizeStationSearchQuery(query)
   if (normalizedQuery.isEmpty()) return stations
   val numericQuery = query.filter(Char::isDigit)
-  return rankStationsForQuery(stations, normalizedQuery, numericQuery)
+  return matchingStations(stations, normalizedQuery, numericQuery)
+    .sortedWith(stationOrder)
+    .map(RankedStation::station)
+    .toList()
 }
 
 private fun normalizeStationSearchQuery(value: String?): String =
@@ -54,31 +57,36 @@ private data class RankedStation(
   val score: Int,
 )
 
-private fun rankStationsForQuery(
+private val stationOrder =
+  compareByDescending<RankedStation> { it.score }
+    .thenBy { it.station.distanceMeters }
+    .thenBy { it.station.name }
+
+private fun matchingStations(
   stations: List<Station>,
   normalizedQuery: String,
   numericQuery: String,
-): List<Station> =
-  stations
+): Sequence<RankedStation> {
+  val queryTokens = normalizedQuery.split(' ')
+  return stations
+    .asSequence()
     .mapNotNull { station ->
-      stationSearchScore(station, normalizedQuery, numericQuery)?.let { score ->
+      stationSearchScore(station, normalizedQuery, numericQuery, queryTokens)?.let { score ->
         RankedStation(station = station, score = score)
       }
-    }.sortedWith(
-      compareByDescending<RankedStation> { it.score }
-        .thenBy { it.station.distanceMeters }
-        .thenBy { it.station.name },
-    ).map(RankedStation::station)
+    }
+}
 
 private fun stationSearchScore(
   station: Station,
   normalizedQuery: String,
   numericQuery: String,
+  queryTokens: List<String>,
 ): Int? {
   val normalizedName = normalizeStationSearchQuery(station.name)
   val normalizedAddress = normalizeStationSearchQuery(station.address)
   val normalizedId = normalizeStationSearchQuery(station.id)
-  val stationNumericId = station.id.filter(Char::isDigit)
+  val stationNumericId = if (numericQuery.isEmpty()) "" else station.id.filter(Char::isDigit)
 
   if (normalizedName.isEmpty() && normalizedAddress.isEmpty() && normalizedId.isEmpty()) return null
 
@@ -87,18 +95,16 @@ private fun stationSearchScore(
   if (normalizedQuery == normalizedName) return 9_000
   if (normalizedQuery == normalizedAddress) return 8_500
 
-  val queryTokens = normalizedQuery.split(' ').filter(String::isNotBlank)
-  val nameTokens = normalizedName.split(' ').filter(String::isNotBlank)
-  val addressTokens = normalizedAddress.split(' ').filter(String::isNotBlank)
-  val nameAndAddressTokens = (nameTokens + addressTokens).distinct()
-
   if (normalizedName.startsWith("$normalizedQuery ")) return 8_000
   if (normalizedAddress.startsWith("$normalizedQuery ")) return 7_700
 
-  if (queryTokens.isNotEmpty() && queryTokens.all(nameTokens::contains)) {
+  val nameTokens = normalizedName.split(' ')
+  if (queryTokens.all(nameTokens::contains)) {
     return 7_200 + queryTokens.size
   }
-  if (queryTokens.isNotEmpty() && queryTokens.all(nameAndAddressTokens::contains)) {
+  val addressTokens = normalizedAddress.split(' ')
+  val overlappingNameTokens = queryTokens.count { it in nameTokens || it in addressTokens }
+  if (overlappingNameTokens == queryTokens.size) {
     return 6_700 + queryTokens.size
   }
 
@@ -107,7 +113,6 @@ private fun stationSearchScore(
   if (normalizedId.contains(normalizedQuery)) return 5_200
   if (numericQuery.isNotEmpty() && stationNumericId.contains(numericQuery)) return 5_000
 
-  val overlappingNameTokens = queryTokens.count(nameAndAddressTokens::contains)
   if (overlappingNameTokens > 0) {
     return 4_000 + overlappingNameTokens
   }

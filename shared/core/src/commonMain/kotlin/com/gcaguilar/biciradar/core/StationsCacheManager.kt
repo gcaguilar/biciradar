@@ -91,26 +91,10 @@ class StationsCacheManagerImpl(
   private val cacheStore: StationCacheStore,
 ) : StationsCacheManager {
   override val stationsFlow: Flow<List<StationEntity>>? =
-    database.biciradarQueries
-      .getAllStations()
+    database
+      .stationEntities()
       .asFlow()
       .mapToList(Dispatchers.Default)
-      .map { rows ->
-        rows.map { row ->
-          StationEntity(
-            id = row.id,
-            name = row.name,
-            address = row.address ?: "",
-            latitude = row.latitude,
-            longitude = row.longitude,
-            bikesAvailable = row.bikes_available.toInt(),
-            slotsFree = row.slots_free.toInt(),
-            ebikesAvailable = row.ebikes_available.toInt(),
-            regularBikesAvailable = row.regular_bikes_available.toInt(),
-            updatedAt = row.updated_at,
-          )
-        }
-      }
 
   override val metadataFlow: Flow<CacheMetadata?>? =
     database.biciradarQueries

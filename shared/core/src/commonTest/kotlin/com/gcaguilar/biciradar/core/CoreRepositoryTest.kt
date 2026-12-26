@@ -870,6 +870,12 @@ class CoreRepositoryTest {
     assertEquals("station-42", findStationMatchingQuery(stations, "Pza. de España")?.id)
     assertEquals("station-42", findStationMatchingQuery(stations, "42")?.id)
     assertEquals("station-99", findStationMatchingQuery(stations, "universidad")?.id)
+    val tied = stations.first().copy(id = "other")
+    val candidates = stations + tied
+    for (query in listOf("Pza...   de España", "universidad", "42", "sin coincidencias")) {
+      assertEquals(filterStationsByQuery(candidates, query).firstOrNull(), findStationMatchingQuery(candidates, query))
+    }
+    assertEquals("station-42", findStationMatchingQuery(candidates, "Pza...   de España")?.id)
   }
 
   @Test

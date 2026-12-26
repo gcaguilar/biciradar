@@ -1,6 +1,7 @@
 package com.gcaguilar.biciradar.core
 
 import com.gcaguilar.biciradar.core.geo.currentTimeMs
+import com.gcaguilar.biciradar.core.local.StationEntity
 import com.gcaguilar.biciradar.core.local.toDomain
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -80,13 +81,14 @@ class StationsRepositoryImpl(
 
   override val state: StateFlow<StationsState> =
     if (useReactiveCache) {
+      val projection = StationProjection()
       combine(
         cacheManager.stationsFlow!!,
         cacheManager.metadataFlow!!,
         settingsRepository.selectedCity,
         sessionState,
       ) { stations, metadata, city, session ->
-        mergeDbStationsState(stations, metadata, city, session)
+        projection.merge(stations, metadata, city, session)
       }.stateIn(scope, SharingStarted.Eagerly, StationsState(isLoading = false))
     } else {
       mutableState.asStateFlow()
@@ -435,21 +437,38 @@ class StationsRepositoryImpl(
   private fun isStaleGeneration(generation: Int): Boolean = generation != fetchGeneration
 }
 
-internal fun mergeDbStationsState(
-  stations: List<com.gcaguilar.biciradar.core.local.StationEntity>,
+// Owned by one combine collector. SQLDelight emits a new list for every query result.
+internal class StationProjection {
+  private var rows: List<StationEntity>? = null
+  private var origin: GeoPoint? = null
+  private var projected = emptyList<Station>()
+
+  fun merge(
+    stations: List<StationEntity>,
+    metadata: CacheMetadata?,
+    city: City,
+    session: StationsSession,
+  ): StationsState {
+    val location = session.userLocation ?: GeoPoint(city.defaultLatitude, city.defaultLongitude)
+    if (session.hardFailure || metadata?.cityId != city.id || stations.isEmpty()) {
+      rows = null
+      projected = emptyList()
+    } else if (rows !== stations || origin != location) {
+      projected = stations.map { it.toDomain(location) }
+      rows = stations
+      origin = location
+    }
+    return mergeDbStationsState(projected, metadata, city, session)
+  }
+}
+
+private fun mergeDbStationsState(
+  stationsFromCache: List<Station>,
   metadata: CacheMetadata?,
   city: City,
   session: StationsSession,
 ): StationsState {
   val now = currentTimeMs()
-  val origin = session.userLocation ?: GeoPoint(city.defaultLatitude, city.defaultLongitude)
-  val cityMatches = metadata?.cityId == city.id
-  val stationsFromCache =
-    if (cityMatches && stations.isNotEmpty()) {
-      stations.map { it.toDomain(origin) }
-    } else {
-      emptyList()
-    }
   val lastUpdatedEpoch = metadata?.takeIf { it.cityId == city.id }?.lastUpdated
 
   if (session.hardFailure) {
