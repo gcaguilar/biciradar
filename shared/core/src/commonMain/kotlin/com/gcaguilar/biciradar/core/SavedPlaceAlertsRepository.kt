@@ -190,7 +190,7 @@ class SavedPlaceAlertsRepositoryImpl(
               // An emission can carry rows read before a local write completed.
               // Re-read the latest DB state under the mutation lock so stale
               // flow emissions never overwrite newer in-memory rules.
-              val latest = withContext(Dispatchers.Default) { readFromDatabase() } ?: return@withLock
+              val latest = withContext(Dispatchers.Default) { readFromDatabase().getOrNull() } ?: return@withLock
               val pendingLegacy = pendingLegacyMigration
               if (pendingLegacy != null) {
                 // Legacy rules live in memory but DB migration failed. Retry it
@@ -390,14 +390,17 @@ class SavedPlaceAlertsRepositoryImpl(
           )
         }
       }
+      pendingLegacyMigration = null
+      mutableRules.value = sorted
     }
-    pendingLegacyMigration = null
-    mutableRules.value = sorted
   }
 
   private fun loadPersistedRules(): LoadedAlertRules {
     if (database == null) return LoadedAlertRules(readFromFile(), pendingLegacy = null)
-    val dbRules = readFromDatabase().orEmpty()
+    val dbRules =
+      readFromDatabase().getOrElse {
+        throw SavedPlaceAlertsPersistenceException("Failed to read saved place alerts", it)
+      }
     val legacyRules = readFromFile()
     val dbHasData = dbRules.isNotEmpty()
     val legacyHasData = legacyRules.isNotEmpty()
@@ -441,15 +444,14 @@ class SavedPlaceAlertsRepositoryImpl(
     }
   }
 
-  private fun readFromDatabase(): List<SavedPlaceAlertRule>? {
-    val db = database ?: return null
-    return runCatching {
+  private fun readFromDatabase(): Result<List<SavedPlaceAlertRule>> =
+    runCatchingCancellable {
+      val db = requireNotNull(database)
       db.biciradarQueries
         .getAllSavedPlaceAlertRules()
         .executeAsList()
         .mapNotNull { it.toRule() }
-    }.getOrNull()
-  }
+    }
 
   private fun writeRulesToDatabase(rules: List<SavedPlaceAlertRule>) {
     val db = database ?: error("Database is not configured")
@@ -511,7 +513,11 @@ class SavedPlaceAlertsEvaluator {
         updatedRules += rule.copy(lastConditionMatched = false)
         return@forEach
       }
-      val station = stationsById[rule.target.stationId] ?: return@forEach
+      val station = stationsById[rule.target.stationId]
+      if (station == null) {
+        updatedRules += rule
+        return@forEach
+      }
       val matches = rule.matches(station)
       val cooldownSatisfied = rule.lastTriggeredEpoch?.let { nowEpoch - it >= ALERT_COOLDOWN_MILLIS } ?: true
       val shouldTrigger = matches && !rule.lastConditionMatched && cooldownSatisfied

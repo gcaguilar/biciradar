@@ -23,6 +23,9 @@ class EvaluateSavedPlaceAlerts(
   private val savedPlaceAlertsEvaluator: SavedPlaceAlertsEvaluator,
 ) {
   suspend fun execute(nowEpoch: Long = currentTimeMs()): List<SavedPlaceAlertTrigger> {
+    savedPlaceAlertsRepository.bootstrap()
+    if (savedPlaceAlertsRepository.currentRules().isEmpty()) return emptyList()
+
     stationsRepository.loadIfNeeded()
     val stationsState = stationsRepository.state.value
 

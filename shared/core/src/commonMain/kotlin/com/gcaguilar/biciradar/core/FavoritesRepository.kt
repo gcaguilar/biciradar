@@ -252,7 +252,7 @@ class FavoritesRepositoryImpl(
           stateMutex.withLock {
             // Re-read the latest DB snapshot under the lock so a stale emission
             // cannot overwrite a newer local mutation.
-            val latest = withContext(Dispatchers.Default) { readDatabaseSnapshot() } ?: return@withLock
+            val latest = withContext(Dispatchers.Default) { readDatabaseSnapshot().getOrNull() } ?: return@withLock
             val pendingLegacy = pendingLegacySnapshot
             if (pendingLegacy != null) {
               // Legacy data is live in memory but DB migration failed. Retry it
@@ -497,7 +497,10 @@ class FavoritesRepositoryImpl(
     if (database == null) {
       return LoadedFavorites(snapshot = legacyMigrator.readLegacySnapshot(), pendingLegacy = null)
     }
-    val normalizedDb = readDatabaseSnapshot() ?: FavoritesSyncSnapshot()
+    val normalizedDb =
+      readDatabaseSnapshot().getOrElse {
+        throw FavoritesPersistenceException("Failed to read favorites", it)
+      }
     val legacySnapshot = legacyMigrator.readLegacySnapshot()
     val dbHasData = normalizedDb.hasLegacyData()
     val legacyHasData = legacySnapshot.hasLegacyData()
@@ -668,7 +671,12 @@ class FavoritesRepositoryImpl(
       val after = local.stationCategory[stationId]
       when {
         after == null && before != null -> mergedStationCategory.remove(stationId)
-        after != null && after != before -> mergedStationCategory[stationId] = after
+        after != null && after != before -> {
+          if (after != FavoriteCategoryIds.FAVORITE) {
+            mergedStationCategory.entries.removeAll { it.value == after }
+          }
+          mergedStationCategory[stationId] = after
+        }
       }
     }
     return FavoritesSyncSnapshot(
@@ -791,51 +799,27 @@ class FavoritesRepositoryImpl(
         ?.key
   }
 
-  private suspend fun persistLocked(snapshot: FavoritesSyncSnapshot): Long {
-    val nextLocalUpdatedAt = maxOf(localUpdatedAt, snapshot.updatedAt)
-    val nextLocalRevision = localRevision + 1
-    if (database != null) {
+  private suspend fun persistLocked(snapshot: FavoritesSyncSnapshot): Long =
+    withContext(Dispatchers.Default + NonCancellable) {
       val result =
-        withContext(Dispatchers.Default + NonCancellable) {
-          runCatchingCancellable { writeSnapshotToDatabaseOrThrow(snapshot) }
+        if (database != null) {
+          writeSnapshotToDatabase(snapshot)
+        } else {
+          runCatchingCancellable { persistToLocalFile(snapshot) }
         }
-      if (result.isFailure) {
-        throw FavoritesPersistenceException(
-          "Failed to persist favorites to database",
-          result.exceptionOrNull(),
-        )
-      }
-      // Only commit metadata, in-memory cache, and legacy cleanup after the DB write succeeded.
-      localUpdatedAt = nextLocalUpdatedAt
-      localRevision = nextLocalRevision
+      result.exceptionOrNull()?.let { throw FavoritesPersistenceException("Failed to persist favorites", it) }
+      localUpdatedAt = maxOf(localUpdatedAt, snapshot.updatedAt)
+      localRevision += 1
       pendingLegacySnapshot = null
-      withContext(Dispatchers.Default + NonCancellable) {
-        persistSyncMetaBlocking()
-        legacyMigrator.deleteLegacyFile()
-      }
+      persistSyncMetaBlocking()
       applySnapshot(snapshot)
-      return nextLocalRevision
+      if (database != null) legacyMigrator.deleteLegacyFile()
+      localRevision
     }
-    val fileResult =
-      withContext(Dispatchers.Default + NonCancellable) {
-        runCatchingCancellable { persistToLocalFile(snapshot) }
-      }
-    if (fileResult.isFailure) {
-      throw FavoritesPersistenceException(
-        "Failed to persist favorites file",
-        fileResult.exceptionOrNull(),
-      )
-    }
-    localUpdatedAt = nextLocalUpdatedAt
-    localRevision = nextLocalRevision
-    persistSyncMeta()
-    applySnapshot(snapshot)
-    return nextLocalRevision
-  }
 
-  private fun readDatabaseSnapshot(): FavoritesSyncSnapshot? {
-    val db = database ?: return null
-    return runCatching {
+  private fun readDatabaseSnapshot(): Result<FavoritesSyncSnapshot> =
+    runCatchingCancellable {
+      val db = requireNotNull(database)
       val categories =
         db.biciradarQueries.getAllFavoriteCategories().executeAsList().map {
           FavoriteCategory(
@@ -862,8 +846,7 @@ class FavoritesRepositoryImpl(
         homeStationId = roles?.home_station_id,
         workStationId = roles?.work_station_id,
       ).normalized()
-    }.getOrNull()
-  }
+    }
 
   private fun writeSnapshotToDatabase(snapshot: FavoritesSyncSnapshot): Result<Unit> =
     runCatchingCancellable { writeSnapshotToDatabaseOrThrow(snapshot) }
