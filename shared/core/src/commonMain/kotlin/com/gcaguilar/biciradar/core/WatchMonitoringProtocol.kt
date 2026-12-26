@@ -8,6 +8,8 @@ import kotlinx.serialization.json.Json
  *
  * El reloj no tiene sesión Auth0 ni token push propios, así que la vigilancia
  * real (ventana de backend + avisos) siempre la abre el teléfono.
+ * El teléfono devuelve el requestId de cada inicio. Los mensajes antiguos se
+ * decodifican sin él, pero no pueden invalidar una sesión nueva del reloj.
  */
 @Serializable
 data class WatchMonitoringCommandPayload(
@@ -15,6 +17,7 @@ data class WatchMonitoringCommandPayload(
   val stationId: String? = null,
   val durationSeconds: Int = 0,
   val kind: String? = null,
+  val requestId: String? = null,
 )
 
 /** Respuesta del teléfono a un comando de monitorización. */
@@ -23,6 +26,7 @@ data class WatchMonitoringResultPayload(
   val stationId: String? = null,
   val success: Boolean,
   val failure: String? = null,
+  val requestId: String? = null,
 )
 
 /** Sesiones activas del teléfono, para espejarlas en el reloj. */

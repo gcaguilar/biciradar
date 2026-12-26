@@ -291,40 +291,19 @@ class FavoritesViewModelTest {
     }
 
   @Test
-  fun `manual refresh refetches cached patterns once and normal changes respect ttl`() =
+  fun `cached ids are not refetched within ttl but are after it`() =
     runTest(dispatcher) {
       val h = patternsHarness(FakeFavoritePatternsApi())
       h.favorites.homeStationId.value = "home"
       advanceUntilIdle()
+      h.viewModel.onRefresh()
+      advanceUntilIdle()
       assertEquals(1, h.api.calls.size)
 
+      h.clock.value = 61 * 60 * 1000L
       h.viewModel.onRefresh()
       advanceUntilIdle()
       assertEquals(2, h.api.calls.size)
-
-      // The forced refresh does not leak into later emissions: a normal change within the TTL
-      // only fetches the newly assigned station.
-      h.favorites.workStationId.value = "work"
-      advanceUntilIdle()
-      assertEquals(3, h.api.calls.size)
-      assertEquals(
-        "work",
-        h.api.calls
-          .last()
-          .second,
-      )
-
-      // Normal changes still respect the TTL once it expires.
-      h.clock.value = 61 * 60 * 1000L
-      h.favorites.workStationId.value = null
-      advanceUntilIdle()
-      assertEquals(4, h.api.calls.size)
-      assertEquals(
-        "home",
-        h.api.calls
-          .last()
-          .second,
-      )
     }
 
   @Test

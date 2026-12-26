@@ -11,6 +11,7 @@ class WatchMonitoringProtocolTest {
       WatchMonitoringCommandPayload(
         action = WatchMonitoringProtocol.ACTION_START,
         stationId = "station-42",
+        requestId = "request-1",
         durationSeconds = 600,
         kind = SurfaceMonitoringKind.Docks.name,
       )
@@ -38,6 +39,7 @@ class WatchMonitoringProtocolTest {
     val payload =
       WatchMonitoringResultPayload(
         stationId = "station-42",
+        requestId = "request-1",
         success = false,
         failure = TripMonitoringFailure.SignInRequired.name,
       )

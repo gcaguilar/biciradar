@@ -92,6 +92,7 @@ data class WatchMonitoringCommandResult(
   val success: Boolean,
   val failure: TripMonitoringFailure? = null,
   val phoneUnreachable: Boolean = false,
+  val requestId: String? = null,
 )
 
 /**
@@ -110,6 +111,7 @@ interface WatchMonitoringBridge {
     stationId: String,
     durationSeconds: Int,
     kind: SurfaceMonitoringKind,
+    requestId: String? = null,
   ) = Unit
 
   /** Reloj: pide al teléfono que deje de vigilar [stationId], o todas si es `null`. */

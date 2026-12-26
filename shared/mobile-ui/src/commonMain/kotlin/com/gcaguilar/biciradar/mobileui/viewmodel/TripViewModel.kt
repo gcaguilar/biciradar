@@ -28,18 +28,14 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -90,7 +86,6 @@ data class TripUiState(
     get() = destination == null && nearestStationWithSlots == null && !monitoring.isActive
 }
 
-@FlowPreview
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class)
@@ -208,7 +203,7 @@ class TripViewModel(
       ),
     )
 
-  private val queryInput = MutableStateFlow("")
+  private var searchJob: Job? = null
   private var monitoringStartInFlight = false
   private var locationPickToken = 0
 
@@ -219,13 +214,12 @@ class TripViewModel(
         transientUiState.update { it.copy(selectedDurationSeconds = preferredDuration) }
       }
     }
-    queryInput
-      .debounce(400)
-      .distinctUntilChanged()
-      .filter { it.isNotBlank() }
-      .onEach { query ->
-        if (transientUiState.value.mapPickerMode == TripMapPickerMode.Station) return@onEach
-        if (transientUiState.value.query != query) return@onEach
+  }
+
+  private fun searchSuggestions(query: String) {
+    searchJob =
+      viewModelScope.launch {
+        delay(400)
         transientUiState.update {
           it.copy(
             isLoadingSuggestions = true,
@@ -241,6 +235,7 @@ class TripViewModel(
               cancelled.message ?: "Search cancelled",
             )
           }
+        currentCoroutineContext().ensureActive()
         if (transientUiState.value.query == query) {
           val errorMsg: String? =
             when (result) {
@@ -262,13 +257,14 @@ class TripViewModel(
             )
           }
         }
-      }.launchIn(viewModelScope)
+      }
   }
 
   fun onQueryChange(newQuery: String) {
+    if (newQuery == transientUiState.value.query) return
+    searchJob?.cancel()
     if (transientUiState.value.mapPickerMode == TripMapPickerMode.Station) {
       // En modo estación la búsqueda es local: nunca debe disparar geocoding.
-      queryInput.update { "" }
       transientUiState.update {
         it.copy(
           query = newQuery,
@@ -280,9 +276,6 @@ class TripViewModel(
       return
     }
     transientUiState.update { it.copy(query = newQuery) }
-    // Se actualiza también con vacío: si no, al borrar y volver a escribir la misma
-    // búsqueda el `distinctUntilChanged` de `queryInput` se la traga y no busca.
-    queryInput.update { newQuery }
     if (newQuery.isBlank()) {
       transientUiState.update {
         it.copy(
@@ -293,9 +286,11 @@ class TripViewModel(
       }
       return
     }
+    searchSuggestions(newQuery)
   }
 
   fun onSuggestionSelected(result: GeoResult) {
+    searchJob?.cancel()
     transientUiState.update {
       it.copy(
         query = result.tripDisplayLabel(),
@@ -314,6 +309,7 @@ class TripViewModel(
 
   /** Atajo del buscador de destino: una estación favorita es un destino válido. */
   fun onFavoriteDestinationSelected(station: Station) {
+    searchJob?.cancel()
     transientUiState.update {
       it.copy(
         query = station.name,
@@ -329,6 +325,12 @@ class TripViewModel(
       )
     }
   }
+
+  private suspend fun reverseGeocodeLabel(location: GeoPoint): String =
+    when (val result = geoLocationUseCase.reverseGeocode(location)) {
+      is GeoLocationUseCase.ReverseGeocodeResult.Success -> result.name
+      is GeoLocationUseCase.ReverseGeocodeResult.Fallback -> result.coordinates
+    }
 
   fun onLocationPicked(location: GeoPoint) {
     val pickToken = ++locationPickToken
@@ -346,10 +348,13 @@ class TripViewModel(
     viewModelScope.launch {
       try {
         val name =
-          when (val result = geoLocationUseCase.reverseGeocode(location)) {
-            is GeoLocationUseCase.ReverseGeocodeResult.Success -> result.name
-            is GeoLocationUseCase.ReverseGeocodeResult.Fallback -> result.coordinates
+          try {
+            reverseGeocodeLabel(location)
+          } catch (cancelled: CancellationException) {
+            currentCoroutineContext().ensureActive()
+            formatLocationLabel(location)
           }
+        currentCoroutineContext().ensureActive()
 
         val currentState = transientUiState.value
         if (pickToken != locationPickToken ||
@@ -423,7 +428,7 @@ class TripViewModel(
   }
 
   fun onEnterMapPicker(mode: TripMapPickerMode) {
-    queryInput.update { "" }
+    searchJob?.cancel()
     transientUiState.update {
       it.copy(
         query = "",
@@ -527,7 +532,7 @@ class TripViewModel(
 
   fun onClearTrip() {
     val stationId = tripManagementUseCase.nearestStationWithSlots
-    queryInput.update { "" }
+    searchJob?.cancel()
     transientUiState.update {
       it.copy(
         query = "",
@@ -569,7 +574,7 @@ class TripViewModel(
   }
 
   private fun clearMapPickerState() {
-    queryInput.update { "" }
+    searchJob?.cancel()
     transientUiState.update {
       it.copy(
         query = "",

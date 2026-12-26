@@ -431,6 +431,7 @@ private class PlaystoreWatchMonitoringBridge(
         WatchMonitoringResultPayload(
           stationId = result.stationId,
           success = result.success,
+          requestId = result.requestId,
           failure = result.failure?.name,
         ),
       )
