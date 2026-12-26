@@ -7,7 +7,6 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -75,6 +74,7 @@ class StationsRepositoryImpl(
   private var lastLoadedCityId: String? = null
   private val loadMutex = Mutex()
   private var initialLoad: InitialLoad? = null
+  private var nextGeneration = 0
 
   private class InitialLoad(
     val city: City,
@@ -104,31 +104,54 @@ class StationsRepositoryImpl(
       mutableState.asStateFlow()
     }
 
-  private fun fallbackLocation(): GeoPoint {
+  private fun fallbackLocation(city: City = settingsRepository.currentSelectedCity()): GeoPoint {
     lastGoodLocation?.let { return it }
-    val city = settingsRepository.currentSelectedCity()
     return GeoPoint(city.defaultLatitude, city.defaultLongitude)
   }
 
   override suspend fun forceRefresh() {
-    val currentLocation = fetchCurrentLocation()
-    val origin = currentLocation ?: fallbackLocation()
-    val city = settingsRepository.currentSelectedCity()
     val attemptAt = currentTimeMs()
-
     val generation =
       loadMutex.withLock {
-        fetchGeneration++
+        val reserved = ++nextGeneration
+        fetchGeneration = reserved
         updateLoadingState(
           isLoading = true,
           errorMessage = null,
           lastRefreshAttemptEpoch = attemptAt,
-          userLocation = currentLocation,
+          userLocation = null,
         )
-        fetchGeneration
+        reserved
       }
 
-    refreshStations(origin = origin, currentLocation = currentLocation, city = city, generation = generation)
+    try {
+      val currentLocation = fetchCurrentLocation()
+      if (isStaleGeneration(generation)) return
+      val city =
+        loadMutex.withLock {
+          if (isStaleGeneration(generation)) return
+          updateLoadingState(
+            isLoading = true,
+            errorMessage = null,
+            lastRefreshAttemptEpoch = attemptAt,
+            userLocation = currentLocation,
+          )
+          settingsRepository.currentSelectedCity()
+        }
+      val origin = currentLocation ?: fallbackLocation(city)
+      refreshStations(
+        origin = origin,
+        currentLocation = currentLocation,
+        city = city,
+        generation = generation,
+      )
+    } finally {
+      withContext(NonCancellable) {
+        loadMutex.withLock {
+          clearLoadingIfCurrentLocked(generation)
+        }
+      }
+    }
   }
 
   override suspend fun loadIfNeeded() {
@@ -138,7 +161,7 @@ class StationsRepositoryImpl(
       loadMutex.withLock {
         if (lastLoadedCityId == city.id) return
         initialLoad?.takeIf { it.city == city && !it.result.isCompleted }
-          ?: InitialLoad(city, ++fetchGeneration).also {
+          ?: InitialLoad(city, ++nextGeneration).also {
             initialLoad = it
             owner = true
           }
@@ -154,6 +177,7 @@ class StationsRepositoryImpl(
     } finally {
       withContext(NonCancellable) {
         loadMutex.withLock {
+          clearLoadingIfCurrentLocked(load.generation)
           if (initialLoad === load) initialLoad = null
         }
       }
@@ -166,7 +190,9 @@ class StationsRepositoryImpl(
     if (settingsRepository.currentSelectedCity() != city) return
 
     loadMutex.withLock {
-      if (isStaleGeneration(load.generation)) return
+      if (load.generation < fetchGeneration) return
+      if (settingsRepository.currentSelectedCity() != city) return
+      fetchGeneration = load.generation
       if (lastLoadedCityId != null && lastLoadedCityId != city.id) {
         cacheManager.clear()
         lastGoodLocation = currentLocation
@@ -184,7 +210,7 @@ class StationsRepositoryImpl(
       }
     }
 
-    val origin = currentLocation ?: fallbackLocation()
+    val origin = currentLocation ?: fallbackLocation(city)
     refreshStations(origin = origin, currentLocation = currentLocation, city = city, generation = load.generation)
   }
 
@@ -250,27 +276,12 @@ class StationsRepositoryImpl(
     city: City,
     generation: Int,
   ) {
-    try {
-      runCatchingCancellable { remoteDataSource.fetchStations(origin) }
-        .onSuccess { stations ->
-          handleFetchSuccess(stations, currentLocation, city, generation)
-        }.onFailure { error ->
-          handleFetchFailure(error, currentLocation, city, origin, generation)
-        }
-    } catch (cancelled: CancellationException) {
-      withContext(NonCancellable) {
-        loadMutex.withLock {
-          if (!isStaleGeneration(generation)) {
-            if (useReactiveCache) {
-              sessionState.update { it.copy(isLoading = false) }
-            } else {
-              mutableState.update { it.copy(isLoading = false) }
-            }
-          }
-        }
+    runCatchingCancellable { remoteDataSource.fetchStations(origin) }
+      .onSuccess { stations ->
+        handleFetchSuccess(stations, currentLocation, city, generation)
+      }.onFailure { error ->
+        handleFetchFailure(error, currentLocation, city, origin, generation)
       }
-      throw cancelled
-    }
   }
 
   private suspend fun handleCacheHit(
@@ -468,6 +479,15 @@ class StationsRepositoryImpl(
           errorMessage = null,
         )
       }
+    }
+  }
+
+  private fun clearLoadingIfCurrentLocked(generation: Int) {
+    if (isStaleGeneration(generation)) return
+    if (useReactiveCache) {
+      sessionState.update { it.copy(isLoading = false) }
+    } else {
+      mutableState.update { it.copy(isLoading = false) }
     }
   }
 
