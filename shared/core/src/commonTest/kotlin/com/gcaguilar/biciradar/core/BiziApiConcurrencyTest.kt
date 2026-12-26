@@ -69,8 +69,13 @@ class BiziApiConcurrencyTest {
       val api =
         gbfsApi { url ->
           when (url) {
-            discoveryUrl -> discovery.also { discoveries++ }
-            vehicleTypesUrl -> vehicleTypes.also { types++ }
+            discoveryUrl -> {
+              discovery.also { discoveries++ }
+            }
+
+            vehicleTypesUrl -> {
+              vehicleTypes.also { types++ }
+            }
 
             statusUrl -> {
               when (++statuses) {
@@ -80,12 +85,19 @@ class BiziApiConcurrencyTest {
                   error("late failure")
                 }
 
-                2 -> error("invalidate first discovery")
-                else -> status
+                2 -> {
+                  error("invalidate first discovery")
+                }
+
+                else -> {
+                  status
+                }
               }
             }
 
-            else -> error(url)
+            else -> {
+              error(url)
+            }
           }
         }
       val ids = listOf("1406")

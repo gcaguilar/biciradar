@@ -396,8 +396,19 @@ class SurfaceMonitoringRepositoryTest {
         }
       completion.cancelAndJoin()
 
-      assertFalse(snapshot.savedSessions.last().single().isActive)
-      assertEquals(SurfaceMonitoringStatus.Ended, snapshot.savedSessions.last().single().status)
+      assertFalse(
+        snapshot.savedSessions
+          .last()
+          .single()
+          .isActive,
+      )
+      assertEquals(
+        SurfaceMonitoringStatus.Ended,
+        snapshot.savedSessions
+          .last()
+          .single()
+          .status,
+      )
     }
 
   @Test

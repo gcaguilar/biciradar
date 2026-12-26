@@ -61,11 +61,17 @@ class SyncingRoutineRepositoryTest {
       assertEquals(item, env.backend.routines[item.id])
 
       cancelOnCommit { env.syncing.deleteRoutine(item.id) }
-      assertTrue(env.local.state.value.isEmpty())
+      assertTrue(
+        env.local.state.value
+          .isEmpty(),
+      )
       assertEquals(setOf(item.id), env.syncStore.pendingDeletes())
       env.syncing.syncNow()
       assertTrue(env.backend.routines.isEmpty())
-      assertTrue(env.local.state.value.isEmpty())
+      assertTrue(
+        env.local.state.value
+          .isEmpty(),
+      )
     }
 
   @Test
@@ -89,8 +95,20 @@ class SyncingRoutineRepositoryTest {
       assertFailsWith<java.sql.SQLException> { env.syncing.deleteRoutine(item.id) }
 
       assertEquals(item, env.local.routineById(item.id))
-      assertEquals(1L, env.database.biciradarQueries.getAllRoutines().executeAsOne().is_enabled)
-      assertEquals(item.steps.single().id, env.database.biciradarQueries.getAllRoutineSteps().executeAsOne().id)
+      assertEquals(
+        1L,
+        env.database.biciradarQueries
+          .getAllRoutines()
+          .executeAsOne()
+          .is_enabled,
+      )
+      assertEquals(
+        item.steps.single().id,
+        env.database.biciradarQueries
+          .getAllRoutineSteps()
+          .executeAsOne()
+          .id,
+      )
       assertTrue(env.syncStore.dirtyIds().isEmpty())
       assertTrue(env.syncStore.pendingDeletes().isEmpty())
     }

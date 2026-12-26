@@ -38,7 +38,13 @@ class StorageMigrationJvmTest {
       favorites.bootstrap()
       alerts.bootstrap()
       assertEquals(setOf("newer"), favorites.favoriteIds.value)
-      assertEquals("legacy", alerts.currentRules().single().target.stationId)
+      assertEquals(
+        "legacy",
+        alerts
+          .currentRules()
+          .single()
+          .target.stationId,
+      )
     }
 
   @Test
@@ -52,19 +58,47 @@ class StorageMigrationJvmTest {
       favorites.bootstrap()
       alerts.bootstrap()
       assertEquals(setOf("legacy"), favorites.favoriteIds.value)
-      assertEquals("legacy", alerts.currentRules().single().target.stationId)
+      assertEquals(
+        "legacy",
+        alerts
+          .currentRules()
+          .single()
+          .target.stationId,
+      )
       assertTrue(favoritesFile.exists())
       assertTrue(alertsFile.exists())
-      assertTrue(database.biciradarQueries.getAllFavoriteCategories().executeAsList().isEmpty())
-      assertTrue(database.biciradarQueries.getAllSavedPlaceAlertRules().executeAsList().isEmpty())
+      assertTrue(
+        database.biciradarQueries
+          .getAllFavoriteCategories()
+          .executeAsList()
+          .isEmpty(),
+      )
+      assertTrue(
+        database.biciradarQueries
+          .getAllSavedPlaceAlertRules()
+          .executeAsList()
+          .isEmpty(),
+      )
       sql("DROP TRIGGER reject_favorite_ids")
       sql("DROP TRIGGER reject_saved_place_alert_rules")
       favorites.toggle("second")
       alerts.createRule(target, SavedPlaceAlertCondition.DocksEqualsZero)
       assertFalse(favoritesFile.exists())
       assertFalse(alertsFile.exists())
-      assertEquals(setOf("legacy", "second"), database.biciradarQueries.getAllFavoriteIds().executeAsList().toSet())
-      assertEquals(2, database.biciradarQueries.getAllSavedPlaceAlertRules().executeAsList().size)
+      assertEquals(
+        setOf("legacy", "second"),
+        database.biciradarQueries
+          .getAllFavoriteIds()
+          .executeAsList()
+          .toSet(),
+      )
+      assertEquals(
+        2,
+        database.biciradarQueries
+          .getAllSavedPlaceAlertRules()
+          .executeAsList()
+          .size,
+      )
     }
 
   @Test
