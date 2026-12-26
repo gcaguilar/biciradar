@@ -268,16 +268,12 @@ class SurfaceSnapshotRepositoryImpl(
     withContext(Dispatchers.Default + NonCancellable) {
       val db = database
       if (db != null) {
-        val persisted =
-          runCatchingCancellable {
-            persistSurfaceBundleRelational(db, snapshot)
-          }.isSuccess
-        if (!persisted) return@withContext
-        persistToFile(snapshot)
+        db.transaction { persistSurfaceBundleRelational(db, snapshot) }
+        // The database is authoritative; a failed mirror must not hide a committed update.
+        runCatchingCancellable { persistToFile(snapshot) }
       } else {
         persistToFile(snapshot)
       }
-      // Publish only after persistence succeeded (file-only mode keeps previous behavior).
       mutableBundle.value = snapshot
     }
   }
@@ -304,23 +300,15 @@ class SurfaceSnapshotRepositoryImpl(
   private fun snapshotPath() = "${storageDirectoryProvider.rootPath}/surface_snapshot.json".toPath()
 
   private fun readPersistedBundle(): SurfaceSnapshotBundle? {
-    if (database == null) return readFromFile()
-    val dbBundle = readFromDatabase()
-    val legacyBundle = readFromFile()
-    if (legacyBundle == null) {
-      if (dbBundle != null) persistToFile(dbBundle)
-      return dbBundle
-    }
+    val db = database ?: return readFromFile()
+    val dbBundle = loadSurfaceBundleFromDb(db)
     if (dbBundle != null) {
-      persistToFile(dbBundle)
+      runCatchingCancellable { persistToFile(dbBundle) }
       return dbBundle
     }
-    val migrated = persistToDatabase(legacyBundle)
-    if (migrated) {
-      deleteLegacyFile()
-    } else {
-      persistToFile(legacyBundle)
-    }
+    val legacyBundle = readFromFile() ?: return null
+    val migrated = runCatchingCancellable { db.transaction { persistSurfaceBundleRelational(db, legacyBundle) } }
+    if (migrated.isSuccess) deleteLegacyFile()
     return legacyBundle
   }
 
@@ -337,21 +325,11 @@ class SurfaceSnapshotRepositoryImpl(
     }.getOrNull()
   }
 
-  private fun persistToDatabase(snapshot: SurfaceSnapshotBundle): Boolean {
-    val db = database ?: return false
-    return runCatching {
-      persistSurfaceBundleRelational(db, snapshot)
-    }.isSuccess
-  }
-
   private fun persistToFile(snapshot: SurfaceSnapshotBundle) {
-    runCatching {
-      val path = snapshotPath()
-      val parent = path.parent ?: return
-      fileSystem.createDirectories(parent)
-      fileSystem.write(path) {
-        writeUtf8(json.encodeToString(snapshot))
-      }
+    val path = snapshotPath()
+    fileSystem.createDirectories(requireNotNull(path.parent))
+    fileSystem.write(path) {
+      writeUtf8(json.encodeToString(snapshot))
     }
   }
 

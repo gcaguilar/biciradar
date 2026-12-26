@@ -1,8 +1,10 @@
 package com.gcaguilar.biciradar.core
 
+import com.gcaguilar.biciradar.testutils.FakeStationsRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -20,9 +22,12 @@ import kotlin.test.assertTrue
 class SavedPlaceAlertsConcurrencyTest {
   private fun testCoroutineScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
 
-  private fun newRepo(root: String): SavedPlaceAlertsRepositoryImpl =
+  private fun newRepo(
+    root: String,
+    fileSystem: FileSystem = FileSystem.SYSTEM,
+  ): SavedPlaceAlertsRepositoryImpl =
     SavedPlaceAlertsRepositoryImpl(
-      fileSystem = FileSystem.SYSTEM,
+      fileSystem = fileSystem,
       json = Json { ignoreUnknownKeys = true },
       storageDirectoryProvider =
         object : StorageDirectoryProvider {
@@ -33,6 +38,33 @@ class SavedPlaceAlertsConcurrencyTest {
 
   private fun newRoot(prefix: String): String =
     "${FileSystem.SYSTEM_TEMPORARY_DIRECTORY}/biciradar-$prefix-${Random.nextInt()}"
+
+  @Test
+  fun `empty rules skip station loading`() =
+    runTest {
+      val stations = FakeStationsRepository()
+      val evaluate = EvaluateSavedPlaceAlerts(newRepo(newRoot("empty")), stations, SavedPlaceAlertsEvaluator())
+      assertTrue(evaluate.execute().isEmpty())
+      assertEquals(0, stations.loadIfNeededCount)
+    }
+
+  @Test
+  fun `cancellation inside file write still publishes committed rules`() =
+    runTest {
+      val fs = ToggleFailWritesFileSystem()
+      val repo = newRepo(newRoot("cancel"), fs)
+      repo.bootstrap()
+      val target = SavedPlaceAlertTarget.Station("station", "zaragoza", "Uno")
+      val mutation =
+        launch {
+          fs.cancelOnWrite = coroutineContext[Job]
+          repo.createRule(target, SavedPlaceAlertCondition.BikesEqualsZero)
+        }
+      mutation.join()
+      assertTrue(mutation.isCancelled)
+      repo.createRule(target, SavedPlaceAlertCondition.DocksEqualsZero)
+      assertEquals(2, repo.currentRules().size)
+    }
 
   @Test
   fun `concurrent alert additions do not lose updates`() =
@@ -131,10 +163,15 @@ class SavedPlaceAlertsConcurrencyTest {
       val added = repo.createRule(secondTarget, SavedPlaceAlertCondition.DocksAtLeast(1))
       assertIs<CreateAlertResult.Created>(added)
 
+      val absent = SavedPlaceAlertTarget.Station("absent", "zaragoza", "Tres")
+      repo.createRule(absent, SavedPlaceAlertCondition.BikesEqualsZero)
       releaseLoad.complete(Unit)
       evaluationJob.join()
 
-      assertEquals(2, repo.currentRules().size)
+      assertEquals(3, repo.currentRules().size)
+      val reloaded = newRepo(root)
+      reloaded.bootstrap()
+      assertEquals(repo.currentRules(), reloaded.currentRules())
       val byStation = repo.currentRules().associateBy { it.target.stationId }
       assertTrue(byStation.getValue("station-1").lastConditionMatched)
       assertTrue(byStation.getValue("station-2").lastConditionMatched)

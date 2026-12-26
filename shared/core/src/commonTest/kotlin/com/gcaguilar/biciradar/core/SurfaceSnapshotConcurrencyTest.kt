@@ -16,7 +16,9 @@ import okio.FileSystem
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 
 class SurfaceSnapshotConcurrencyTest {
   private fun testJson(): Json =
@@ -74,9 +76,10 @@ class SurfaceSnapshotConcurrencyTest {
               lastUpdatedEpoch = 2_000L,
             )
         }
+      val fs = ToggleFailWritesFileSystem()
       val repository =
         SurfaceSnapshotRepositoryImpl(
-          fileSystem = FileSystem.SYSTEM,
+          fileSystem = fs,
           json = testJson(),
           localNotifier = notifier,
           permissionPrompter = prompter,
@@ -107,6 +110,11 @@ class SurfaceSnapshotConcurrencyTest {
           lastUpdatedEpoch = now,
           isActive = true,
         )
+
+      fs.failWrites = true
+      assertFailsWith<IllegalStateException> { repository.saveMonitoringSessions(listOf(session)) }
+      assertNull(repository.currentBundle())
+      fs.failWrites = false
 
       val refreshJob = launch { repository.refreshSnapshot() }
       refreshReachedNotifier.await()

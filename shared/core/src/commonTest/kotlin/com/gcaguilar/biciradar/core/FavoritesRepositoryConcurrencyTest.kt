@@ -3,6 +3,7 @@ package com.gcaguilar.biciradar.core
 import com.gcaguilar.biciradar.testutils.testCoroutineScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -136,6 +137,55 @@ class FavoritesRepositoryConcurrencyTest {
     }
 
   @Test
+  fun `local home wins a concurrent remote home assignment`() =
+    runTest {
+      val dir = testDir()
+      dir.writeSnapshot(FavoritesSyncSnapshot(favoriteIds = setOf("initial"), updatedAt = 1L))
+      val started = CompletableDeferred<Unit>()
+      val release = CompletableDeferred<Unit>()
+      val bridge =
+        object : WatchSyncBridge {
+          override suspend fun pushFavorites(snapshot: FavoritesSyncSnapshot) = Unit
+
+          override suspend fun latestFavorites(): FavoritesSyncSnapshot {
+            started.complete(Unit)
+            release.await()
+            return FavoritesSyncSnapshot(homeStationId = "remote", updatedAt = 2L)
+          }
+        }
+      val repo = createRepository(dir, bridge)
+      val sync = launch(Dispatchers.Default) { repo.syncFromPeer() }
+      started.await()
+      repo.setHomeStationId("local")
+      release.complete(Unit)
+      sync.join()
+      assertEquals(mapOf("local" to FavoriteCategoryIds.HOME), repo.stationCategory.value)
+    }
+
+  @Test
+  fun `cancellation inside file write still publishes committed favorites`() =
+    runTest {
+      val fs = ToggleFailWritesFileSystem()
+      val bridge =
+        object : WatchSyncBridge {
+          override suspend fun pushFavorites(snapshot: FavoritesSyncSnapshot) = Unit
+
+          override suspend fun latestFavorites(): FavoritesSyncSnapshot? = null
+        }
+      val repo = createRepository(testDir(), bridge, fs)
+      repo.bootstrap()
+      val mutation =
+        launch {
+          fs.cancelOnWrite = coroutineContext[Job]
+          repo.toggle("first")
+        }
+      mutation.join()
+      assertTrue(mutation.isCancelled)
+      repo.toggle("second")
+      assertEquals(setOf("first", "second"), repo.favoriteIds.value)
+    }
+
+  @Test
   fun `local mutations commit while a watch push is blocked`() =
     runTest {
       val dir = testDir()
@@ -251,9 +301,10 @@ class FavoritesRepositoryConcurrencyTest {
   private fun createRepository(
     dir: ConcurrentFavoritesTestDir,
     bridge: WatchSyncBridge,
+    fileSystem: FileSystem = FileSystem.SYSTEM,
   ): FavoritesRepositoryImpl =
     FavoritesRepositoryImpl(
-      fileSystem = FileSystem.SYSTEM,
+      fileSystem = fileSystem,
       json = Json,
       storageDirectoryProvider =
         object : StorageDirectoryProvider {
@@ -270,13 +321,15 @@ class FavoritesRepositoryConcurrencyTest {
   }
 }
 
-private class ToggleFailWritesFileSystem : ForwardingFileSystem(FileSystem.SYSTEM) {
+internal class ToggleFailWritesFileSystem : ForwardingFileSystem(FileSystem.SYSTEM) {
   var failWrites: Boolean = false
+  var cancelOnWrite: Job? = null
 
   override fun sink(
     file: Path,
     mustCreate: Boolean,
   ): Sink {
+    cancelOnWrite?.cancel()
     if (failWrites) error("disk full")
     return super.sink(file, mustCreate)
   }
