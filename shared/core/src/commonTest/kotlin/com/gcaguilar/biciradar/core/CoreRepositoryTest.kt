@@ -5,8 +5,10 @@ import com.gcaguilar.biciradar.core.di.CoreGraph
 import com.gcaguilar.biciradar.core.geo.distanceBetween
 import com.gcaguilar.biciradar.testutils.testCoroutineScope
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import okio.FileSystem
@@ -435,12 +437,18 @@ class CoreRepositoryTest {
     }
 
   @Test
-  fun `stations repository refresh uses current user location when available`() =
+  fun `concurrent initial loads share one location lookup and one station request`() =
     runTest {
+      var locationRequests = 0
+      var networkRequests = 0
+      var offline = true
       var requestedOrigin: GeoPoint? = null
       val remoteDataSource =
         object : StationsRemoteDataSource {
           override suspend fun fetchStations(origin: GeoPoint): List<Station> {
+            networkRequests++
+            delay(100)
+            if (offline) error("Offline")
             requestedOrigin = origin
             return listOf(
               Station(
@@ -510,15 +518,30 @@ class CoreRepositoryTest {
           cacheManager = NoOpStationsCacheManager(),
           locationProvider =
             object : LocationProvider {
-              override suspend fun currentLocation(): GeoPoint = GeoPoint(41.65, -0.88)
+              override suspend fun currentLocation(): GeoPoint {
+                locationRequests++
+                delay(100)
+                return GeoPoint(41.65, -0.88)
+              }
             },
           settingsRepository = settingsRepository,
           scope = testCoroutineScope(),
           logger = NoOpLogger,
         )
 
-      repository.loadIfNeeded()
+      suspend fun loadConcurrently() =
+        coroutineScope {
+          repeat(8) {
+            launch { repository.loadIfNeeded() }
+          }
+        }
 
+      loadConcurrently()
+      assertEquals(1 to 1, locationRequests to networkRequests)
+      assertEquals(StationDataSource.Unavailable, repository.state.value.dataSource)
+      offline = false
+      loadConcurrently()
+      assertEquals(2 to 2, locationRequests to networkRequests)
       assertEquals(GeoPoint(41.65, -0.88), requestedOrigin)
       assertEquals(GeoPoint(41.65, -0.88), repository.state.value.userLocation)
     }

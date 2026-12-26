@@ -7,7 +7,10 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +20,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val LOCATION_LOOKUP_TIMEOUT_MILLIS = 5_000L
@@ -68,14 +72,20 @@ class StationsRepositoryImpl(
   private val mutableState = MutableStateFlow(StationsState(isLoading = false))
   private val sessionState = MutableStateFlow(StationsSession())
 
-  @kotlin.concurrent.Volatile private var loaded = false
-
-  @kotlin.concurrent.Volatile private var lastLoadedCityId: String? = null
+  private var lastLoadedCityId: String? = null
   private val loadMutex = Mutex()
+  private var initialLoad: InitialLoad? = null
+
+  private class InitialLoad(
+    val city: City,
+    val generation: Int,
+  ) {
+    val result = CompletableDeferred<Unit>()
+  }
 
   private var lastGoodLocation: GeoPoint? = null
 
-  private var fetchGeneration = 0
+  @kotlin.concurrent.Volatile private var fetchGeneration = 0
 
   private val useReactiveCache: Boolean = cacheManager.stationsFlow != null
 
@@ -122,51 +132,67 @@ class StationsRepositoryImpl(
   }
 
   override suspend fun loadIfNeeded() {
-    if (loaded) return
-
-    val currentLocation = fetchCurrentLocation()
-    val origin = currentLocation ?: fallbackLocation()
     val city = settingsRepository.currentSelectedCity()
-
-    val generation =
+    var owner = false
+    val load =
       loadMutex.withLock {
-        if (loaded) return@withLock 0
-
-        val attemptAt = currentTimeMs()
-        updateLoadingState(
-          isLoading = true,
-          errorMessage = null,
-          lastRefreshAttemptEpoch = attemptAt,
-          userLocation = currentLocation,
-        )
-
-        if (lastLoadedCityId != null && lastLoadedCityId != city.id) {
-          cacheManager.clear()
-          lastGoodLocation = null
-          loaded = false
-          lastLoadedCityId = null
-        }
-
-        fetchGeneration++
-        val gen = fetchGeneration
-
-        if (cacheManager.isFresh(city.id)) {
-          handleCacheHit(currentLocation, city, gen)
-          return@withLock 0
-        }
-
-        gen
+        if (lastLoadedCityId == city.id) return
+        initialLoad?.takeIf { it.city == city && !it.result.isCompleted }
+          ?: InitialLoad(city, ++fetchGeneration).also {
+            initialLoad = it
+            owner = true
+          }
       }
+    if (!owner) return load.result.await()
 
-    if (generation == 0) return
-    refreshStations(origin = origin, currentLocation = currentLocation, city = city, generation = generation)
+    try {
+      loadInitialStations(load)
+      load.result.complete(Unit)
+    } catch (error: Throwable) {
+      load.result.completeExceptionally(error)
+      throw error
+    } finally {
+      withContext(NonCancellable) {
+        loadMutex.withLock {
+          if (initialLoad === load) initialLoad = null
+        }
+      }
+    }
+  }
+
+  private suspend fun loadInitialStations(load: InitialLoad) {
+    val city = load.city
+    val currentLocation = fetchCurrentLocation()
+    if (settingsRepository.currentSelectedCity() != city) return
+
+    loadMutex.withLock {
+      if (isStaleGeneration(load.generation)) return
+      if (lastLoadedCityId != null && lastLoadedCityId != city.id) {
+        cacheManager.clear()
+        lastGoodLocation = currentLocation
+        lastLoadedCityId = null
+      }
+      updateLoadingState(
+        isLoading = true,
+        errorMessage = null,
+        lastRefreshAttemptEpoch = currentTimeMs(),
+        userLocation = currentLocation,
+      )
+      if (cacheManager.isFresh(city.id)) {
+        handleCacheHit(currentLocation, city)
+        return
+      }
+    }
+
+    val origin = currentLocation ?: fallbackLocation()
+    refreshStations(origin = origin, currentLocation = currentLocation, city = city, generation = load.generation)
   }
 
   override suspend fun refreshAvailability(stationIds: List<String>) {
     if (stationIds.isEmpty()) return
 
     val availability =
-      runCatching {
+      runCatchingCancellable {
         remoteDataSource.fetchAvailability(stationIds)
       }.onFailure { error ->
         logger.logNetworkFailure("StationsRepository", "Failed to refresh station availability", error)
@@ -189,7 +215,7 @@ class StationsRepositoryImpl(
 
   private suspend fun fetchCurrentLocation(): GeoPoint? =
     withTimeoutOrNull(LOCATION_LOOKUP_TIMEOUT_MILLIS) {
-      runCatching { locationProvider.currentLocation() }.getOrNull()
+      runCatchingCancellable { locationProvider.currentLocation() }.getOrNull()
     }?.also { lastGoodLocation = it }
 
   private fun updateLoadingState(
@@ -224,18 +250,32 @@ class StationsRepositoryImpl(
     city: City,
     generation: Int,
   ) {
-    runCatching { remoteDataSource.fetchStations(origin) }
-      .onSuccess { stations ->
-        handleFetchSuccess(stations, currentLocation, city, generation)
-      }.onFailure { error ->
-        handleFetchFailure(error, currentLocation, city, origin, generation)
+    try {
+      runCatchingCancellable { remoteDataSource.fetchStations(origin) }
+        .onSuccess { stations ->
+          handleFetchSuccess(stations, currentLocation, city, generation)
+        }.onFailure { error ->
+          handleFetchFailure(error, currentLocation, city, origin, generation)
+        }
+    } catch (cancelled: CancellationException) {
+      withContext(NonCancellable) {
+        loadMutex.withLock {
+          if (!isStaleGeneration(generation)) {
+            if (useReactiveCache) {
+              sessionState.update { it.copy(isLoading = false) }
+            } else {
+              mutableState.update { it.copy(isLoading = false) }
+            }
+          }
+        }
       }
+      throw cancelled
+    }
   }
 
   private suspend fun handleCacheHit(
     currentLocation: GeoPoint?,
     city: City,
-    generation: Int,
   ) {
     val lastUpdatedEpoch = cacheManager.lastUpdated(city.id)
     val now = currentTimeMs()
@@ -271,7 +311,6 @@ class StationsRepositoryImpl(
         )
     }
 
-    loaded = true
     lastLoadedCityId = city.id
   }
 
@@ -314,7 +353,6 @@ class StationsRepositoryImpl(
 
     loadMutex.withLock {
       if (generation != fetchGeneration) return
-      loaded = true
       lastLoadedCityId = cityId
     }
   }
@@ -373,7 +411,6 @@ class StationsRepositoryImpl(
 
       loadMutex.withLock {
         if (generation != fetchGeneration) return
-        loaded = true
         lastLoadedCityId = city.id
       }
       return
