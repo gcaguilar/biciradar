@@ -20,9 +20,7 @@ class UpdateSelectedCity(
 ) {
   suspend fun execute(city: City) {
     val sameCity = settingsRepository.currentSelectedCity().id == city.id
-    settingsRepository.updateOnboardingChecklist { snapshot ->
-      if (snapshot.cityConfirmed) snapshot else snapshot.copy(cityConfirmed = true)
-    }
+    settingsRepository.updateOnboardingChecklist(OnboardingChecklistSnapshot::confirmCity)
     if (sameCity) return
     settingsRepository.setSelectedCity(city)
     refreshStationDataIfNeeded.execute(forceRefresh = true)

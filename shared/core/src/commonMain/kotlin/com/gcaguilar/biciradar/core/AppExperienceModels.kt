@@ -33,6 +33,8 @@ data class OnboardingChecklistSnapshot(
   val surfacesDiscovered: Boolean = false,
   val completedAtEpoch: Long? = null,
 ) {
+  internal fun confirmCity(): OnboardingChecklistSnapshot = if (cityConfirmed) this else copy(cityConfirmed = true)
+
   fun isCompleted(): Boolean = completedAtEpoch != null
 
   fun markCompleted(nowEpoch: Long = currentTimeMs()): OnboardingChecklistSnapshot = copy(completedAtEpoch = nowEpoch)

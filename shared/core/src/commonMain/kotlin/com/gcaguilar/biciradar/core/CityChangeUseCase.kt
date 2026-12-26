@@ -14,9 +14,7 @@ class ChangeCityUseCase(
     clearFavorites: Boolean = true,
   ) {
     val previousCityId = settingsRepository.currentSelectedCity().id
-    settingsRepository.updateOnboardingChecklist { snapshot ->
-      if (snapshot.cityConfirmed) snapshot else snapshot.copy(cityConfirmed = true)
-    }
+    settingsRepository.updateOnboardingChecklist(OnboardingChecklistSnapshot::confirmCity)
     if (previousCityId != city.id) {
       settingsRepository.setSelectedCity(city)
       if (clearFavorites) {
