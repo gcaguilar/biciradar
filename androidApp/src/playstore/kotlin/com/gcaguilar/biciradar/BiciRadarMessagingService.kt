@@ -2,6 +2,7 @@ package com.gcaguilar.biciradar
 
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +24,7 @@ class BiciRadarMessagingService : FirebaseMessagingService() {
     // bound to the signed-in account and interests are reconciled.
     scope.launch {
       runCatching { BiziAppGraph.graph.subscriptionSyncService.syncNow() }
+        .onFailure { if (it is CancellationException) throw it }
     }
   }
 
@@ -30,6 +32,7 @@ class BiciRadarMessagingService : FirebaseMessagingService() {
     if (!BiziAppGraph.isInitialized()) return
     scope.launch {
       runCatching { BiziAppGraph.graph.pushMessageHandler.onDataMessage(message.data) }
+        .onFailure { if (it is CancellationException) throw it }
       runCatching { WidgetRefreshWorker.scheduleImmediate(applicationContext) }
     }
   }

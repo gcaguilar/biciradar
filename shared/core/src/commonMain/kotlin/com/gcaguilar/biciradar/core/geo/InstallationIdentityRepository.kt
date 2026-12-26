@@ -6,6 +6,7 @@ import com.gcaguilar.biciradar.core.crypto.INSTALLATION_KEY_ALIAS
 import com.gcaguilar.biciradar.core.crypto.SecureKeyStore
 import com.gcaguilar.biciradar.core.logHttpFailure
 import com.gcaguilar.biciradar.core.logNetworkFailure
+import com.gcaguilar.biciradar.core.runCatchingCancellable
 import dev.zacsweers.metro.Inject
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -68,7 +69,7 @@ class InstallationIdentityRepository(
 
     logger.debug("InstallRepo", "generating/loading key pair...")
     val keyPair =
-      runCatching {
+      runCatchingCancellable {
         secureKeyStore.getOrCreateKeyPair(INSTALLATION_KEY_ALIAS)
       }.getOrElse { ex ->
         logger.error("InstallRepo", "KEY PAIR ERROR: ${ex::class.simpleName} — ${ex.message}", ex)
@@ -138,7 +139,7 @@ class InstallationIdentityRepository(
     }
 
     val registerResponse =
-      runCatching { response.body<RegisterResponse>() }
+      runCatchingCancellable { response.body<RegisterResponse>() }
         .getOrElse { ex ->
           logger.error("InstallRepo", "PARSE ERROR /install/register: ${ex::class.simpleName} — ${ex.message}", ex)
           throw GeoError.Unknown(ex)
@@ -218,4 +219,4 @@ class InstallationIdentityRepository(
 }
 
 private suspend fun io.ktor.client.statement.HttpResponse.safeBodyAsText(): String? =
-  runCatching { bodyAsText().takeIf { it.isNotBlank() } }.getOrNull()
+  runCatchingCancellable { bodyAsText().takeIf { it.isNotBlank() } }.getOrNull()

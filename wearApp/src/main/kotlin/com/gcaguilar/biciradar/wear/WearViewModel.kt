@@ -288,7 +288,9 @@ internal class WearViewModel(
    */
   private suspend fun startMonitoring(stationId: String) {
     val canNotify =
-      runCatching { localNotifier.requestPermission() }.getOrDefault(true)
+      runCatching { localNotifier.requestPermission() }
+        .onFailure { if (it is CancellationException) throw it }
+        .getOrDefault(true)
     startStationMonitoring.execute(stationId = stationId, openWindow = false)
     if (canNotify) {
       findStationById.execute(stationId)?.let { station ->

@@ -5,6 +5,7 @@ import com.gcaguilar.biciradar.core.Logger
 import com.gcaguilar.biciradar.core.geo.InstallationIdentityRepository.Companion.BASE_URL
 import com.gcaguilar.biciradar.core.logHttpFailure
 import com.gcaguilar.biciradar.core.logNetworkFailure
+import com.gcaguilar.biciradar.core.runCatchingCancellable
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -118,7 +119,7 @@ class GeoApiImpl(
     }
 
     val reverseResponse =
-      runCatching { response.body<ReverseGeocodeResponse>() }
+      runCatchingCancellable { response.body<ReverseGeocodeResponse>() }
         .getOrElse { ex ->
           logger.error("GeoApi", "PARSE ERROR /geo/reverse: ${ex::class.simpleName} — ${ex.message}", ex)
           throw GeoError.Unknown(ex)
@@ -179,7 +180,7 @@ class GeoApiImpl(
     }
 
     val apiResponse =
-      runCatching { response.body<GeoApiResponse>() }
+      runCatchingCancellable { response.body<GeoApiResponse>() }
         .getOrElse { ex ->
           logger.error("GeoApi", "PARSE ERROR $path: ${ex::class.simpleName} — ${ex.message}", ex)
           throw GeoError.Unknown(ex)
@@ -230,7 +231,7 @@ class GeoApiImpl(
     }
 
     val reverseResponse =
-      runCatching { response.body<ReverseGeocodeResponse>() }
+      runCatchingCancellable { response.body<ReverseGeocodeResponse>() }
         .getOrElse { ex ->
           logger.error("GeoApi", "PARSE ERROR /geo/reverse (retry): ${ex::class.simpleName} — ${ex.message}", ex)
           throw GeoError.Unknown(ex)
@@ -240,6 +241,6 @@ class GeoApiImpl(
 }
 
 private suspend fun HttpResponse.safeBodyAsText(): String? =
-  runCatching {
+  runCatchingCancellable {
     bodyAsText().takeIf { it.isNotBlank() }
   }.getOrNull()

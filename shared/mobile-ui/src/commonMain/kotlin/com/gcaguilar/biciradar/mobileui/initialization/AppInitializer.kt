@@ -5,6 +5,7 @@ import com.gcaguilar.biciradar.core.SessionBootstrap
 import com.gcaguilar.biciradar.core.SurfaceSnapshotRepository
 import com.gcaguilar.biciradar.mobileui.usecases.StartupUseCase
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.CancellationException
 
 /**
  * Handles application bootstrap and startup data operations.
@@ -53,7 +54,7 @@ internal class AppInitializer(
    */
   suspend fun syncFavoritesFromPeer() {
     runCatching { startupUseCase.syncFavoritesFromPeer() }
-      .onFailure { /* Peer sync non-critical */ }
+      .onFailure { if (it is CancellationException) throw it }
   }
 
   /**
@@ -69,7 +70,7 @@ internal class AppInitializer(
    */
   suspend fun refreshStations() {
     runCatching { startupUseCase.syncFavoritesFromPeer() }
-      .onFailure { /* Peer sync non-critical */ }
+      .onFailure { if (it is CancellationException) throw it }
     startupUseCase.refreshStations()
   }
 

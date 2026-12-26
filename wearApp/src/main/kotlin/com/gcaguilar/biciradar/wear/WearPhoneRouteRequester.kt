@@ -1,6 +1,7 @@
 package com.gcaguilar.biciradar.wear
 
 import android.content.Context
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
@@ -54,6 +55,7 @@ class WearPhoneRouteRequester(
         }
         callbackMethod.invoke(target, stationId, callback)
       }
-    }.getOrDefault(false)
+    }.onFailure { if (it is CancellationException) throw it }
+      .getOrDefault(false)
   }
 }

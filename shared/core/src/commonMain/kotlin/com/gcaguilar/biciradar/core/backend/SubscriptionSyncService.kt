@@ -9,6 +9,7 @@ import com.gcaguilar.biciradar.core.auth.AuthProvider
 import com.gcaguilar.biciradar.core.auth.AuthState
 import com.gcaguilar.biciradar.core.push.DeviceTokenProvider
 import com.gcaguilar.biciradar.core.push.deviceRegistrationRequest
+import com.gcaguilar.biciradar.core.runCatchingCancellable
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -80,14 +81,14 @@ class SubscriptionSyncService(
     val subscriptions = buildSubscriptions(snapshot, cityId)
     mutex.withLock {
       registerDevice()
-      runCatching { apiClient.putSubscriptions(subscriptions) }
+      runCatchingCancellable { apiClient.putSubscriptions(subscriptions) }
     }
   }
 
   /** Registers/rotates the push token so the backend can deliver alerts. */
   private suspend fun registerDevice() {
     val token = deviceTokenProvider.currentToken()?.takeIf { it.isNotBlank() } ?: return
-    runCatching {
+    runCatchingCancellable {
       apiClient.registerDevice(deviceTokenProvider.deviceRegistrationRequest(token))
     }
   }

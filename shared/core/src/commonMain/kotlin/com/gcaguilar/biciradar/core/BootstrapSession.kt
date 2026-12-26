@@ -58,7 +58,7 @@ class BootstrapSession(
         async(Dispatchers.Default) { ignoreFailures { authProvider.bootstrap() } }
       bootstrapLocalData()
       authBootstrap.await()
-      runCatching { subscriptionSyncService.start() }
+      runCatchingCancellable { subscriptionSyncService.start() }
     }
   }
 

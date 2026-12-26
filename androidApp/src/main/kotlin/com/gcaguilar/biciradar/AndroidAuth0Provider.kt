@@ -10,6 +10,7 @@ import com.auth0.android.provider.WebAuthProvider
 import com.gcaguilar.biciradar.core.AppConfiguration
 import com.gcaguilar.biciradar.core.auth.AuthProvider
 import com.gcaguilar.biciradar.core.auth.AuthState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -59,7 +60,8 @@ class AndroidAuth0Provider(
       credentialsManager.saveCredentials(credentials)
       mutableState.value = AuthState.Authenticated
       true
-    }.getOrDefault(false)
+    }.onFailure { if (it is CancellationException) throw it }
+      .getOrDefault(false)
   }
 
   override suspend fun logout() {
@@ -71,7 +73,7 @@ class AndroidAuth0Provider(
           .withScheme(configuration.auth0Scheme)
           .await(activity)
       }
-    }
+    }.onFailure { if (it is CancellationException) throw it }
     credentialsManager.clearCredentials()
     mutableState.value = AuthState.Anonymous
   }
@@ -81,7 +83,9 @@ class AndroidAuth0Provider(
       mutableState.value = AuthState.Anonymous
       return null
     }
-    return runCatching { credentialsManager.awaitCredentials().accessToken }.getOrNull()
+    return runCatching { credentialsManager.awaitCredentials().accessToken }
+      .onFailure { if (it is CancellationException) throw it }
+      .getOrNull()
   }
 
   private companion object {

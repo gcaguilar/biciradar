@@ -8,6 +8,7 @@ import com.gcaguilar.biciradar.core.SettingsRepository
 import com.gcaguilar.biciradar.core.StationsRepository
 import com.gcaguilar.biciradar.core.auth.AuthProvider
 import com.gcaguilar.biciradar.core.auth.AuthState
+import com.gcaguilar.biciradar.core.runCatchingCancellable
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -57,10 +58,10 @@ class SyncingRoutineRepository(
     scope.launch {
       authProvider.credentialsState.collect { state ->
         logger.debug(TAG, "auth state=$state")
-        if (state == AuthState.Authenticated) runCatching { sync() }
+        if (state == AuthState.Authenticated) runCatchingCancellable { sync() }
       }
     }
-    if (isSyncable()) runCatching { sync() }
+    if (isSyncable()) runCatchingCancellable { sync() }
   }
 
   override fun routineById(id: String): Routine? = local.routineById(id)
@@ -99,7 +100,7 @@ class SyncingRoutineRepository(
       logger.debug(TAG, "sync not scheduled: backend is not configured")
       return
     }
-    scope.launch { runCatching { sync() } }
+    scope.launch { runCatchingCancellable { sync() } }
   }
 
   /** Runs one synchronisation pass. Exposed for tests and explicit retries. */
@@ -129,7 +130,7 @@ class SyncingRoutineRepository(
 
   private suspend fun pushPendingDeletes() {
     syncStore.pendingDeletes().forEach { id ->
-      val failure = runCatching { apiClient.deleteRoutine(id) }.exceptionOrNull()
+      val failure = runCatchingCancellable { apiClient.deleteRoutine(id) }.exceptionOrNull()
       // 404 means another device already deleted it: the intent is satisfied.
       val satisfied = failure == null || (failure as? BackendException)?.status == 404
       if (!satisfied) {
@@ -147,7 +148,7 @@ class SyncingRoutineRepository(
         return@forEach
       }
       val normalized = routine.withCity(settingsRepository.currentSelectedCity().id)
-      val result = runCatching { apiClient.upsertRoutine(normalized) }
+      val result = runCatchingCancellable { apiClient.upsertRoutine(normalized) }
       result.exceptionOrNull()?.let { logger.warn(TAG, "push routine $id failed", it) }
       if (result.isSuccess) syncStore.clearDirty(id)
     }
@@ -155,7 +156,7 @@ class SyncingRoutineRepository(
 
   private suspend fun reconcile(firstSync: Boolean) {
     val serverRoutines =
-      runCatching { apiClient.listRoutines() }.getOrElse { error ->
+      runCatchingCancellable { apiClient.listRoutines() }.getOrElse { error ->
         logger.warn(TAG, "reconcile failed: could not list routines", error)
         return
       }

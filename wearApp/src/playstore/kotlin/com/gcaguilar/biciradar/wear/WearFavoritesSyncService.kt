@@ -4,6 +4,7 @@ import android.util.Log
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.WearableListenerService
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,7 +35,10 @@ class WearFavoritesSyncService : WearableListenerService() {
 
     CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
       runCatching { WearAppGraph.graph.syncFavoritesFromPeer.execute() }
-        .onFailure { error -> Log.w(TAG, "No se pudieron sincronizar los favoritos del teléfono", error) }
+        .onFailure { error ->
+          if (error is CancellationException) throw error
+          Log.w(TAG, "No se pudieron sincronizar los favoritos del teléfono", error)
+        }
       // Tiles y complication leen la caché: refrescarlos para que reflejen la
       // nueva ciudad o favorita sin esperar a su siguiente actualización.
       FavoriteStationTileService.requestUpdate(applicationContext)

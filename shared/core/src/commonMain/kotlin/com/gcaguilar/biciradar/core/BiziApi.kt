@@ -166,7 +166,7 @@ class GbfsBiziApi(
   private suspend fun discoveryFor(cacheKey: String): GbfsDiscoveryEnvelope? {
     discoveryCacheLock.withLock { discoveryCache[cacheKey]?.let { return it } }
     val discovery =
-      runCatching {
+      runCatchingCancellable {
         httpClient.get(gbfsDiscoveryUrl).body<GbfsDiscoveryEnvelope>()
       }.onFailure { error ->
         logger.logNetworkFailure("GbfsBiziApi", "Failed to resolve GBFS discovery for $cacheKey", error)
@@ -190,7 +190,7 @@ class GbfsBiziApi(
         .firstOrNull { it.name == "vehicle_types" }
         ?.url ?: return emptyMap()
     val types =
-      runCatching {
+      runCatchingCancellable {
         httpClient.get(vehicleTypesUrl).body<GbfsVehicleTypesEnvelope>()
       }.onFailure { error ->
         logger.logNetworkFailure("GbfsBiziApi", "Failed to resolve vehicle types for $cacheKey", error)
@@ -238,7 +238,7 @@ class ZaragozaBiziApi(
   private val fallback: BiziApi,
 ) : BiziApi {
   override suspend fun fetchStations(origin: GeoPoint): List<Station> =
-    runCatching {
+    runCatchingCancellable {
       fetchOfficialStations(origin)
     }.getOrElse {
       fallback.fetchStations(origin)
@@ -247,7 +247,7 @@ class ZaragozaBiziApi(
   override suspend fun fetchAvailability(stationIds: List<String>): Map<String, StationAvailability> =
     stationIds
       .mapNotNull { id ->
-        runCatching {
+        runCatchingCancellable {
           val station =
             httpClient
               .get(configuration.stationAvailabilityUrl(id))

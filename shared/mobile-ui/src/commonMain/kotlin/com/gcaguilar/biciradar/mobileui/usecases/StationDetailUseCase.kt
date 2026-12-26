@@ -13,6 +13,7 @@ import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.core.StationHourlyPattern
 import com.gcaguilar.biciradar.core.launchForTripMode
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -60,7 +61,7 @@ class StationDetailUseCase(
     if (!datosBiziApi.supports(city.id)) return Result.success(emptyList())
     return runCatching {
       datosBiziApi.fetchPatterns(city.id, stationId)
-    }
+    }.onFailure { if (it is CancellationException) throw it }
   }
 
   /** Whether the current provider can serve usage patterns for [city]. */

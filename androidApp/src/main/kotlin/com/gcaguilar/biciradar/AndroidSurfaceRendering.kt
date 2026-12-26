@@ -13,7 +13,7 @@ import com.gcaguilar.biciradar.core.formatMonitoringCountdown
 import com.gcaguilar.biciradar.core.formatMonitoringNotificationBody
 import com.gcaguilar.biciradar.core.formatMonitoringNotificationTitle
 import com.gcaguilar.biciradar.core.formatMonitoringStatusText
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CancellationException
 
 internal data class AndroidSurfaceWidgetSnapshot(
   val favoriteStation: AndroidSurfaceFavoriteStation? = null,
@@ -53,17 +53,15 @@ internal data class AndroidSurfaceSavedPlaceStation(
 )
 
 internal object AndroidSurfaceSnapshotReader {
-  fun read(context: Context): AndroidSurfaceWidgetSnapshot =
+  suspend fun read(context: Context): AndroidSurfaceWidgetSnapshot =
     runCatching {
       if (!BiziAppGraph.isInitialized()) {
         BiziAppGraph.initialize(context.applicationContext as Application)
       }
-      val bundle =
-        runBlocking {
-          BiziAppGraph.graph.getCachedStationSnapshot.execute()
-        }
+      val bundle = BiziAppGraph.graph.getCachedStationSnapshot.execute()
       bundle?.toAndroidSurfaceWidgetSnapshot() ?: AndroidSurfaceWidgetSnapshot(isDataFresh = false)
     }.getOrElse {
+      if (it is CancellationException) throw it
       AndroidSurfaceWidgetSnapshot()
     }
 }
@@ -116,20 +114,21 @@ internal data class AndroidAllFavoritesWidgetSnapshot(
 )
 
 internal object AndroidAllFavoritesSnapshotReader {
-  fun read(context: Context): AndroidAllFavoritesWidgetSnapshot =
+  suspend fun read(context: Context): AndroidAllFavoritesWidgetSnapshot =
     runCatching {
       if (!BiziAppGraph.isInitialized()) {
         BiziAppGraph.initialize(context.applicationContext as Application)
       }
       val getFavoriteStations = BiziAppGraph.graph.getFavoriteStations
-      val bundle = runBlocking { BiziAppGraph.graph.getCachedStationSnapshot.execute() }
-      val favoriteStations = runBlocking { getFavoriteStations.execute() }
+      val bundle = BiziAppGraph.graph.getCachedStationSnapshot.execute()
+      val favoriteStations = getFavoriteStations.execute()
       AndroidAllFavoritesWidgetSnapshot(
         stations = favoriteStations.map { it.toAndroidNearbyStation() },
         hasLocationPermission = bundle?.state?.hasLocationPermission,
         isDataFresh = bundle?.state?.isDataFresh,
       )
     }.getOrElse {
+      if (it is CancellationException) throw it
       AndroidAllFavoritesWidgetSnapshot()
     }
 }

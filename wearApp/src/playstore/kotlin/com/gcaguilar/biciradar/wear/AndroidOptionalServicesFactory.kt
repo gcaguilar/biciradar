@@ -31,6 +31,7 @@ import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.PutDataRequest
 import com.google.android.gms.wearable.Wearable
 import com.google.firebase.crashlytics.FirebaseCrashlytics
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -124,6 +125,7 @@ private class WearPlaystoreWatchSyncBridge(
         Tasks.await(client.putDataItem(request), BRIDGE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
       }
     }.onFailure { error ->
+      if (error is CancellationException) throw error
       Log.w(TAG, "Failed to push favorites snapshot", error)
     }
   }
@@ -152,6 +154,7 @@ private class WearPlaystoreWatchSyncBridge(
         }
       }
     }.onFailure { error ->
+      if (error is CancellationException) throw error
       Log.w(TAG, "Failed to read favorites snapshot", error)
     }.getOrNull()
   }
@@ -182,6 +185,7 @@ private class WearPlaystoreWatchSyncBridge(
         }
       }
     }.onFailure { error ->
+      if (error is CancellationException) throw error
       Log.w(TAG, "Failed to read selected city", error)
     }.getOrNull()
   }
@@ -309,6 +313,7 @@ private class WearPlaystoreWatchMonitoringBridge(
         }
       }
     }.onFailure { error ->
+      if (error is CancellationException) throw error
       Log.w(TAG, "Failed to read monitoring sessions", error)
     }.getOrNull()
   }
@@ -343,6 +348,7 @@ private class WearPlaystoreWatchMonitoringBridge(
           }.any { it }
       }
     }.onFailure { error ->
+      if (error is CancellationException) throw error
       Log.w(TAG, "Failed to send monitoring command", error)
     }.getOrDefault(false)
   }

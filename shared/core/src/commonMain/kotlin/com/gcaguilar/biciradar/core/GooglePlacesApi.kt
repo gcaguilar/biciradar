@@ -63,7 +63,7 @@ class GooglePlacesApiImpl(
     apiKey: String,
   ): AutocompleteResult {
     val result =
-      runCatching {
+      runCatchingCancellable {
         val response =
           httpClient
             .get("https://maps.googleapis.com/maps/api/place/autocomplete/json") {
@@ -93,7 +93,7 @@ class GooglePlacesApiImpl(
     placeId: String,
     apiKey: String,
   ): PlaceDetails? =
-    runCatching {
+    runCatchingCancellable {
       val response =
         httpClient
           .get("https://maps.googleapis.com/maps/api/place/details/json") {
@@ -102,7 +102,7 @@ class GooglePlacesApiImpl(
             parameter("key", apiKey)
             parameter("language", "es")
           }.body<PlaceDetailsResponse>()
-      val result = response.result ?: return@runCatching null
+      val result = response.result ?: return@runCatchingCancellable null
       PlaceDetails(
         placeId = result.placeId,
         name = result.name,
@@ -118,7 +118,7 @@ class GooglePlacesApiImpl(
     location: GeoPoint,
     apiKey: String,
   ): String? =
-    runCatching {
+    runCatchingCancellable {
       val response =
         httpClient
           .get("https://maps.googleapis.com/maps/api/geocode/json") {

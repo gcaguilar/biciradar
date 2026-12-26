@@ -12,6 +12,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
 class WidgetRefreshWorker(
@@ -31,6 +32,7 @@ class WidgetRefreshWorker(
       updateAllWidgets(applicationContext)
       Result.success()
     }.getOrElse {
+      if (it is CancellationException) throw it
       Result.retry()
     }
   }

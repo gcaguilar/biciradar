@@ -8,7 +8,7 @@ class RefreshWidgetDataUseCase(
   private val logger: Logger,
 ) {
   suspend fun execute(): Boolean =
-    runCatching {
+    runCatchingCancellable {
       surfaceSnapshotRepository.bootstrap()
       surfaceSnapshotRepository.refreshSnapshot()
     }.onFailure { error ->

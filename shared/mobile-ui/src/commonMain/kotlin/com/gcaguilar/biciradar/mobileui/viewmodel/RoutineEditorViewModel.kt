@@ -27,6 +27,7 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -417,6 +418,7 @@ class RoutineEditorViewModel(
           routineManagementUseCase.requestNotificationPermission()
           eventsFlow.emit(RoutineEditorEvent.Saved)
         }.onFailure { error ->
+          if (error is CancellationException) throw error
           transient.update { state ->
             state.copy(isSaving = false, saveError = error.message ?: "Error al guardar la rutina")
           }
@@ -451,6 +453,7 @@ class RoutineEditorViewModel(
         savedPlaceAlertsAccessUseCase.requestNotificationPermission()
         eventsFlow.emit(RoutineEditorEvent.Saved)
       }.onFailure { error ->
+        if (error is CancellationException) throw error
         transient.update { it.copy(isSaving = false, saveError = error.message) }
       }
     }

@@ -6,6 +6,7 @@ import com.gcaguilar.biciradar.core.StationHourlyPattern
 import com.gcaguilar.biciradar.core.auth.AuthTokenProvider
 import com.gcaguilar.biciradar.core.logHttpFailure
 import com.gcaguilar.biciradar.core.logNetworkFailure
+import com.gcaguilar.biciradar.core.runCatchingCancellable
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.bearerAuth
@@ -196,7 +197,7 @@ class BiciRadarApiClient(
   }
 
   private suspend fun errorMessage(exception: ResponseException): String {
-    val body = runCatching { exception.response.bodyAsText() }.getOrNull()
+    val body = runCatchingCancellable { exception.response.bodyAsText() }.getOrNull()
     val decoded =
       body
         ?.takeIf { it.isNotBlank() }

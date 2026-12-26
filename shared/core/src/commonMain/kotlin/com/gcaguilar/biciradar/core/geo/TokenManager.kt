@@ -1,6 +1,7 @@
 package com.gcaguilar.biciradar.core.geo
 
 import com.gcaguilar.biciradar.core.geo.InstallationIdentityRepository.Companion.BASE_URL
+import com.gcaguilar.biciradar.core.runCatchingCancellable
 import dev.zacsweers.metro.Inject
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -85,7 +86,7 @@ class TokenManager(
     }
 
     val tokenResponse =
-      runCatching { response.body<TokenRefreshResponse>() }
+      runCatchingCancellable { response.body<TokenRefreshResponse>() }
         .getOrElse { ex ->
           throw GeoError.Unknown(ex)
         }

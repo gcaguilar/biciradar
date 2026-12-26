@@ -25,6 +25,7 @@ import com.gcaguilar.biciradar.mobileui.BiziMobileApp
 import com.gcaguilar.biciradar.mobileui.LocalAndroidStationMapRenderer
 import com.gcaguilar.biciradar.mobileui.navigation.AssistantLaunchRequest
 import com.gcaguilar.biciradar.mobileui.navigation.MobileLaunchRequest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -172,6 +173,7 @@ class MainActivity : ComponentActivity() {
     if (hasBeenStopped) {
       lifecycleScope.launch {
         runCatching { graph.refreshStationDataIfNeeded.execute(forceRefresh = true) }
+          .onFailure { if (it is CancellationException) throw it }
       }
     }
   }
@@ -236,6 +238,7 @@ class MainActivity : ComponentActivity() {
         withContext(Dispatchers.IO) {
           if (shouldUpdateWidgets && WidgetRefreshWorker.hasAnyWidgets(applicationContext)) {
             runCatching { WidgetRefreshWorker.updateAllWidgets(applicationContext) }
+              .onFailure { if (it is CancellationException) throw it }
           }
           runCatching { AndroidDynamicShortcuts.publish(applicationContext, snapshot) }
         }

@@ -40,6 +40,7 @@ import com.google.android.play.core.review.ReviewManagerFactory
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -296,6 +297,7 @@ private class PlaystoreWatchSyncBridge(
         Tasks.await(client.putDataItem(request))
       }
     }.onFailure { error ->
+      if (error is CancellationException) throw error
       Log.w(TAG, "Failed to push favorites snapshot", error)
     }
   }
@@ -317,6 +319,7 @@ private class PlaystoreWatchSyncBridge(
         Tasks.await(client.putDataItem(request))
       }
     }.onFailure { error ->
+      if (error is CancellationException) throw error
       Log.w(TAG, "Failed to push selected city", error)
     }
   }
@@ -345,6 +348,7 @@ private class PlaystoreWatchSyncBridge(
         }
       }
     }.onFailure { error ->
+      if (error is CancellationException) throw error
       Log.w(TAG, "Failed to read favorites snapshot", error)
     }.getOrNull()
   }
@@ -415,6 +419,7 @@ private class PlaystoreWatchMonitoringBridge(
         Tasks.await(client.putDataItem(request))
       }
     }.onFailure { error ->
+      if (error is CancellationException) throw error
       Log.w(TAG, "Failed to publish monitoring sessions", error)
     }
   }
@@ -437,6 +442,7 @@ private class PlaystoreWatchMonitoringBridge(
         }
       }
     }.onFailure { error ->
+      if (error is CancellationException) throw error
       Log.w(TAG, "Failed to send monitoring result", error)
     }
   }

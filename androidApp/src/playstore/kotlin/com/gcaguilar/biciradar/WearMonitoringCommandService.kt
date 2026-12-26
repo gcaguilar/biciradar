@@ -10,6 +10,7 @@ import com.gcaguilar.biciradar.core.WatchMonitoringProtocol
 import com.gcaguilar.biciradar.core.auth.AuthState
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.WearableListenerService
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -37,6 +38,7 @@ class WearMonitoringCommandService : WearableListenerService() {
     CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
       val result =
         runCatching { execute(graph, command) }
+          .onFailure { if (it is CancellationException) throw it }
           .getOrElse {
             WatchMonitoringCommandResult(
               stationId = command.stationId,
@@ -76,6 +78,7 @@ class WearMonitoringCommandService : WearableListenerService() {
         ?: return WatchMonitoringCommandResult(stationId = null, success = false)
     // Este proceso puede ser nuevo: restaura las credenciales antes de mirar el estado.
     runCatching { graph.authProvider.bootstrap() }
+      .onFailure { if (it is CancellationException) throw it }
     if (graph.authProvider.credentialsState.value != AuthState.Authenticated) {
       return WatchMonitoringCommandResult(
         stationId = stationId,

@@ -66,10 +66,10 @@ class DeleteAccountUseCase(
   private suspend fun clearLocalAccountData() {
     // The DB rows are the source of truth; make sure they are loaded even if the
     // user reaches Profile before the startup bootstrap finished.
-    runCatching { localRoutineRepository.bootstrap() }
+    runCatchingCancellable { localRoutineRepository.bootstrap() }
       .onFailure { logger.warn(TAG, "could not load local routines before deletion", it) }
     localRoutineRepository.state.value.forEach { routine ->
-      runCatching { localRoutineRepository.deleteRoutine(routine.id) }
+      runCatchingCancellable { localRoutineRepository.deleteRoutine(routine.id) }
         .onFailure { logger.warn(TAG, "could not delete local routine ${routine.id}", it) }
     }
     routineSyncStore.reset()

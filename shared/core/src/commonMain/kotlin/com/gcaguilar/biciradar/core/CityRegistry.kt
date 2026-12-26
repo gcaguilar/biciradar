@@ -57,7 +57,7 @@ class CityRegistryImpl(
 
   private suspend fun loadRemoteOrFallback(): List<CityCatalogEntry> {
     val remoteCatalog =
-      runCatching {
+      runCatchingCancellable {
         remoteConfigProvider.getString(CITY_REGISTRY_REMOTE_CONFIG_KEY)
       }.onFailure { error ->
         logger.warn(TAG, "Failed to fetch city catalog from remote config", error)
