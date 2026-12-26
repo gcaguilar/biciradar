@@ -670,7 +670,10 @@ class FavoritesRepositoryImpl(
       val before = baseline.stationCategory[stationId]
       val after = local.stationCategory[stationId]
       when {
-        after == null && before != null -> mergedStationCategory.remove(stationId)
+        after == null && before != null -> {
+          mergedStationCategory.remove(stationId)
+        }
+
         after != null && after != before -> {
           if (after != FavoriteCategoryIds.FAVORITE) {
             mergedStationCategory.entries.removeAll { it.value == after }
