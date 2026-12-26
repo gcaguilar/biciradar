@@ -10,17 +10,31 @@ import com.gcaguilar.biciradar.core.compareAppVersionStrings
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import platform.CoreLocation.CLLocationManager
+import platform.CoreLocation.CLLocationManagerDelegateProtocol
 import platform.CoreLocation.kCLAuthorizationStatusAuthorizedAlways
 import platform.CoreLocation.kCLAuthorizationStatusAuthorizedWhenInUse
+import platform.CoreLocation.kCLAuthorizationStatusDenied
+import platform.CoreLocation.kCLAuthorizationStatusNotDetermined
+import platform.CoreLocation.kCLAuthorizationStatusRestricted
 import platform.Foundation.NSURL
 import platform.StoreKit.SKStoreReviewController
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationOpenSettingsURLString
 import platform.UIKit.UISceneActivationStateForegroundActive
 import platform.UIKit.UIWindowScene
+import platform.darwin.NSObject
+import kotlin.coroutines.resume
 
 @Serializable
 private data class ItunesLookupResponse(
@@ -45,16 +59,81 @@ internal class IOSExternalLinksImpl(
   }
 }
 
+@OptIn(ExperimentalForeignApi::class)
 internal class IOSPermissionPrompterImpl : PermissionPrompter {
-  override suspend fun hasLocationPermission(): Boolean {
-    val status = CLLocationManager.authorizationStatus()
-    return status == kCLAuthorizationStatusAuthorizedWhenInUse ||
-      status == kCLAuthorizationStatusAuthorizedAlways
+  private val locationManager = CLLocationManager()
+  private val delegate = AuthorizationDelegate(this)
+  private val requestMutex = Mutex()
+  private var pendingContinuation: CancellableContinuation<Boolean>? = null
+
+  init {
+    locationManager.delegate = delegate
   }
 
-  override suspend fun requestLocationPermission(): Boolean {
-    CLLocationManager().requestWhenInUseAuthorization()
-    return hasLocationPermission()
+  override suspend fun hasLocationPermission(): Boolean =
+    when (locationManager.authorizationStatus) {
+      kCLAuthorizationStatusAuthorizedWhenInUse,
+      kCLAuthorizationStatusAuthorizedAlways,
+      -> true
+
+      else -> false
+    }
+
+  override suspend fun requestLocationPermission(): Boolean =
+    withContext(Dispatchers.Main.immediate) {
+      requestMutex.withLock {
+        when (locationManager.authorizationStatus) {
+          kCLAuthorizationStatusAuthorizedWhenInUse,
+          kCLAuthorizationStatusAuthorizedAlways,
+          -> true
+
+          kCLAuthorizationStatusDenied,
+          kCLAuthorizationStatusRestricted,
+          -> false
+
+          kCLAuthorizationStatusNotDetermined -> awaitAuthorizationChange()
+
+          else -> awaitAuthorizationChange()
+        }
+      }
+    }
+
+  private suspend fun awaitAuthorizationChange(): Boolean =
+    withTimeoutOrNull(AUTHORIZATION_TIMEOUT_MILLIS) {
+      suspendCancellableCoroutine<Boolean> { continuation ->
+        pendingContinuation?.let { previous ->
+          if (previous.isActive) previous.resume(false)
+        }
+        pendingContinuation = continuation
+        continuation.invokeOnCancellation {
+          if (pendingContinuation === continuation) {
+            pendingContinuation = null
+          }
+        }
+        locationManager.requestWhenInUseAuthorization()
+      }
+    } ?: hasLocationPermission()
+
+  private fun onAuthorizationChanged(manager: CLLocationManager) {
+    when (manager.authorizationStatus) {
+      kCLAuthorizationStatusAuthorizedWhenInUse,
+      kCLAuthorizationStatusAuthorizedAlways,
+      -> finishAuthorizationRequest(true)
+
+      kCLAuthorizationStatusDenied,
+      kCLAuthorizationStatusRestricted,
+      -> finishAuthorizationRequest(false)
+
+      else -> Unit
+    }
+  }
+
+  private fun finishAuthorizationRequest(granted: Boolean) {
+    val continuation = pendingContinuation ?: return
+    pendingContinuation = null
+    if (continuation.isActive) {
+      continuation.resume(granted)
+    }
   }
 
   override fun openAppSettings() {
@@ -64,6 +143,20 @@ internal class IOSPermissionPrompterImpl : PermissionPrompter {
       options = emptyMap<Any?, Any>(),
       completionHandler = null,
     )
+  }
+
+  @OptIn(ExperimentalForeignApi::class)
+  private class AuthorizationDelegate(
+    private val prompter: IOSPermissionPrompterImpl,
+  ) : NSObject(),
+    CLLocationManagerDelegateProtocol {
+    override fun locationManagerDidChangeAuthorization(manager: CLLocationManager) {
+      prompter.onAuthorizationChanged(manager)
+    }
+  }
+
+  private companion object {
+    const val AUTHORIZATION_TIMEOUT_MILLIS = 60_000L
   }
 }
 

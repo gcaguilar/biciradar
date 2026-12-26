@@ -51,14 +51,54 @@ class BootstrapSession(
   private val authProvider: AuthProvider,
 ) : SessionBootstrap {
   private val localBootstrapMutex = Mutex()
+  private val executeMutex = Mutex()
+
+  @kotlin.concurrent.Volatile private var localBootstrapped = false
+
+  @kotlin.concurrent.Volatile private var authBootstrapped = false
+
+  @kotlin.concurrent.Volatile private var subscriptionSyncStarted = false
 
   override suspend fun execute() {
-    coroutineScope {
-      val authBootstrap =
-        async(Dispatchers.Default) { ignoreFailures { authProvider.bootstrap() } }
-      bootstrapLocalData()
-      authBootstrap.await()
-      runCatchingCancellable { subscriptionSyncService.start() }
+    executeMutex.withLock {
+      if (localBootstrapped && authBootstrapped && subscriptionSyncStarted) return@withLock
+      coroutineScope {
+        val authBootstrap =
+          if (authBootstrapped) {
+            null
+          } else {
+            async(Dispatchers.Default) {
+              try {
+                authProvider.bootstrap()
+                authBootstrapped = true
+                true
+              } catch (cancellation: CancellationException) {
+                throw cancellation
+              } catch (_: Throwable) {
+                // Auth restore is best effort; local data and anonymous mode still work.
+                false
+              }
+            }
+          }
+        var localFailure: Throwable? = null
+        try {
+          bootstrapLocalData()
+        } catch (cancellation: CancellationException) {
+          throw cancellation
+        } catch (failure: Throwable) {
+          localFailure = failure
+        }
+        // Wait for auth restore before propagating a local failure so a
+        // successful auth bootstrap stays marked done for the next execute.
+        authBootstrap?.await()
+        localFailure?.let { throw it }
+        if (!subscriptionSyncStarted) {
+          val started = runCatchingCancellable { subscriptionSyncService.start() }
+          if (started.isSuccess) {
+            subscriptionSyncStarted = true
+          }
+        }
+      }
     }
   }
 
@@ -71,41 +111,51 @@ class BootstrapSession(
    */
   suspend fun bootstrapLocalData() {
     localBootstrapMutex.withLock {
-      coroutineScope {
-        // Settings is the critical local bootstrap: favorites and the optional
-        // repositories must not prevent recovering from a settings failure.
-        val settingsBootstrap = async(Dispatchers.Default) { settingsRepository.bootstrap() }
-        val favoritesBootstrap = async(Dispatchers.Default) { ignoreFailures { favoritesRepository.bootstrap() } }
-        val alertsBootstrap = async(Dispatchers.Default) { ignoreFailures { savedPlaceAlertsRepository.bootstrap() } }
-        val surfaceSnapshotBootstrap =
-          async(Dispatchers.Default) {
-            ignoreFailures { surfaceSnapshotRepository.bootstrap() }
-          }
-        val routinesBootstrap = async(Dispatchers.Default) { ignoreFailures { routineRepository.bootstrap() } }
+      if (localBootstrapped) return@withLock
+      val allSucceeded =
+        coroutineScope {
+          // Settings is the critical local bootstrap: favorites and the optional
+          // repositories must not prevent recovering from a settings failure.
+          val settingsBootstrap = async(Dispatchers.Default) { settingsRepository.bootstrap() }
+          val favoritesBootstrap =
+            async(Dispatchers.Default) { ignoreFailures { favoritesRepository.bootstrap() } }
+          val alertsBootstrap =
+            async(Dispatchers.Default) { ignoreFailures { savedPlaceAlertsRepository.bootstrap() } }
+          val surfaceSnapshotBootstrap =
+            async(Dispatchers.Default) {
+              ignoreFailures { surfaceSnapshotRepository.bootstrap() }
+            }
+          val routinesBootstrap =
+            async(Dispatchers.Default) { ignoreFailures { routineRepository.bootstrap() } }
 
-        // Surface monitoring restores sessions from the snapshot restored above.
-        surfaceSnapshotBootstrap.await()
-        val monitoringBootstrap =
-          async(Dispatchers.Default) {
-            ignoreFailures { surfaceMonitoringRepository.bootstrap() }
-          }
+          // Surface monitoring restores sessions from the snapshot restored above.
+          val snapshotSucceeded = surfaceSnapshotBootstrap.await()
+          val monitoringBootstrap =
+            async(Dispatchers.Default) {
+              ignoreFailures { surfaceMonitoringRepository.bootstrap() }
+            }
 
-        settingsBootstrap.await()
-        favoritesBootstrap.await()
-        alertsBootstrap.await()
-        routinesBootstrap.await()
-        monitoringBootstrap.await()
+          settingsBootstrap.await()
+          val favoritesSucceeded = favoritesBootstrap.await()
+          val alertsSucceeded = alertsBootstrap.await()
+          val routinesSucceeded = routinesBootstrap.await()
+          val monitoringSucceeded = monitoringBootstrap.await()
+          favoritesSucceeded && alertsSucceeded && snapshotSucceeded && routinesSucceeded && monitoringSucceeded
+        }
+      if (allSucceeded) {
+        localBootstrapped = true
       }
     }
   }
 }
 
-private suspend fun ignoreFailures(block: suspend () -> Unit) {
+private suspend fun ignoreFailures(block: suspend () -> Unit): Boolean =
   try {
     block()
+    true
   } catch (cancellation: CancellationException) {
     throw cancellation
   } catch (_: Throwable) {
     // Non-critical local restore; the app can keep working with the defaults.
+    false
   }
-}

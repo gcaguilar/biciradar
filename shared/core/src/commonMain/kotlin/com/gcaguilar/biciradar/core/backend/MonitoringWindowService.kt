@@ -12,6 +12,8 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Resultado de abrir una ventana de vigilancia en el backend. */
 sealed interface MonitoringWindowStart {
@@ -77,6 +79,11 @@ const val LIVE_ACTIVITY_TOKEN_PERMANENT_FAILURE: Int = 2
 
 private const val MAX_LIVE_ACTIVITY_LOCALE_LENGTH = 64
 
+private data class RegisteredDevice(
+  val request: RegisterDeviceRequest,
+  val authSession: String?,
+)
+
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 @Inject
@@ -86,41 +93,61 @@ class MonitoringWindowServiceImpl(
   private val settingsRepository: SettingsRepository,
   private val deviceTokenProvider: DeviceTokenProvider,
 ) : MonitoringWindowService {
+  private val startMutex = Mutex()
+  private var lastRegisteredDevice: RegisteredDevice? = null
+
   override suspend fun start(
     stationId: String,
     durationSeconds: Int,
     kind: SurfaceMonitoringKind,
     threshold: Int?,
-  ): MonitoringWindowStart {
-    if (authProvider.credentialsState.value != AuthState.Authenticated) {
-      return MonitoringWindowStart.Failed(TripMonitoringFailure.SignInRequired)
+  ): MonitoringWindowStart =
+    startMutex.withLock {
+      if (authProvider.credentialsState.value != AuthState.Authenticated) {
+        lastRegisteredDevice = null
+        return@withLock MonitoringWindowStart.Failed(TripMonitoringFailure.SignInRequired)
+      }
+      // The backend drops alerts for users without a registered device, so bind
+      // this device right before opening the window instead of trusting that an
+      // earlier subscription sync managed to do it. Repeated starts with the
+      // same full registration body and auth session reuse the successful
+      // registration while this service lives.
+      val pushToken =
+        deviceTokenProvider.currentToken()?.takeIf { it.isNotBlank() }
+      if (pushToken == null) {
+        lastRegisteredDevice = null
+        return@withLock MonitoringWindowStart.Failed(TripMonitoringFailure.NotificationsUnavailable)
+      }
+      if (!apiClient.isConfigured) {
+        lastRegisteredDevice = null
+        return@withLock MonitoringWindowStart.Failed(TripMonitoringFailure.BackendUnavailable)
+      }
+      val registrationRequest = deviceTokenProvider.deviceRegistrationRequest(pushToken)
+      val windowId =
+        runCatching {
+          val registered =
+            RegisteredDevice(
+              request = registrationRequest,
+              authSession = authProvider.accessToken(),
+            )
+          if (lastRegisteredDevice != registered) {
+            apiClient.registerDevice(registrationRequest)
+            lastRegisteredDevice = registered
+          }
+          apiClient.startMonitoringWindow(
+            StartMonitoringWindowRequest(
+              cityId = settingsRepository.currentSelectedCity().id,
+              stationId = stationId,
+              kind = kind.toWireKind(),
+              durationSeconds = durationSeconds,
+              threshold = threshold,
+            ),
+          )
+        }.onFailure { if (it is CancellationException) throw it }
+          .getOrNull()
+          ?: return@withLock MonitoringWindowStart.Failed(TripMonitoringFailure.BackendUnavailable)
+      MonitoringWindowStart.Started(windowId)
     }
-    // The backend drops alerts for users without a registered device, so bind
-    // this device right before opening the window instead of trusting that an
-    // earlier subscription sync managed to do it.
-    val pushToken =
-      deviceTokenProvider.currentToken()?.takeIf { it.isNotBlank() }
-        ?: return MonitoringWindowStart.Failed(TripMonitoringFailure.NotificationsUnavailable)
-    if (!apiClient.isConfigured) {
-      return MonitoringWindowStart.Failed(TripMonitoringFailure.BackendUnavailable)
-    }
-    val windowId =
-      runCatching {
-        apiClient.registerDevice(deviceTokenProvider.deviceRegistrationRequest(pushToken))
-        apiClient.startMonitoringWindow(
-          StartMonitoringWindowRequest(
-            cityId = settingsRepository.currentSelectedCity().id,
-            stationId = stationId,
-            kind = kind.toWireKind(),
-            durationSeconds = durationSeconds,
-            threshold = threshold,
-          ),
-        )
-      }.onFailure { if (it is CancellationException) throw it }
-        .getOrNull()
-        ?: return MonitoringWindowStart.Failed(TripMonitoringFailure.BackendUnavailable)
-    return MonitoringWindowStart.Started(windowId)
-  }
 
   override suspend fun cancel(windowId: String) {
     if (!apiClient.isConfigured) return

@@ -11,7 +11,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -58,7 +57,6 @@ class MainActivity : ComponentActivity() {
     registerForActivityResult(
       ActivityResultContracts.RequestMultiplePermissions(),
     ) { results ->
-      refreshNonce += 1
       val granted = results.values.any { it }
       locationPermissionContinuation?.resume(granted)
       locationPermissionContinuation = null
@@ -89,7 +87,6 @@ class MainActivity : ComponentActivity() {
 
   private var launchRequest by mutableStateOf<MobileLaunchRequest?>(null)
   private var assistantLaunchRequest by mutableStateOf<AssistantLaunchRequest?>(null)
-  private var refreshNonce by mutableIntStateOf(0)
   private var startupReady by mutableStateOf(false)
 
   /** Coroutine scope used to observe monitoring and surface snapshots. */
@@ -153,7 +150,6 @@ class MainActivity : ComponentActivity() {
         BiziMobileApp(
           platformBindings = platformBindings,
           graph = graph,
-          refreshKey = refreshNonce,
           launchRequest = launchRequest,
           assistantLaunchRequest = assistantLaunchRequest,
           onSurfaceMonitoringRepositoryReady = { wireMonitoringService() },

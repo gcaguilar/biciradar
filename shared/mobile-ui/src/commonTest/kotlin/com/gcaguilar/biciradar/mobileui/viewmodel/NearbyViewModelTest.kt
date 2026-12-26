@@ -496,6 +496,124 @@ class NearbyViewModelTest {
     }
 
   @Test
+  fun `refresh location permission syncs state without forcing station refresh`() =
+    runTest(dispatcher) {
+      val prompter = NearbyFakePermissionPrompter(granted = false)
+      val stationsRepository = NearbyTestStationsRepository()
+      val viewModel =
+        NearbyViewModel(
+          stationsRepository = stationsRepository,
+          favoritesRepository = NearbyTestFavoritesRepository(),
+          settingsRepository = NearbyTestSettingsRepository(),
+          routeLauncher = NearbyNoOpRouteLauncher,
+          permissionPrompter = prompter,
+          datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
+        )
+
+      viewModel.setActive(true)
+      runCurrent()
+      assertEquals(1, stationsRepository.loadIfNeededCalls)
+
+      prompter.granted = true
+      viewModel.refreshLocationPermission()
+      runCurrent()
+
+      assertEquals(true, viewModel.uiState.value.locationPermissionGranted)
+      assertEquals(false, viewModel.uiState.value.locationPermissionDenied)
+      assertEquals(0, stationsRepository.forceRefreshCalls)
+      assertEquals(1, stationsRepository.loadIfNeededCalls)
+      viewModel.setActive(false)
+    }
+
+  @Test
+  fun `refresh location permission before a decision leaves denied false`() =
+    runTest(dispatcher) {
+      val prompter = NearbyFakePermissionPrompter(granted = false)
+      val viewModel =
+        NearbyViewModel(
+          stationsRepository = NearbyTestStationsRepository(),
+          favoritesRepository = NearbyTestFavoritesRepository(),
+          settingsRepository = NearbyTestSettingsRepository(),
+          routeLauncher = NearbyNoOpRouteLauncher,
+          permissionPrompter = prompter,
+          datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
+        )
+
+      viewModel.refreshLocationPermission()
+      runCurrent()
+
+      assertEquals(false, viewModel.uiState.value.locationPermissionGranted)
+      assertEquals(false, viewModel.uiState.value.locationPermissionDenied)
+    }
+
+  @Test
+  fun `refresh location permission after real denial refreshes once when granted`() =
+    runTest(dispatcher) {
+      val prompter = NearbyFakePermissionPrompter(granted = false)
+      val stationsRepository = NearbyTestStationsRepository()
+      val viewModel =
+        NearbyViewModel(
+          stationsRepository = stationsRepository,
+          favoritesRepository = NearbyTestFavoritesRepository(),
+          settingsRepository = NearbyTestSettingsRepository(),
+          routeLauncher = NearbyNoOpRouteLauncher,
+          permissionPrompter = prompter,
+          datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
+        )
+
+      viewModel.setActive(true)
+      viewModel.onRequestLocationPermission()
+      runCurrent()
+      assertEquals(true, viewModel.uiState.value.locationPermissionDenied)
+
+      prompter.granted = true
+      viewModel.refreshLocationPermission()
+      runCurrent()
+
+      assertEquals(true, viewModel.uiState.value.locationPermissionGranted)
+      assertEquals(false, viewModel.uiState.value.locationPermissionDenied)
+      assertEquals(1, stationsRepository.forceRefreshCalls)
+
+      viewModel.refreshLocationPermission()
+      runCurrent()
+      assertEquals(1, stationsRepository.forceRefreshCalls)
+      viewModel.setActive(false)
+    }
+
+  @Test
+  fun `repeated activation while already active does not launch duplicate work`() =
+    runTest(dispatcher) {
+      val prompter = NearbyFakePermissionPrompter(granted = false)
+      val stationsRepository = NearbyTestStationsRepository()
+      val viewModel =
+        NearbyViewModel(
+          stationsRepository = stationsRepository,
+          favoritesRepository = NearbyTestFavoritesRepository(),
+          settingsRepository = NearbyTestSettingsRepository(),
+          routeLauncher = NearbyNoOpRouteLauncher,
+          permissionPrompter = prompter,
+          datosBiziApi = NearbyNoOpDatosBiziApi,
+          savedPlaceAlertsUseCase = SavedPlaceAlertsUseCase(FakeSavedPlaceAlertsRepository()),
+          savedPlaceAlertsAccessUseCase = signedInAlertsAccess(),
+        )
+
+      viewModel.setActive(true)
+      runCurrent()
+      viewModel.setActive(true)
+      runCurrent()
+
+      assertEquals(1, stationsRepository.loadIfNeededCalls)
+      assertEquals(0, stationsRepository.forceRefreshCalls)
+      viewModel.setActive(false)
+    }
+
+  @Test
   fun `onboarding location denial marks denied state and offers settings`() =
     runTest(dispatcher) {
       val prompter = NearbyFakePermissionPrompter(granted = false)

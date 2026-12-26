@@ -212,7 +212,7 @@ class FavoritesViewModel(
       .stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = null)
 
   private val patternState = MutableStateFlow(FavoritePatternsState())
-  private val patternRefresh = MutableStateFlow(0)
+  private val patternRefresh = MutableStateFlow(PatternRefreshRequest())
   private val patternCache = mutableMapOf<String, CachedPatterns>()
   private var patternsCityId: String? = null
   private var patternsOffered = true
@@ -236,19 +236,31 @@ class FavoritesViewModel(
   /** Loads patterns for Casa/Trabajo only (at most two stations), cached per city with a TTL. */
   private fun observeHomeWorkPatterns() {
     viewModelScope.launch {
+      var appliedRefreshVersion = 0
       combine(
         favoritesManagementUseCase.selectedCity,
         favoritesManagementUseCase.homeStationId,
         favoritesManagementUseCase.workStationId,
         patternRefresh,
-      ) { city, homeId, workId, _ -> city to listOfNotNull(homeId, workId).distinct() }
-        .collectLatest { (city, ids) -> syncPatterns(city, ids) }
+      ) { city, homeId, workId, refresh ->
+        PatternObservation(
+          city = city,
+          ids = listOfNotNull(homeId, workId).distinct(),
+          refresh = refresh,
+        )
+      }.collectLatest { observation ->
+        val forceRefresh =
+          observation.refresh.force && observation.refresh.version > appliedRefreshVersion
+        syncPatterns(observation.city, observation.ids, forceRefresh)
+        if (forceRefresh) appliedRefreshVersion = observation.refresh.version
+      }
     }
   }
 
   private suspend fun syncPatterns(
     city: City,
     ids: List<String>,
+    forceRefresh: Boolean,
   ) {
     if (city.id != patternsCityId) {
       patternsCityId = city.id
@@ -260,7 +272,12 @@ class FavoritesViewModel(
       return
     }
     val now = favoritePatternsUseCase.nowMillis()
-    val missing = ids.filter { id -> patternCache[id]?.let { now - it.fetchedAt >= PATTERN_TTL_MILLIS } != false }
+    val missing =
+      if (forceRefresh) {
+        ids
+      } else {
+        ids.filter { id -> patternCache[id]?.let { now - it.fetchedAt >= PATTERN_TTL_MILLIS } != false }
+      }
     if (missing.isNotEmpty() && patternsOffered) {
       val results =
         coroutineScope {
@@ -327,7 +344,7 @@ class FavoritesViewModel(
   }
 
   fun onRefresh() {
-    patternRefresh.update { it + 1 }
+    patternRefresh.update { it.copy(version = it.version + 1, force = true) }
     viewModelScope.launch {
       favoritesManagementUseCase.forceRefresh()
     }
@@ -530,6 +547,17 @@ class FavoritesViewModel(
 
   private fun workStationId(): String? = favoritesManagementUseCase.workStationId.value
 }
+
+private data class PatternRefreshRequest(
+  val version: Int = 0,
+  val force: Boolean = false,
+)
+
+private data class PatternObservation(
+  val city: City,
+  val ids: List<String>,
+  val refresh: PatternRefreshRequest,
+)
 
 private class CachedPatterns(
   val fetchedAt: Long,

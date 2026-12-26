@@ -5,12 +5,20 @@ import WidgetKit
 
 @MainActor
 final class WatchDashboardModel: ObservableObject {
+    private struct RefreshRequest {
+        var favoriteIds: Set<String>
+        var homeStationId: String?
+        var workStationId: String?
+        var forceRefresh: Bool
+    }
+
     private let graph: any WatchGraphClient
     private let surfaceStore: any WatchSurfaceSnapshotStoring
     @Published private(set) var nearbyStations: [WatchStationSnapshot]
     @Published private(set) var favoriteStations: [WatchStationSnapshot]
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
+    private var pendingRequest: RefreshRequest?
 
     init(
         graph: any WatchGraphClient = BiziWatchGraph.shared,
@@ -29,19 +37,62 @@ final class WatchDashboardModel: ObservableObject {
         workStationId: String? = nil,
         forceRefresh: Bool = false
     ) async {
+        let request = RefreshRequest(
+            favoriteIds: favoriteIds,
+            homeStationId: homeStationId,
+            workStationId: workStationId,
+            forceRefresh: forceRefresh
+        )
+
+        // Synchronous on MainActor before any suspension: an overlapping request is not
+        // dropped; its latest inputs are coalesced into one follow-up pass after the
+        // current refresh completes, so station/snapshot work never overlaps.
+        if isLoading {
+            if var pending = pendingRequest {
+                pending.favoriteIds = request.favoriteIds
+                pending.homeStationId = request.homeStationId
+                pending.workStationId = request.workStationId
+                pending.forceRefresh = pending.forceRefresh || request.forceRefresh
+                pendingRequest = pending
+            } else {
+                pendingRequest = request
+            }
+            return
+        }
+
         withAnimation(.easeOut(duration: 0.18)) {
             isLoading = true
             errorMessage = nil
         }
+
+        var currentRequest: RefreshRequest? = request
+        while let request = currentRequest {
+            pendingRequest = nil
+            await performRefresh(request)
+            currentRequest = pendingRequest
+            pendingRequest = nil
+            if currentRequest != nil {
+                withAnimation(.easeOut(duration: 0.18)) {
+                    errorMessage = nil
+                }
+            }
+        }
+
+        withAnimation(.easeOut(duration: 0.18)) {
+            isLoading = false
+        }
+    }
+
+    private func performRefresh(_ request: RefreshRequest) async {
         do {
-            if forceRefresh, let watchGraph = graph as? BiziWatchGraph {
+            if request.forceRefresh, let watchGraph = graph as? BiziWatchGraph {
                 try await watchGraph.refreshData(forceRefresh: true)
             }
             let nearbyStations = try await graph.nearbyStations(limit: 5)
             let favoriteStations = orderedFavoriteStations(
-                try await graph.favoriteStations(favoriteIds: favoriteIds),
-                homeStationId: homeStationId,
-                workStationId: workStationId
+                try await graph.favoriteStations(favoriteIds: request.favoriteIds),
+                homeStationId: request.homeStationId,
+                workStationId: request.workStationId
             )
             surfaceStore.write(
                 WatchSurfaceSnapshotBundle(
@@ -61,14 +112,11 @@ final class WatchDashboardModel: ObservableObject {
                 errorMessage = friendlyMessage(for: error)
                 nearbyStations = cachedSnapshot?.nearbyStations ?? []
                 favoriteStations = orderedFavoriteStations(
-                    cachedSnapshot?.favoriteStations.filter { favoriteIds.contains($0.id) } ?? [],
-                    homeStationId: homeStationId,
-                    workStationId: workStationId
+                    cachedSnapshot?.favoriteStations.filter { request.favoriteIds.contains($0.id) } ?? [],
+                    homeStationId: request.homeStationId,
+                    workStationId: request.workStationId
                 )
             }
-        }
-        withAnimation(.easeOut(duration: 0.18)) {
-            isLoading = false
         }
     }
 

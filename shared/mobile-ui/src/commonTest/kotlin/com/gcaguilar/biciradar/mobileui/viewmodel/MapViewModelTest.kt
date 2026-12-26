@@ -211,6 +211,27 @@ class MapViewModelTest {
     }
 
   @Test
+  fun `retry forces a refresh even after a failed load`() =
+    runTest(dispatcher) {
+      val stationsRepository = FakeMapStationsRepository()
+      val viewModel =
+        MapViewModel(
+          settingsRepository = FakeMapSettingsRepository(),
+          stationsRepository = stationsRepository,
+          favoritesRepository = FakeMapFavoritesRepository(),
+          routeLauncher = NoOpMapRouteLauncher(),
+          savedPlaceAlertsRepository = FakeSavedPlaceAlertsRepository(),
+        )
+      advanceUntilIdle()
+
+      viewModel.onRetry()
+      advanceUntilIdle()
+
+      assertEquals(0, stationsRepository.loadIfNeededCalls)
+      assertEquals(1, stationsRepository.forceRefreshCalls)
+    }
+
+  @Test
   fun `quick route follows the trip mode`() =
     runTest(dispatcher) {
       val settingsRepository = FakeMapSettingsRepository()
@@ -444,10 +465,16 @@ private class FakeMapSettingsRepository(
 
 private class FakeMapStationsRepository : StationsRepository {
   override val state = kotlinx.coroutines.flow.MutableStateFlow(StationsState())
+  var loadIfNeededCalls = 0
+  var forceRefreshCalls = 0
 
-  override suspend fun loadIfNeeded() = Unit
+  override suspend fun loadIfNeeded() {
+    loadIfNeededCalls++
+  }
 
-  override suspend fun forceRefresh() = Unit
+  override suspend fun forceRefresh() {
+    forceRefreshCalls++
+  }
 
   override suspend fun refreshAvailability(stationIds: List<String>) = Unit
 

@@ -8,12 +8,17 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -22,6 +27,18 @@ import okio.Path.Companion.toPath
 import kotlin.random.Random
 
 private const val ALERT_COOLDOWN_MILLIS = 60L * 60L * 1000L
+
+private val defaultSavedPlaceAlertsMutationMutex = Mutex()
+
+private data class LoadedAlertRules(
+  val rules: List<SavedPlaceAlertRule>,
+  val pendingLegacy: List<SavedPlaceAlertRule>?,
+)
+
+class SavedPlaceAlertsPersistenceException(
+  message: String,
+  cause: Throwable? = null,
+) : Exception(message, cause)
 
 interface SavedPlaceAlertsRepository {
   val rules: StateFlow<List<SavedPlaceAlertRule>>
@@ -66,39 +83,61 @@ interface SavedPlaceAlertsRepository {
     target: SavedPlaceAlertTarget,
     condition: SavedPlaceAlertCondition,
     enabled: Boolean = true,
-  ): CreateAlertResult {
-    rulesForStation(target.stationId, target.cityId)
-      .firstOrNull { it.condition == condition }
-      ?.let { return CreateAlertResult.Duplicate(it) }
-    val rule =
-      SavedPlaceAlertRule(
-        id = newSavedPlaceAlertRuleId(),
-        target = target,
-        condition = condition,
-        isEnabled = enabled,
-      )
-    replaceAll(currentRules() + rule)
-    return CreateAlertResult.Created(rule)
-  }
+  ): CreateAlertResult =
+    defaultSavedPlaceAlertsMutationMutex.withLock {
+      rulesForStation(target.stationId, target.cityId)
+        .firstOrNull { it.condition == condition }
+        ?.let { return@withLock CreateAlertResult.Duplicate(it) }
+      val rule =
+        SavedPlaceAlertRule(
+          id = newSavedPlaceAlertRuleId(),
+          target = target,
+          condition = condition,
+          isEnabled = enabled,
+        )
+      replaceAll(currentRules() + rule)
+      CreateAlertResult.Created(rule)
+    }
 
   /** Changes the condition of one alert, keeping its id. Rejects exact duplicates. */
   suspend fun updateRuleCondition(
     ruleId: String,
     condition: SavedPlaceAlertCondition,
-  ): CreateAlertResult? {
-    val current = currentRules()
-    val rule = current.firstOrNull { it.id == ruleId } ?: return null
-    current
-      .firstOrNull {
-        it.id != ruleId &&
-          it.target.stationId == rule.target.stationId &&
-          it.target.cityId == rule.target.cityId &&
-          it.condition == condition
-      }?.let { return CreateAlertResult.Duplicate(it) }
-    val updated = rule.copy(condition = condition, lastConditionMatched = false)
-    replaceAll(current.map { if (it.id == ruleId) updated else it })
-    return CreateAlertResult.Created(updated)
-  }
+  ): CreateAlertResult? =
+    defaultSavedPlaceAlertsMutationMutex.withLock {
+      val current = currentRules()
+      val rule = current.firstOrNull { it.id == ruleId } ?: return@withLock null
+      current
+        .firstOrNull {
+          it.id != ruleId &&
+            it.target.stationId == rule.target.stationId &&
+            it.target.cityId == rule.target.cityId &&
+            it.condition == condition
+        }?.let { return@withLock CreateAlertResult.Duplicate(it) }
+      val updated = rule.copy(condition = condition, lastConditionMatched = false)
+      replaceAll(current.map { if (it.id == ruleId) updated else it })
+      CreateAlertResult.Created(updated)
+    }
+
+  /**
+   * Reads the current rules, evaluates them, and persists the updated result.
+   *
+   * Default implementations serialize the whole read-evaluate-write cycle with
+   * a shared mutex; persistent repositories override this with their own lock.
+   */
+  suspend fun evaluateAndReplace(
+    evaluate: (List<SavedPlaceAlertRule>) -> SavedPlaceAlertEvaluation,
+  ): SavedPlaceAlertEvaluation =
+    defaultSavedPlaceAlertsMutationMutex.withLock {
+      bootstrap()
+      val rules = currentRules()
+      if (rules.isEmpty()) {
+        return@withLock SavedPlaceAlertEvaluation(updatedRules = emptyList(), triggers = emptyList())
+      }
+      val evaluation = evaluate(rules)
+      replaceAll(evaluation.updatedRules)
+      evaluation
+    }
 }
 
 sealed interface CreateAlertResult {
@@ -129,7 +168,13 @@ class SavedPlaceAlertsRepositoryImpl(
 ) : SavedPlaceAlertsRepository {
   private val mutableRules = MutableStateFlow<List<SavedPlaceAlertRule>>(emptyList())
 
+  /** Serializes all read-modify-write mutations and persistence. */
+  private val mutex = Mutex()
+
   @kotlin.concurrent.Volatile private var bootstrapped = false
+
+  /** Legacy rules loaded in memory whose DB migration failed and must be retried. */
+  private var pendingLegacyMigration: List<SavedPlaceAlertRule>? = null
 
   override val rules: StateFlow<List<SavedPlaceAlertRule>> = mutableRules.asStateFlow()
 
@@ -140,8 +185,39 @@ class SavedPlaceAlertsRepositoryImpl(
           .getAllSavedPlaceAlertRules()
           .asFlow()
           .mapToList(Dispatchers.Default)
-          .collect { rows ->
-            mutableRules.value = rows.mapNotNull { it.toRule() }.sortedBy { it.id }
+          .collect {
+            mutex.withLock {
+              // An emission can carry rows read before a local write completed.
+              // Re-read the latest DB state under the mutation lock so stale
+              // flow emissions never overwrite newer in-memory rules.
+              val latest = withContext(Dispatchers.Default) { readFromDatabase() } ?: return@withLock
+              val pendingLegacy = pendingLegacyMigration
+              if (pendingLegacy != null) {
+                // Legacy rules live in memory but DB migration failed. Retry it
+                // instead of letting an empty DB emission wipe the in-memory rules.
+                val target =
+                  if (latest.isNotEmpty()) {
+                    mergePendingLegacyWithDatabase(pendingLegacy, latest)
+                  } else {
+                    pendingLegacy
+                  }
+                val migrated =
+                  withContext(Dispatchers.Default + NonCancellable) {
+                    runCatchingCancellable {
+                      writeRulesToDatabase(target)
+                      deleteLegacyFile()
+                    }.isSuccess
+                  }
+                if (!migrated) {
+                  pendingLegacyMigration = target
+                  return@withLock
+                }
+                pendingLegacyMigration = null
+                mutableRules.value = target.sortedBy { it.id }
+              } else {
+                mutableRules.value = latest.sortedBy { it.id }
+              }
+            }
           }
       }
     }
@@ -149,7 +225,14 @@ class SavedPlaceAlertsRepositoryImpl(
 
   override suspend fun bootstrap() {
     if (bootstrapped) return
-    mutableRules.value = readPersistedRules().sortedBy { it.id }
+    mutex.withLock { ensureBootstrappedLocked() }
+  }
+
+  private suspend fun ensureBootstrappedLocked() {
+    if (bootstrapped) return
+    val loaded = withContext(Dispatchers.Default) { loadPersistedRules() }
+    pendingLegacyMigration = loaded.pendingLegacy
+    mutableRules.value = loaded.rules.sortedBy { it.id }
     bootstrapped = true
   }
 
@@ -163,84 +246,188 @@ class SavedPlaceAlertsRepositoryImpl(
     condition: SavedPlaceAlertCondition,
     enabled: Boolean,
   ) {
-    if (!bootstrapped) bootstrap()
-    val updated =
-      mutableRules.value.filterNot { it.target.identityKey() == target.identityKey() } +
-        SavedPlaceAlertRule(
-          id = target.identityKey(),
-          target = target,
-          condition = condition,
-          isEnabled = enabled,
-        )
-    persist(updated.sortedBy { it.id })
+    mutex.withLock {
+      ensureBootstrappedLocked()
+      val updated =
+        mutableRules.value.filterNot { it.target.identityKey() == target.identityKey() } +
+          SavedPlaceAlertRule(
+            id = target.identityKey(),
+            target = target,
+            condition = condition,
+            isEnabled = enabled,
+          )
+      persistLocked(updated)
+    }
   }
 
   override suspend fun removeRule(ruleId: String) {
-    if (!bootstrapped) bootstrap()
-    persist(mutableRules.value.filterNot { it.id == ruleId })
+    mutex.withLock {
+      ensureBootstrappedLocked()
+      persistLocked(mutableRules.value.filterNot { it.id == ruleId })
+    }
   }
 
   override suspend fun removeRuleForTarget(target: SavedPlaceAlertTarget) {
-    removeRule(target.identityKey())
+    mutex.withLock {
+      ensureBootstrappedLocked()
+      persistLocked(mutableRules.value.filterNot { it.id == target.identityKey() })
+    }
   }
 
   override suspend fun removeRulesForCity(cityId: String) {
-    if (!bootstrapped) bootstrap()
-    persist(mutableRules.value.filterNot { rule -> rule.target.cityId == cityId })
+    mutex.withLock {
+      ensureBootstrappedLocked()
+      persistLocked(mutableRules.value.filterNot { rule -> rule.target.cityId == cityId })
+    }
   }
 
   override suspend fun setRuleEnabled(
     ruleId: String,
     enabled: Boolean,
   ) {
-    if (!bootstrapped) bootstrap()
-    persist(
-      mutableRules.value.map { rule ->
-        if (rule.id == ruleId) rule.copy(isEnabled = enabled) else rule
-      },
-    )
-  }
-
-  override suspend fun replaceAll(rules: List<SavedPlaceAlertRule>) {
-    if (!bootstrapped) bootstrap()
-    persist(rules.sortedBy { it.id })
-  }
-
-  private fun alertsPath() = "${storageDirectoryProvider.rootPath}/saved_place_alerts.json".toPath()
-
-  private fun persist(rules: List<SavedPlaceAlertRule>) {
-    if (database != null) {
-      if (persistToDatabase(rules)) {
-        deleteLegacyFile()
-      }
-    } else {
-      persistToFile(rules)
-      mutableRules.value = rules
+    mutex.withLock {
+      ensureBootstrappedLocked()
+      persistLocked(
+        mutableRules.value.map { rule ->
+          if (rule.id == ruleId) rule.copy(isEnabled = enabled) else rule
+        },
+      )
     }
   }
 
-  private fun readPersistedRules(): List<SavedPlaceAlertRule> {
-    if (database == null) return readFromFile()
+  override suspend fun replaceAll(rules: List<SavedPlaceAlertRule>) {
+    mutex.withLock {
+      ensureBootstrappedLocked()
+      persistLocked(rules)
+    }
+  }
+
+  override suspend fun createRule(
+    target: SavedPlaceAlertTarget,
+    condition: SavedPlaceAlertCondition,
+    enabled: Boolean,
+  ): CreateAlertResult =
+    mutex.withLock {
+      ensureBootstrappedLocked()
+      val current = mutableRules.value
+      current
+        .firstOrNull {
+          it.target.stationId == target.stationId &&
+            it.target.cityId == target.cityId &&
+            it.condition == condition
+        }?.let { return@withLock CreateAlertResult.Duplicate(it) }
+      val rule =
+        SavedPlaceAlertRule(
+          id = newSavedPlaceAlertRuleId(),
+          target = target,
+          condition = condition,
+          isEnabled = enabled,
+        )
+      persistLocked(current + rule)
+      CreateAlertResult.Created(rule)
+    }
+
+  override suspend fun updateRuleCondition(
+    ruleId: String,
+    condition: SavedPlaceAlertCondition,
+  ): CreateAlertResult? =
+    mutex.withLock {
+      ensureBootstrappedLocked()
+      val current = mutableRules.value
+      val rule = current.firstOrNull { it.id == ruleId } ?: return@withLock null
+      current
+        .firstOrNull {
+          it.id != ruleId &&
+            it.target.stationId == rule.target.stationId &&
+            it.target.cityId == rule.target.cityId &&
+            it.condition == condition
+        }?.let { return@withLock CreateAlertResult.Duplicate(it) }
+      val updated = rule.copy(condition = condition, lastConditionMatched = false)
+      persistLocked(current.map { if (it.id == ruleId) updated else it })
+      CreateAlertResult.Created(updated)
+    }
+
+  override suspend fun evaluateAndReplace(
+    evaluate: (List<SavedPlaceAlertRule>) -> SavedPlaceAlertEvaluation,
+  ): SavedPlaceAlertEvaluation =
+    mutex.withLock {
+      ensureBootstrappedLocked()
+      val current = mutableRules.value
+      if (current.isEmpty()) {
+        return@withLock SavedPlaceAlertEvaluation(updatedRules = emptyList(), triggers = emptyList())
+      }
+      val evaluation = evaluate(current)
+      persistLocked(evaluation.updatedRules)
+      evaluation
+    }
+
+  private fun alertsPath() = "${storageDirectoryProvider.rootPath}/saved_place_alerts.json".toPath()
+
+  private suspend fun persistLocked(rules: List<SavedPlaceAlertRule>) {
+    val sorted = rules.sortedBy { it.id }
+    withContext(Dispatchers.Default + NonCancellable) {
+      if (database != null) {
+        try {
+          writeRulesToDatabase(sorted)
+        } catch (error: CancellationException) {
+          throw error
+        } catch (error: Exception) {
+          throw SavedPlaceAlertsPersistenceException(
+            "Failed to persist saved place alerts to database",
+            error,
+          )
+        }
+        deleteLegacyFile()
+      } else {
+        try {
+          persistToFile(sorted)
+        } catch (error: CancellationException) {
+          throw error
+        } catch (error: Exception) {
+          throw SavedPlaceAlertsPersistenceException(
+            "Failed to persist saved place alerts file",
+            error,
+          )
+        }
+      }
+    }
+    pendingLegacyMigration = null
+    mutableRules.value = sorted
+  }
+
+  private fun loadPersistedRules(): LoadedAlertRules {
+    if (database == null) return LoadedAlertRules(readFromFile(), pendingLegacy = null)
     val dbRules = readFromDatabase().orEmpty()
     val legacyRules = readFromFile()
     val dbHasData = dbRules.isNotEmpty()
     val legacyHasData = legacyRules.isNotEmpty()
 
-    if (!legacyHasData) return dbRules
+    if (!legacyHasData) return LoadedAlertRules(dbRules, pendingLegacy = null)
     if (dbHasData) {
       if (dbRules == legacyRules) {
         deleteLegacyFile()
       }
-      return dbRules
+      return LoadedAlertRules(dbRules, pendingLegacy = null)
     }
 
     // One-time migration: legacy JSON -> DB. Delete legacy only after successful write.
-    val migrated = persistToDatabase(legacyRules)
-    if (migrated) {
+    val migrated = runCatchingCancellable { writeRulesToDatabase(legacyRules) }.isSuccess
+    return if (migrated) {
       deleteLegacyFile()
-      return legacyRules
+      LoadedAlertRules(legacyRules, pendingLegacy = null)
+    } else {
+      LoadedAlertRules(legacyRules, pendingLegacy = legacyRules)
     }
-    return legacyRules
+  }
+
+  private fun mergePendingLegacyWithDatabase(
+    pending: List<SavedPlaceAlertRule>,
+    database: List<SavedPlaceAlertRule>,
+  ): List<SavedPlaceAlertRule> {
+    val byId = linkedMapOf<String, SavedPlaceAlertRule>()
+    database.forEach { rule -> byId[rule.id] = rule }
+    pending.forEach { rule -> byId.putIfAbsent(rule.id, rule) }
+    return byId.values.sortedBy { it.id }
   }
 
   private fun readFromFile(): List<SavedPlaceAlertRule> {
@@ -264,31 +451,29 @@ class SavedPlaceAlertsRepositoryImpl(
     }.getOrNull()
   }
 
-  private fun persistToDatabase(rules: List<SavedPlaceAlertRule>): Boolean {
-    val db = database ?: return false
-    return runCatching {
-      db.transaction {
-        db.biciradarQueries.deleteAllSavedPlaceAlertRules()
-        rules.forEach { rule ->
-          val params = rule.toRelationalRow()
-          db.biciradarQueries.upsertSavedPlaceAlertRule(
-            id = params.id,
-            targetKind = params.targetKind,
-            targetStationId = params.targetStationId,
-            targetCityId = params.targetCityId,
-            targetStationName = params.targetStationName,
-            targetCategoryId = params.targetCategoryId,
-            targetCategoryLabel = params.targetCategoryLabel,
-            conditionKind = params.conditionKind,
-            conditionThreshold = params.conditionThreshold,
-            isEnabled = if (rule.isEnabled) 1L else 0L,
-            lastTriggeredEpoch = rule.lastTriggeredEpoch,
-            lastConditionMatched = if (rule.lastConditionMatched) 1L else 0L,
-            lastObservedValue = rule.lastObservedValue?.toLong(),
-          )
-        }
+  private fun writeRulesToDatabase(rules: List<SavedPlaceAlertRule>) {
+    val db = database ?: error("Database is not configured")
+    db.transaction {
+      db.biciradarQueries.deleteAllSavedPlaceAlertRules()
+      rules.forEach { rule ->
+        val params = rule.toRelationalRow()
+        db.biciradarQueries.upsertSavedPlaceAlertRule(
+          id = params.id,
+          targetKind = params.targetKind,
+          targetStationId = params.targetStationId,
+          targetCityId = params.targetCityId,
+          targetStationName = params.targetStationName,
+          targetCategoryId = params.targetCategoryId,
+          targetCategoryLabel = params.targetCategoryLabel,
+          conditionKind = params.conditionKind,
+          conditionThreshold = params.conditionThreshold,
+          isEnabled = if (rule.isEnabled) 1L else 0L,
+          lastTriggeredEpoch = rule.lastTriggeredEpoch,
+          lastConditionMatched = if (rule.lastConditionMatched) 1L else 0L,
+          lastObservedValue = rule.lastObservedValue?.toLong(),
+        )
       }
-    }.isSuccess
+    }
   }
 
   private fun persistToFile(rules: List<SavedPlaceAlertRule>) {

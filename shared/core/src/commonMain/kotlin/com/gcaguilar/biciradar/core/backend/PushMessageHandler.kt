@@ -45,10 +45,12 @@ class PushMessageHandler(
 
     val terminal = terminalMonitoringUpdate(message)
     val session = surfaceMonitoringRepository.sessionFor(message.stationId)
-    if (terminal != null && shouldCompleteMonitoring(message, session)) {
+    if (terminal != null && session != null && shouldCompleteMonitoring(message, session)) {
       val alternativeName = alternative?.let { alt -> resolveStationName(alt.stationId) }
-      surfaceMonitoringRepository.completeMonitoringFromPush(
+      surfaceMonitoringRepository.completeMonitoringFromPushIfActive(
         stationId = message.stationId,
+        expectedWindowId = session.windowId,
+        expectedStartedAtEpoch = session.startedAtEpoch,
         status = terminal.status,
         bikesAvailable = terminal.bikesAvailable,
         docksAvailable = terminal.docksAvailable,

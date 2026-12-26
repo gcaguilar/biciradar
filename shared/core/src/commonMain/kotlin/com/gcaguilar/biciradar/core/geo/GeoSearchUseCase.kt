@@ -8,15 +8,20 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * Executes a geographic place search against datosbizi.com.
  *
  * Deduplication: if a search for the exact same (normalized) query is
  * already in-flight, the second caller waits and reuses the result.
- * This is enforced via a per-key Mutex (one slot — not a full cache).
+ * This is enforced via a single-flight per-key map (one slot — not a full cache).
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -26,44 +31,106 @@ class GeoSearchUseCase(
   @param:GoogleMapsApiKey private val googleMapsApiKey: String?,
   private val logger: Logger = com.gcaguilar.biciradar.core.NoOpLogger,
 ) {
-  private val inFlight = mutableMapOf<String, Mutex>()
-  private val inFlightLock = Mutex()
+  private data class SearchCache(
+    val key: String,
+    val result: List<GeoResult>,
+  )
 
-  @kotlin.concurrent.Volatile
-  private var lastKey: String? = null
-
-  @kotlin.concurrent.Volatile
-  private var lastResult: List<GeoResult>? = null
+  private val lock = Mutex()
+  private val inFlight = mutableMapOf<String, CompletableDeferred<List<GeoResult>>>()
+  private var cache: SearchCache? = null
 
   /**
    * @param query Raw user input (will be trimmed + lowercased for dedup purposes).
    */
   suspend fun execute(query: String): List<GeoResult> {
-    val key = normalizeSearchKey(query)
-    if (key.isBlank()) return emptyList()
+    val normalizedQuery = normalizeSearchKey(query)
+    val dedupKey = normalizedQuery.lowercase()
+    if (dedupKey.isBlank()) return emptyList()
 
-    // Return cached result immediately if the key matches the last completed search
-    if (key == lastKey) lastResult?.let { return it }
-
-    val mutex =
-      inFlightLock.withLock {
-        inFlight.getOrPut(key) { Mutex() }
-      }
-
-    return mutex
-      .withLock {
-        // Another coroutine may have completed the same search while we waited
-        if (key == lastKey) {
-          lastResult ?: fetchAndCache(key)
-        } else {
-          fetchAndCache(key)
+    while (true) {
+      val outcome =
+        lock.withLock {
+          cache?.takeIf { it.key == dedupKey }?.let { return@withLock Outcome.Cached(it.result) }
+          inFlight[dedupKey]?.let { return@withLock Outcome.Wait(it) }
+          val owned = CompletableDeferred<List<GeoResult>>()
+          inFlight[dedupKey] = owned
+          Outcome.Owned(owned)
         }
-      }.also {
-        inFlightLock.withLock { inFlight.remove(key) }
+
+      when (outcome) {
+        is Outcome.Cached -> {
+          return outcome.result
+        }
+
+        is Outcome.Owned -> {
+          return runOwned(dedupKey, normalizedQuery, outcome.deferred)
+        }
+
+        is Outcome.Wait -> {
+          try {
+            return outcome.deferred.await()
+          } catch (cancelled: CancellationException) {
+            // Our own cancellation must propagate; an owner cancellation is retried.
+            currentCoroutineContext().ensureActive()
+            continue
+          }
+        }
       }
+    }
   }
 
-  private suspend fun fetchAndCache(key: String): List<GeoResult> {
+  private suspend fun runOwned(
+    cacheKey: String,
+    query: String,
+    deferred: CompletableDeferred<List<GeoResult>>,
+  ): List<GeoResult> =
+    try {
+      val result = fetch(query)
+      withContext(NonCancellable) {
+        lock.withLock {
+          cache = SearchCache(cacheKey, result)
+          if (inFlight[cacheKey] === deferred) inFlight.remove(cacheKey)
+        }
+      }
+      deferred.complete(result)
+      result
+    } catch (cancelled: CancellationException) {
+      clearInFlight(cacheKey, deferred)
+      deferred.completeExceptionally(cancelled)
+      throw cancelled
+    } catch (error: Throwable) {
+      clearInFlight(cacheKey, deferred)
+      deferred.completeExceptionally(error)
+      throw error
+    }
+
+  private suspend fun clearInFlight(
+    key: String,
+    deferred: CompletableDeferred<List<GeoResult>>,
+  ) {
+    withContext(NonCancellable) {
+      lock.withLock {
+        if (inFlight[key] === deferred) inFlight.remove(key)
+      }
+    }
+  }
+
+  private sealed interface Outcome {
+    data class Cached(
+      val result: List<GeoResult>,
+    ) : Outcome
+
+    data class Owned(
+      val deferred: CompletableDeferred<List<GeoResult>>,
+    ) : Outcome
+
+    data class Wait(
+      val deferred: CompletableDeferred<List<GeoResult>>,
+    ) : Outcome
+  }
+
+  private suspend fun fetch(key: String): List<GeoResult> {
     val candidateQueries = buildCandidateQueries(key)
     var lastError: Throwable? = null
 
@@ -84,10 +151,7 @@ class GeoSearchUseCase(
         }
 
       if (result.isNotEmpty()) {
-        val deduplicated = deduplicateResults(result)
-        lastKey = key
-        lastResult = deduplicated
-        return deduplicated
+        return deduplicateResults(result)
       }
     }
 
@@ -98,15 +162,10 @@ class GeoSearchUseCase(
         originalError = lastError ?: GeoError.Server(404, "No search results"),
       )
     if (fallback != null) {
-      val deduplicated = deduplicateResults(fallback)
-      lastKey = key
-      lastResult = deduplicated
-      return deduplicated
+      return deduplicateResults(fallback)
     }
 
     if (lastError != null) throw lastError
-    lastKey = key
-    lastResult = emptyList()
     return emptyList()
   }
 

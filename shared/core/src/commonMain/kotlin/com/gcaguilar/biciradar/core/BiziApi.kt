@@ -5,8 +5,15 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -81,62 +88,80 @@ class GbfsBiziApi(
   private val vehicleTypePropulsionCache = mutableMapOf<String, Map<String, String>>()
   private val vehicleTypePropulsionLock = Mutex()
 
-  private val gbfsDiscoveryUrl: String
-    get() = settingsRepository?.currentSelectedCity()?.gbfsDiscoveryUrl ?: configuration.gbfsDiscoveryUrl
+  private data class GbfsTarget(
+    val cacheKey: String,
+    val discoveryUrl: String,
+  )
+
+  private fun currentTarget(): GbfsTarget {
+    val city = settingsRepository?.currentSelectedCity()
+    return GbfsTarget(
+      cacheKey = city?.id ?: configuration.gbfsDiscoveryUrl,
+      discoveryUrl = city?.gbfsDiscoveryUrl ?: configuration.gbfsDiscoveryUrl,
+    )
+  }
 
   override suspend fun fetchStations(origin: GeoPoint): List<Station> {
-    val discovery = httpClient.get(gbfsDiscoveryUrl).body<GbfsDiscoveryEnvelope>()
-    val stationInfoUrl =
-      discovery.data.feeds
-        .firstOrNull { it.name == "station_information" }
-        ?.url
-        ?: error("No station_information feed found")
-    val stationStatusUrl =
-      discovery.data.feeds
-        .firstOrNull { it.name == "station_status" }
-        ?.url
-        ?: error("No station_status feed found")
+    val target = currentTarget()
+    return try {
+      val discovery =
+        discoveryFor(target) ?: error("No GBFS discovery feed found for ${target.cacheKey}")
+      val stationInfoUrl =
+        discovery.data.feeds
+          .firstOrNull { it.name == "station_information" }
+          ?.url
+          ?: error("No station_information feed found")
+      val stationStatusUrl =
+        discovery.data.feeds
+          .firstOrNull { it.name == "station_status" }
+          ?.url
+          ?: error("No station_status feed found")
 
-    val stationInfo = httpClient.get(stationInfoUrl).body<GbfsStationInfoEnvelope>()
-    val stationStatus = httpClient.get(stationStatusUrl).body<GbfsStationStatusEnvelope>()
-    val cacheKey = settingsRepository?.currentSelectedCity()?.id ?: gbfsDiscoveryUrl
-    val propulsion = resolveVehicleTypePropulsion(discovery, cacheKey)
+      val stationInfo = httpClient.get(stationInfoUrl).body<GbfsStationInfoEnvelope>()
+      val stationStatus = httpClient.get(stationStatusUrl).body<GbfsStationStatusEnvelope>()
+      val propulsion = resolveVehicleTypePropulsion(discovery, target)
 
-    val statusById = stationStatus.data.stations.associateBy { it.stationId }
+      val statusById = stationStatus.data.stations.associateBy { it.stationId }
 
-    return stationInfo.data.stations
-      .mapNotNull { info ->
-        // Some feeds publish unplaced stations at (0, 0); they would distort the map.
-        if (info.latitude == 0.0 && info.longitude == 0.0) return@mapNotNull null
-        val status = statusById[info.stationId] ?: return@mapNotNull null
-        val location = GeoPoint(info.latitude, info.longitude)
-        val (ebikesCount, regularBikesCount) = status.bikeBreakdown(propulsion)
+      stationInfo.data.stations
+        .mapNotNull { info ->
+          // Some feeds publish unplaced stations at (0, 0); they would distort the map.
+          if (info.latitude == 0.0 && info.longitude == 0.0) return@mapNotNull null
+          val status = statusById[info.stationId] ?: return@mapNotNull null
+          val location = GeoPoint(info.latitude, info.longitude)
+          val (ebikesCount, regularBikesCount) = status.bikeBreakdown(propulsion)
 
-        Station(
-          id = info.stationId,
-          name = info.name,
-          address = info.address ?: info.name,
-          location = location,
-          bikesAvailable = status.bikesAvailable,
-          slotsFree = status.numDocksAvailable,
-          distanceMeters = distanceBetween(origin, location),
-          sourceLabel = "GBFS",
-          ebikesAvailable = ebikesCount,
-          regularBikesAvailable = regularBikesCount,
-          updatedAtEpoch = gbfsTimestampToEpochMillis(status.lastReported),
-        )
-      }.sortedBy(Station::distanceMeters)
+          Station(
+            id = info.stationId,
+            name = info.name,
+            address = info.address ?: info.name,
+            location = location,
+            bikesAvailable = status.bikesAvailable,
+            slotsFree = status.numDocksAvailable,
+            distanceMeters = distanceBetween(origin, location),
+            sourceLabel = "GBFS",
+            ebikesAvailable = ebikesCount,
+            regularBikesAvailable = regularBikesCount,
+            updatedAtEpoch = gbfsTimestampToEpochMillis(status.lastReported),
+          )
+        }.sortedBy(Station::distanceMeters)
+    } catch (cancelled: CancellationException) {
+      throw cancelled
+    } catch (error: Throwable) {
+      withContext(NonCancellable) { invalidateCaches(target) }
+      throw error
+    }
   }
 
   override suspend fun fetchAvailability(stationIds: List<String>): Map<String, StationAvailability> {
-    val cacheKey = settingsRepository?.currentSelectedCity()?.id ?: gbfsDiscoveryUrl
+    val target = currentTarget()
     return try {
-      val discovery = discoveryFor(cacheKey) ?: return emptyMap()
+      val discovery = discoveryFor(target) ?: return emptyMap()
       val stationStatusUrl =
         discovery.data.feeds
           .firstOrNull { it.name == "station_status" }
           ?.url ?: return emptyMap()
-      val propulsion = resolveVehicleTypePropulsion(discovery, cacheKey)
+      val propulsion = resolveVehicleTypePropulsion(discovery, target)
       val stationStatus = httpClient.get(stationStatusUrl).body<GbfsStationStatusEnvelope>()
       val statusById = stationStatus.data.stations.associateBy { it.stationId }
 
@@ -156,24 +181,29 @@ class GbfsBiziApi(
     } catch (cancelled: CancellationException) {
       throw cancelled
     } catch (e: Exception) {
-      invalidateCaches(cacheKey)
-      logger.logNetworkFailure("GbfsBiziApi", "Failed to fetch availability for $cacheKey", e)
+      withContext(NonCancellable) { invalidateCaches(target) }
+      logger.logNetworkFailure("GbfsBiziApi", "Failed to fetch availability for ${target.cacheKey}", e)
       emptyMap()
     }
   }
 
   /** Resolves and caches the discovery document; the feeds rarely change. */
-  private suspend fun discoveryFor(cacheKey: String): GbfsDiscoveryEnvelope? {
-    discoveryCacheLock.withLock { discoveryCache[cacheKey]?.let { return it } }
-    val discovery =
-      runCatchingCancellable {
-        httpClient.get(gbfsDiscoveryUrl).body<GbfsDiscoveryEnvelope>()
-      }.onFailure { error ->
-        logger.logNetworkFailure("GbfsBiziApi", "Failed to resolve GBFS discovery for $cacheKey", error)
-      }.getOrNull() ?: return null
-    discoveryCacheLock.withLock { discoveryCache[cacheKey] = discovery }
-    return discovery
-  }
+  private suspend fun discoveryFor(target: GbfsTarget): GbfsDiscoveryEnvelope? =
+    discoveryCacheLock.withLock {
+      discoveryCache[target.cacheKey]?.let { return@withLock it }
+      val discovery =
+        runCatchingCancellable {
+          httpClient.get(target.discoveryUrl).body<GbfsDiscoveryEnvelope>()
+        }.onFailure { error ->
+          logger.logNetworkFailure(
+            "GbfsBiziApi",
+            "Failed to resolve GBFS discovery for ${target.cacheKey}",
+            error,
+          )
+        }.getOrNull() ?: return@withLock null
+      discoveryCache[target.cacheKey] = discovery
+      discovery
+    }
 
   /**
    * Maps `vehicle_type_id` to its GBFS `propulsion_type`. Official feeds keep
@@ -182,23 +212,32 @@ class GbfsBiziApi(
    */
   private suspend fun resolveVehicleTypePropulsion(
     discovery: GbfsDiscoveryEnvelope,
-    cacheKey: String,
-  ): Map<String, String> {
-    vehicleTypePropulsionLock.withLock { vehicleTypePropulsionCache[cacheKey]?.let { return it } }
-    val vehicleTypesUrl =
-      discovery.data.feeds
-        .firstOrNull { it.name == "vehicle_types" }
-        ?.url ?: return emptyMap()
-    val types =
-      runCatchingCancellable {
-        httpClient.get(vehicleTypesUrl).body<GbfsVehicleTypesEnvelope>()
-      }.onFailure { error ->
-        logger.logNetworkFailure("GbfsBiziApi", "Failed to resolve vehicle types for $cacheKey", error)
-      }.getOrNull() ?: return emptyMap()
-    val propulsion = types.data.vehicleTypes.associate { it.vehicleTypeId to it.propulsionType }
-    vehicleTypePropulsionLock.withLock { vehicleTypePropulsionCache[cacheKey] = propulsion }
-    return propulsion
-  }
+    target: GbfsTarget,
+  ): Map<String, String> =
+    vehicleTypePropulsionLock.withLock {
+      vehicleTypePropulsionCache[target.cacheKey]?.let { return@withLock it }
+      val vehicleTypesUrl =
+        discovery.data.feeds
+          .firstOrNull { it.name == "vehicle_types" }
+          ?.url
+      if (vehicleTypesUrl == null) {
+        vehicleTypePropulsionCache[target.cacheKey] = emptyMap()
+        return@withLock emptyMap()
+      }
+      val types =
+        runCatchingCancellable {
+          httpClient.get(vehicleTypesUrl).body<GbfsVehicleTypesEnvelope>()
+        }.onFailure { error ->
+          logger.logNetworkFailure(
+            "GbfsBiziApi",
+            "Failed to resolve vehicle types for ${target.cacheKey}",
+            error,
+          )
+        }.getOrNull() ?: return@withLock emptyMap()
+      val propulsion = types.data.vehicleTypes.associate { it.vehicleTypeId to it.propulsionType }
+      vehicleTypePropulsionCache[target.cacheKey] = propulsion
+      propulsion
+    }
 
   private fun GbfsStationStatus.bikeBreakdown(propulsion: Map<String, String>): Pair<Int, Int> {
     val types = vehicleTypesAvailable ?: return 0 to 0
@@ -222,9 +261,9 @@ class GbfsBiziApi(
       contains("efit", ignoreCase = true) ||
       contains("boost", ignoreCase = true)
 
-  private suspend fun invalidateCaches(cacheKey: String) {
-    discoveryCacheLock.withLock { discoveryCache.remove(cacheKey) }
-    vehicleTypePropulsionLock.withLock { vehicleTypePropulsionCache.remove(cacheKey) }
+  private suspend fun invalidateCaches(target: GbfsTarget) {
+    discoveryCacheLock.withLock { discoveryCache.remove(target.cacheKey) }
+    vehicleTypePropulsionLock.withLock { vehicleTypePropulsionCache.remove(target.cacheKey) }
   }
 }
 
@@ -245,20 +284,29 @@ class ZaragozaBiziApi(
     }
 
   override suspend fun fetchAvailability(stationIds: List<String>): Map<String, StationAvailability> =
-    stationIds
-      .mapNotNull { id ->
-        runCatchingCancellable {
-          val station =
-            httpClient
-              .get(configuration.stationAvailabilityUrl(id))
-              .body<ZaragozaStation>()
-          id to
-            StationAvailability(
-              bikesAvailable = station.bikesAvailable,
-              slotsFree = station.slotsFree,
-            )
-        }.getOrNull()
-      }.toMap()
+    coroutineScope {
+      val semaphore = Semaphore(MAX_CONCURRENT_AVAILABILITY_REQUESTS)
+      stationIds
+        .map { id ->
+          async {
+            semaphore.withPermit {
+              runCatchingCancellable {
+                val station =
+                  httpClient
+                    .get(configuration.stationAvailabilityUrl(id))
+                    .body<ZaragozaStation>()
+                id to
+                  StationAvailability(
+                    bikesAvailable = station.bikesAvailable,
+                    slotsFree = station.slotsFree,
+                  )
+              }.getOrNull()
+            }
+          }
+        }.awaitAll()
+        .filterNotNull()
+        .toMap()
+    }
 
   private suspend fun fetchOfficialStations(origin: GeoPoint): List<Station> {
     val pageSize = 100
@@ -325,6 +373,8 @@ class RoutingBiziApi(
     }
   }
 }
+
+private const val MAX_CONCURRENT_AVAILABILITY_REQUESTS = 8
 
 @Serializable
 private data class ZaragozaStationsEnvelope(

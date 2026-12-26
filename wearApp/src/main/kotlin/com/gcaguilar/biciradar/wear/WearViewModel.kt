@@ -33,11 +33,16 @@ import com.gcaguilar.biciradar.core.WatchMonitoringBridge
 import com.gcaguilar.biciradar.core.WatchMonitoringCommandResult
 import com.gcaguilar.biciradar.wear.ongoing.MonitoringOngoingActivity
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 internal enum class WearTab(
   @StringRes val labelRes: Int,
@@ -106,6 +111,12 @@ internal class WearViewModel(
   private var canRouteOnWatch: Boolean = canLaunchWatchRoute()
   private var canRouteInPhone: Boolean = phoneRouteRequester.isRouteAvailable()
   private var initialLoadCompleted: Boolean = false
+
+  private val refreshStateMutex = Mutex()
+  private var refreshWorkerActive: Boolean = false
+  private var pendingRefreshForce: Boolean = false
+  private val pendingRefreshWaiters = mutableListOf<CompletableDeferred<Unit>>()
+  private val monitoringCommandMutex = Mutex()
 
   init {
     phoneRouteRequester.setOnAvailabilityChanged { available ->
@@ -260,23 +271,27 @@ internal class WearViewModel(
 
   fun onToggleMonitoring(stationId: String) {
     viewModelScope.launch {
-      if (latestActiveMonitoring?.stationId == stationId) {
-        stopStationMonitoring.execute(clear = true)
-        watchMonitoringBridge.requestStop(stationId)
-        ongoingActivity.stop()
-      } else {
-        startMonitoring(stationId)
+      monitoringCommandMutex.withLock {
+        if (latestActiveMonitoring?.stationId == stationId) {
+          stopStationMonitoring.execute(clear = true)
+          watchMonitoringBridge.requestStop(stationId)
+          ongoingActivity.stop()
+        } else {
+          startMonitoring(stationId)
+        }
+        FavoriteStationTileService.requestUpdate(appContext)
+        NearbyStationsTileService.requestUpdate(appContext)
       }
-      FavoriteStationTileService.requestUpdate(appContext)
-      NearbyStationsTileService.requestUpdate(appContext)
     }
   }
 
   fun onStartMonitoringFavorite(stationId: String) {
     viewModelScope.launch {
-      startMonitoring(stationId)
-      FavoriteStationTileService.requestUpdate(appContext)
-      NearbyStationsTileService.requestUpdate(appContext)
+      monitoringCommandMutex.withLock {
+        startMonitoring(stationId)
+        FavoriteStationTileService.requestUpdate(appContext)
+        NearbyStationsTileService.requestUpdate(appContext)
+      }
     }
   }
 
@@ -330,11 +345,13 @@ internal class WearViewModel(
 
   fun onStopMonitoring() {
     viewModelScope.launch {
-      stopStationMonitoring.execute(clear = true)
-      watchMonitoringBridge.requestStop(stationId = null)
-      ongoingActivity.stop()
-      FavoriteStationTileService.requestUpdate(appContext)
-      NearbyStationsTileService.requestUpdate(appContext)
+      monitoringCommandMutex.withLock {
+        stopStationMonitoring.execute(clear = true)
+        watchMonitoringBridge.requestStop(stationId = null)
+        ongoingActivity.stop()
+        FavoriteStationTileService.requestUpdate(appContext)
+        NearbyStationsTileService.requestUpdate(appContext)
+      }
     }
   }
 
@@ -391,6 +408,88 @@ internal class WearViewModel(
   private suspend fun refreshWearSurface(
     context: Context,
     forceRefresh: Boolean = false,
+  ) {
+    val completion = CompletableDeferred<Unit>()
+    var startWorker = false
+    refreshStateMutex.withLock {
+      pendingRefreshForce = pendingRefreshForce || forceRefresh
+      pendingRefreshWaiters += completion
+      if (!refreshWorkerActive) {
+        refreshWorkerActive = true
+        startWorker = true
+      }
+    }
+    if (startWorker) {
+      viewModelScope.launch { drainRefreshRequests(context) }
+    }
+    completion.await()
+  }
+
+  /**
+   * Serializa los refrescos de la superficie: si llegan peticiones mientras hay uno en
+   * curso se agrupan en un único refresco posterior, conservando `forceRefresh`. Así una
+   * petición de permiso que coincide con el arranque no se pierde ni duplica llamadas.
+   */
+  private suspend fun drainRefreshRequests(context: Context) {
+    var currentWaiters: List<CompletableDeferred<Unit>> = emptyList()
+    var workerReleased = false
+    try {
+      while (true) {
+        var forceRefresh = false
+        var waiters: List<CompletableDeferred<Unit>> = emptyList()
+        var done = false
+        refreshStateMutex.withLock {
+          if (pendingRefreshWaiters.isEmpty()) {
+            refreshWorkerActive = false
+            workerReleased = true
+            done = true
+          } else {
+            forceRefresh = pendingRefreshForce
+            pendingRefreshForce = false
+            waiters = pendingRefreshWaiters.toList()
+            pendingRefreshWaiters.clear()
+          }
+        }
+        if (done) return
+        currentWaiters = waiters
+        var failure: Throwable? = null
+        try {
+          performRefreshWearSurface(context, forceRefresh)
+        } catch (cancellation: CancellationException) {
+          currentWaiters = emptyList()
+          waiters.forEach { it.cancel(cancellation) }
+          throw cancellation
+        } catch (error: Throwable) {
+          failure = error
+        }
+        currentWaiters = emptyList()
+        waiters.forEach { waiter ->
+          if (failure == null) {
+            waiter.complete(Unit)
+          } else {
+            waiter.completeExceptionally(failure)
+          }
+        }
+      }
+    } finally {
+      if (!workerReleased) {
+        withContext(NonCancellable) {
+          refreshStateMutex.withLock {
+            refreshWorkerActive = false
+            pendingRefreshForce = false
+            val pendingWaiters = pendingRefreshWaiters.toList()
+            pendingRefreshWaiters.clear()
+            currentWaiters.forEach { it.cancel() }
+            pendingWaiters.forEach { it.cancel() }
+          }
+        }
+      }
+    }
+  }
+
+  private suspend fun performRefreshWearSurface(
+    context: Context,
+    forceRefresh: Boolean,
   ) {
     syncFavoritesFromPeer.execute()
     // Espeja las sesiones reales del teléfono (puede haber terminado por push).

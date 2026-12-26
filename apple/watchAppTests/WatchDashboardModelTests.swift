@@ -99,6 +99,119 @@ final class WatchDashboardModelTests: XCTestCase {
         XCTAssertEqual(model.favoriteStations.map(\.id), ["station-3", "station-2"])
         XCTAssertEqual(model.errorMessage, DashboardGraphStub.StubError.offline.localizedDescription)
     }
+
+    func testOverlappingRefreshCoalescesLatestRequestIntoOneFollowUp() async {
+        let graph = GatedDashboardGraph(
+            favorites: [
+                .fixture(id: "station-1", name: "Plaza España"),
+                .fixture(id: "station-2", name: "Universidad"),
+                .fixture(id: "station-3", name: "Campus Río Ebro")
+            ]
+        )
+        let store = WatchSurfaceSnapshotStoreStub()
+        let model = WatchDashboardModel(graph: graph, surfaceStore: store)
+
+        let first = Task { @MainActor in
+            await model.refresh(favoriteIds: ["station-1"])
+        }
+        await graph.waitForNearbyCalls(1)
+        XCTAssertTrue(model.isLoading)
+
+        await model.refresh(favoriteIds: ["station-2"])
+        await model.refresh(
+            favoriteIds: ["station-2", "station-3"],
+            workStationId: "station-3"
+        )
+        XCTAssertTrue(model.isLoading)
+
+        await graph.openGate()
+        await first.value
+
+        XCTAssertFalse(model.isLoading)
+        XCTAssertEqual(model.favoriteStations.map(\.id), ["station-3", "station-2"])
+        XCTAssertEqual(store.writtenSnapshots.last?.favoriteStations.map(\.id), ["station-3", "station-2"])
+        let nearbyCallCount = await graph.nearbyCallCount
+        let favoriteCalls = await graph.favoriteCalls
+        XCTAssertEqual(nearbyCallCount, 2)
+        XCTAssertEqual(
+            favoriteCalls,
+            [
+                Set(["station-1"]),
+                Set(["station-2", "station-3"])
+            ]
+        )
+    }
+}
+
+private actor GatedDashboardGraph: WatchGraphClient {
+    private let favorites: [WatchStationSnapshot]
+    private var gateOpen = false
+    private var gateWaiters: [CheckedContinuation<Void, Never>] = []
+    private var callWaiters: [(target: Int, continuation: CheckedContinuation<Void, Never>)] = []
+    private(set) var nearbyCallCount = 0
+    private(set) var favoriteCalls: [Set<String>] = []
+
+    init(favorites: [WatchStationSnapshot]) {
+        self.favorites = favorites
+    }
+
+    func waitForNearbyCalls(_ count: Int) async {
+        if nearbyCallCount >= count { return }
+        await withCheckedContinuation { continuation in
+            callWaiters.append((target: count, continuation: continuation))
+        }
+    }
+
+    func openGate() {
+        gateOpen = true
+        let waiters = gateWaiters
+        gateWaiters.removeAll()
+        for waiter in waiters {
+            waiter.resume()
+        }
+    }
+
+    private func waitForGate() async {
+        if gateOpen { return }
+        await withCheckedContinuation { continuation in
+            gateWaiters.append(continuation)
+        }
+    }
+
+    func nearbyStations(limit: Int) async throws -> [WatchStationSnapshot] {
+        nearbyCallCount += 1
+        let reachedCount = nearbyCallCount
+        var remaining: [(target: Int, continuation: CheckedContinuation<Void, Never>)] = []
+        for waiter in callWaiters {
+            if waiter.target <= reachedCount {
+                waiter.continuation.resume()
+            } else {
+                remaining.append(waiter)
+            }
+        }
+        callWaiters = remaining
+        await waitForGate()
+        return Array(favorites.prefix(limit))
+    }
+
+    func favoriteStations(favoriteIds: Set<String>) async throws -> [WatchStationSnapshot] {
+        favoriteCalls.append(favoriteIds)
+        return favorites.filter { favoriteIds.contains($0.id) }
+    }
+
+    func station(matching query: String?) async throws -> WatchStationSnapshot? { nil }
+
+    func station(stationId: String) async throws -> WatchStationSnapshot? { nil }
+
+    func availability(matching query: String?) async throws -> BiziAvailability? { nil }
+
+    func availability(stationId: String) async throws -> BiziAvailability? { nil }
+
+    func assistantReply(for action: any AssistantAction) async throws -> BiziAssistantReply {
+        fatalError("Not used by WatchDashboardModel tests")
+    }
+
+    func openRoute(to stationId: String) async throws -> WatchStationSnapshot? { nil }
 }
 
 private actor DashboardGraphStub: WatchGraphClient {

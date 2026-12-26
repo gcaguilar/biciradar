@@ -104,7 +104,7 @@ class GeoApiImpl(
 
     if (response.status == HttpStatusCode.Unauthorized) {
       logger.warn("GeoApi", "401 on /geo/reverse — retrying with fresh token")
-      return reverseGeocodeWithToken(requestBody, forceRefresh = true)
+      return reverseGeocodeWithToken(requestBody, failedToken = token.token)
     }
     if (!response.status.isSuccess()) {
       val errorBody = response.safeBodyAsText()
@@ -133,11 +133,12 @@ class GeoApiImpl(
   private suspend fun executeSearchRequest(
     path: String,
     bodyJson: String,
-    isRetry: Boolean = false,
+    failedToken: String? = null,
   ): List<GeoResult> {
+    val isRetry = failedToken != null
     logger.debug("GeoApi", ">>> $path retry=$isRetry body=$bodyJson")
 
-    val token = if (isRetry) tokenManager.forceRefresh() else tokenManager.getValidToken()
+    val token = if (failedToken != null) tokenManager.forceRefresh(failedToken) else tokenManager.getValidToken()
     logger.debug("GeoApi", "token acquired (expires=${token.expiresAtEpochMs})")
 
     val signedRequest = requestSigner.signedBody(bodyJson)
@@ -165,7 +166,7 @@ class GeoApiImpl(
 
     if (response.status == HttpStatusCode.Unauthorized && !isRetry) {
       logger.warn("GeoApi", "401 on $path — retrying with fresh token")
-      return executeSearchRequest(path = path, bodyJson = bodyJson, isRetry = true)
+      return executeSearchRequest(path = path, bodyJson = bodyJson, failedToken = token.token)
     }
     if (!response.status.isSuccess()) {
       val errorBody = response.safeBodyAsText()
@@ -191,9 +192,10 @@ class GeoApiImpl(
 
   private suspend fun reverseGeocodeWithToken(
     bodyJson: String,
-    forceRefresh: Boolean,
+    failedToken: String?,
   ): GeoResult? {
-    val token = if (forceRefresh) tokenManager.forceRefresh() else tokenManager.getValidToken()
+    val token =
+      if (failedToken != null) tokenManager.forceRefresh(failedToken) else tokenManager.getValidToken()
     val signedRequest = requestSigner.signedBody(bodyJson)
 
     val response =

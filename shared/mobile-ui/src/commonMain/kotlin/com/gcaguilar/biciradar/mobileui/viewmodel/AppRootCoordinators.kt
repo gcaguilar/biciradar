@@ -13,10 +13,12 @@ import com.gcaguilar.biciradar.mobileui.usecases.ResolveOnboardingPresentationUs
 import com.gcaguilar.biciradar.mobileui.usecases.StartupUseCase
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 
@@ -227,15 +229,47 @@ internal class RefreshOrchestrator(
   private val appInitializer: AppInitializer,
 ) {
   private var emptyStateRetryCount = 0
-  private var surfaceSnapshotJob: Job? = null
+  private val surfaceSnapshotJob = MutableStateFlow<Job?>(null)
+  private val surfaceSnapshotPending = MutableStateFlow(false)
 
   fun maybeRefreshSurfaceSnapshot(
     scope: CoroutineScope,
     uiState: AppRootUiState,
   ) {
     if (!uiState.settingsBootstrapped || !uiState.favoritesBootstrapped) return
-    if (surfaceSnapshotJob?.isActive == true) return
-    surfaceSnapshotJob = scope.launch { appInitializer.refreshSurfaceSnapshot() }
+    surfaceSnapshotPending.value = true
+    launchSurfaceSnapshotWorker(scope)
+  }
+
+  private fun launchSurfaceSnapshotWorker(scope: CoroutineScope) {
+    val currentJob = surfaceSnapshotJob.value
+    if (currentJob?.isActive == true) return
+    val job =
+      scope.launch(start = CoroutineStart.LAZY) {
+        try {
+          while (surfaceSnapshotPending.compareAndSet(expect = true, update = false)) {
+            appInitializer.refreshSurfaceSnapshot()
+          }
+        } finally {
+          val completedJob = coroutineContext[Job]
+          if (completedJob != null && surfaceSnapshotJob.value === completedJob) {
+            surfaceSnapshotJob.value = null
+            if (!completedJob.isCancelled && surfaceSnapshotPending.value && scope.isActive) {
+              launchSurfaceSnapshotWorker(scope)
+            }
+          }
+        }
+      }
+    if (!surfaceSnapshotJob.compareAndSet(null, job)) {
+      job.cancel()
+      return
+    }
+    if (!job.start() && surfaceSnapshotJob.value === job) {
+      surfaceSnapshotJob.value = null
+      if (surfaceSnapshotPending.value && scope.isActive) {
+        launchSurfaceSnapshotWorker(scope)
+      }
+    }
   }
 
   fun maybeRefreshStations(
@@ -246,28 +280,16 @@ internal class RefreshOrchestrator(
     onInitialLoadFinished: () -> Unit,
     recomputeStartupLaunchReady: () -> Unit,
   ) {
-    val runtime = runtimeState.value
     if (!uiState.settingsBootstrapped || !uiState.favoritesBootstrapped) return
-    if (runtime.pendingRefreshSignals == 0) return
-    if (refreshJob.value?.isActive == true) return
-
-    runtimeState.update { it.copy(pendingRefreshSignals = 0) }
-    refreshJob.value =
-      scope.launch {
-        appInitializer.refreshStations()
-        onInitialLoadFinished()
-        recomputeStartupLaunchReady()
-        if (runtimeState.value.pendingRefreshSignals > 0) {
-          maybeRefreshStations(
-            scope = scope,
-            uiState = uiState,
-            runtimeState = runtimeState,
-            refreshJob = refreshJob,
-            onInitialLoadFinished = onInitialLoadFinished,
-            recomputeStartupLaunchReady = recomputeStartupLaunchReady,
-          )
-        }
-      }
+    if (runtimeState.value.pendingRefreshSignals == 0) return
+    launchSerializedRefresh(
+      scope = scope,
+      runtimeState = runtimeState,
+      refreshJob = refreshJob,
+      initialLoad = null,
+      onInitialLoadFinished = onInitialLoadFinished,
+      recomputeStartupLaunchReady = recomputeStartupLaunchReady,
+    )
   }
 
   fun maybeLoadStationsOnStartup(
@@ -279,24 +301,76 @@ internal class RefreshOrchestrator(
     recomputeStartupLaunchReady: () -> Unit,
   ) {
     if (!uiState.settingsBootstrapped || !uiState.favoritesBootstrapped) return
-    if (refreshJob.value?.isActive == true) return
+    launchSerializedRefresh(
+      scope = scope,
+      runtimeState = runtimeState,
+      refreshJob = refreshJob,
+      initialLoad = { appInitializer.loadStationsIfNeeded() },
+      onInitialLoadFinished = onInitialLoadFinished,
+      recomputeStartupLaunchReady = recomputeStartupLaunchReady,
+    )
+  }
 
-    refreshJob.value =
-      scope.launch {
-        appInitializer.loadStationsIfNeeded()
-        onInitialLoadFinished()
-        recomputeStartupLaunchReady()
-        if (runtimeState.value.pendingRefreshSignals > 0) {
-          maybeRefreshStations(
-            scope = scope,
-            uiState = uiState,
-            runtimeState = runtimeState,
-            refreshJob = refreshJob,
-            onInitialLoadFinished = onInitialLoadFinished,
-            recomputeStartupLaunchReady = recomputeStartupLaunchReady,
-          )
+  /**
+   * Runs at most one station load/refresh worker at a time. Pending refresh signals are consumed
+   * one pass at a time, so signals received while a pass is in flight coalesce into a single
+   * follow-up pass instead of being dropped or overlapping the current request.
+   */
+  private fun launchSerializedRefresh(
+    scope: CoroutineScope,
+    runtimeState: MutableStateFlow<AppRootRuntimeState>,
+    refreshJob: MutableStateFlow<Job?>,
+    initialLoad: (suspend () -> Unit)?,
+    onInitialLoadFinished: () -> Unit,
+    recomputeStartupLaunchReady: () -> Unit,
+  ) {
+    if (refreshJob.value != null) return
+    val job =
+      scope.launch(start = CoroutineStart.LAZY) {
+        try {
+          if (initialLoad != null) {
+            initialLoad()
+            onInitialLoadFinished()
+            recomputeStartupLaunchReady()
+          }
+          while (consumePendingRefreshSignals(runtimeState)) {
+            appInitializer.refreshStations()
+            onInitialLoadFinished()
+            recomputeStartupLaunchReady()
+          }
+        } finally {
+          val completedJob = coroutineContext[Job]
+          if (completedJob != null && refreshJob.value === completedJob) {
+            refreshJob.value = null
+            if (!completedJob.isCancelled && runtimeState.value.pendingRefreshSignals > 0 && scope.isActive) {
+              launchSerializedRefresh(
+                scope = scope,
+                runtimeState = runtimeState,
+                refreshJob = refreshJob,
+                initialLoad = null,
+                onInitialLoadFinished = onInitialLoadFinished,
+                recomputeStartupLaunchReady = recomputeStartupLaunchReady,
+              )
+            }
+          }
         }
       }
+    if (!refreshJob.compareAndSet(null, job)) {
+      job.cancel()
+      return
+    }
+    if (!job.start() && refreshJob.value === job) {
+      refreshJob.value = null
+    }
+  }
+
+  private fun consumePendingRefreshSignals(runtimeState: MutableStateFlow<AppRootRuntimeState>): Boolean {
+    var hadPending = false
+    runtimeState.update { state ->
+      hadPending = state.pendingRefreshSignals > 0
+      if (hadPending) state.copy(pendingRefreshSignals = 0) else state
+    }
+    return hadPending
   }
 
   fun maybeScheduleEmptyStateRetry(

@@ -8,12 +8,12 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -73,6 +73,43 @@ interface SurfaceMonitoringRepository {
   }
 
   /**
+   * Cierra la sesión de [stationId] sólo si la sesión activa sigue siendo la
+   * misma que capturó el push ([expectedWindowId] y [expectedStartedAtEpoch]).
+   * Un push antiguo que llega después de reemplazar la monitorización no debe
+   * cerrar ni marcar como completada la sesión nueva.
+   *
+   * La implementación por defecto conserva los fakes existentes validando la
+   * sesión antes de delegar en [completeMonitoringFromPush].
+   */
+  suspend fun completeMonitoringFromPushIfActive(
+    stationId: String,
+    expectedWindowId: String?,
+    expectedStartedAtEpoch: Long,
+    status: SurfaceMonitoringStatus,
+    bikesAvailable: Int? = null,
+    docksAvailable: Int? = null,
+    alternativeStationId: String? = null,
+    alternativeStationName: String? = null,
+    alternativeDistanceMeters: Int? = null,
+  ): Boolean {
+    val session = sessionFor(stationId) ?: return false
+    if (!session.isActive) return false
+    if (session.windowId != expectedWindowId || session.startedAtEpoch != expectedStartedAtEpoch) {
+      return false
+    }
+    completeMonitoringFromPush(
+      stationId = stationId,
+      status = status,
+      bikesAvailable = bikesAvailable,
+      docksAvailable = docksAvailable,
+      alternativeStationId = alternativeStationId,
+      alternativeStationName = alternativeStationName,
+      alternativeDistanceMeters = alternativeDistanceMeters,
+    )
+    return true
+  }
+
+  /**
    * Reemplaza el estado local con las sesiones visibles publicadas por el
    * teléfono (activas y terminales recientes). El teléfono es la fuente de
    * verdad: las sesiones que no vengan en [sessions] se retiran, y las que
@@ -87,14 +124,52 @@ interface SurfaceMonitoringRepository {
   fun activeSessions(): List<SurfaceMonitoringSession>
 }
 
+private data class StationMonitoring(
+  val session: SurfaceMonitoringSession,
+  val revision: Long,
+  val worker: Job? = null,
+)
+
+private data class MonitoringInternalState(
+  val stations: Map<String, StationMonitoring> = emptyMap(),
+  val nextRevision: Long = 1L,
+)
+
+private data class StopMonitoringOutcome(
+  val stopped: Boolean,
+  val workers: List<Job>,
+)
+
+private data class CompleteMonitoringOutcome(
+  val completed: Boolean,
+  val worker: Job?,
+)
+
+@OptIn(ExperimentalForInheritanceCoroutinesApi::class)
+private class MonitoringSessionStateFlow(
+  private val source: StateFlow<MonitoringInternalState>,
+) : StateFlow<Map<String, SurfaceMonitoringSession>> {
+  override val value: Map<String, SurfaceMonitoringSession>
+    get() = source.value.stations.mapValues { (_, entry) -> entry.session }
+
+  override val replayCache: List<Map<String, SurfaceMonitoringSession>>
+    get() = listOf(value)
+
+  override suspend fun collect(collector: FlowCollector<Map<String, SurfaceMonitoringSession>>): Nothing {
+    source.collect { internal -> collector.emit(internal.stations.mapValues { (_, entry) -> entry.session }) }
+    error("StateFlow collection completed unexpectedly")
+  }
+}
+
 /**
  * Implementación de SurfaceMonitoringRepository.
  * Registrado automáticamente en el grafo vía @ContributesBinding.
  *
- * Todas las mutaciones de estado usan [MutableStateFlow.update] (atómico) y
- * las escrituras del snapshot se serializan con [saveSessions] para que dos
- * pushes/expiración concurrentes no se pisen; el mutex de guardado no se usa
- * para mutar estado ni se mantiene ningún lock mientras corren los workers.
+ * El estado de sesiones y sus workers viven en un único [MutableStateFlow] que
+ * se muta con CAS: cada transición actualiza sesión y worker a la vez, de modo
+ * que [stopMonitoring] puede ser síncrono sin locks ni esperas activas. Las
+ * escrituras del snapshot se serializan aparte con [saveMutex] y se hacen fuera
+ * de cualquier mutación de estado para no retener locks durante suspensión/IO.
  */
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -107,14 +182,21 @@ class SurfaceMonitoringRepositoryImpl(
   private val stationsRepository: StationsRepository,
   private val surfaceSnapshotRepository: SurfaceSnapshotRepository,
 ) : SurfaceMonitoringRepository {
-  private val mutableState = MutableStateFlow<Map<String, SurfaceMonitoringSession>>(emptyMap())
-  private val countdownJobs = MutableStateFlow<Map<String, Job>>(emptyMap())
+  private val internalState = MutableStateFlow(MonitoringInternalState())
+  override val state: StateFlow<Map<String, SurfaceMonitoringSession>> = MonitoringSessionStateFlow(internalState)
 
   @kotlin.concurrent.Volatile private var bootstrapped = false
   private val bootstrapMutex = Mutex()
   private val saveMutex = Mutex()
 
-  override val state: StateFlow<Map<String, SurfaceMonitoringSession>> = mutableState.asStateFlow()
+  private fun <R> mutateInternal(transform: (MonitoringInternalState) -> Pair<MonitoringInternalState, R>): R {
+    while (true) {
+      val current = internalState.value
+      val (next, result) = transform(current)
+      if (next == current) return result
+      if (internalState.compareAndSet(current, next)) return result
+    }
+  }
 
   override suspend fun bootstrap() {
     if (bootstrapped) return
@@ -148,10 +230,31 @@ class SurfaceMonitoringRepositoryImpl(
           }
         }
       }
-      mutableState.update { restored }
+      val needsSave =
+        persisted.size != persistedAll.size || persisted.any { it.isActive && it.expiresAtEpoch <= nowEpoch }
+      val restoredWorkers =
+        restored.values
+          .filter { it.isActive && it.expiresAtEpoch > nowEpoch }
+          .associate { session -> session.stationId to createCountdownJob(session.stationId, session) }
+      val previousWorkers =
+        mutateInternal { current ->
+          var nextRevision = current.nextRevision
+          val entries =
+            restored.mapValues { (stationId, session) ->
+              val revision = nextRevision++
+              StationMonitoring(
+                session = session,
+                revision = revision,
+                worker = restoredWorkers[stationId],
+              )
+            }
+          current.copy(stations = entries, nextRevision = nextRevision) to
+            current.stations.values.mapNotNull { it.worker }
+        }
+      previousWorkers.forEach { it.cancel() }
+      restoredWorkers.values.forEach { it.start() }
       bootstrapped = true
-      restored.filterValues { it.isActive }.keys.forEach(::startWorkers)
-      if (persisted.size != persistedAll.size || persisted.any { it.isActive && it.expiresAtEpoch <= nowEpoch }) {
+      if (needsSave) {
         saveSessions()
       }
     }
@@ -165,6 +268,42 @@ class SurfaceMonitoringRepositoryImpl(
   ): Boolean {
     if (!bootstrapped) bootstrap()
     stationsRepository.loadIfNeeded()
+    return startMonitoringLoaded(
+      stationId = stationId,
+      durationSeconds = durationSeconds,
+      kind = kind,
+      windowId = windowId,
+    )
+  }
+
+  override suspend fun startMonitoringFavoriteStation(
+    durationSeconds: Int,
+    kind: SurfaceMonitoringKind,
+  ): Boolean {
+    if (!bootstrapped) bootstrap()
+    stationsRepository.loadIfNeeded()
+    val stations = stationsRepository.state.value.stations
+    val homeStationId = favoritesRepository.currentHomeStationId()
+    val favoriteStationId =
+      when {
+        homeStationId != null && stations.any { it.id == homeStationId } -> homeStationId
+        else -> stations.firstOrNull { favoritesRepository.isFavorite(it.id) }?.id
+      } ?: return false
+    // Stations are already loaded above: avoid a second loadIfNeeded inside startMonitoring.
+    return startMonitoringLoaded(
+      stationId = favoriteStationId,
+      durationSeconds = durationSeconds,
+      kind = kind,
+      windowId = null,
+    )
+  }
+
+  private suspend fun startMonitoringLoaded(
+    stationId: String,
+    durationSeconds: Int,
+    kind: SurfaceMonitoringKind,
+    windowId: String?,
+  ): Boolean {
     val station = stationsRepository.stationById(stationId) ?: return false
     val nowEpoch = currentTimeMs()
     val session =
@@ -183,56 +322,56 @@ class SurfaceMonitoringRepositoryImpl(
         isActive = true,
         windowId = windowId,
       )
-    cancelWorkers(station.id)
-    mutableState.update { current -> normalizeState(current + (station.id to session), nowEpoch) }
+    val worker = createCountdownJob(station.id, session)
+    val previousWorker =
+      mutateInternal { current ->
+        val revision = current.nextRevision
+        val replaced =
+          current.stations + (station.id to StationMonitoring(session, revision, worker))
+        current.copy(
+          stations = normalizeEntries(replaced, nowEpoch),
+          nextRevision = revision + 1L,
+        ) to current.stations[station.id]?.worker
+      }
+    previousWorker?.cancel()
+    worker.start()
     saveSessions()
-    startWorkers(station.id)
     return true
-  }
-
-  override suspend fun startMonitoringFavoriteStation(
-    durationSeconds: Int,
-    kind: SurfaceMonitoringKind,
-  ): Boolean {
-    if (!bootstrapped) bootstrap()
-    stationsRepository.loadIfNeeded()
-    val stations = stationsRepository.state.value.stations
-    val homeStationId = favoritesRepository.currentHomeStationId()
-    val favoriteStationId =
-      when {
-        homeStationId != null && stations.any { it.id == homeStationId } -> homeStationId
-        else -> stations.firstOrNull { favoritesRepository.isFavorite(it.id) }?.id
-      } ?: return false
-    return startMonitoring(favoriteStationId, durationSeconds, kind)
   }
 
   override fun stopMonitoring(stationId: String?) {
     val nowEpoch = currentTimeMs()
-    var stoppedStationIds: List<String> = emptyList()
-    mutableState.update { current ->
-      val targets =
-        if (stationId == null) {
-          current.values.filter { it.isActive }
+    val outcome =
+      mutateInternal { current ->
+        val targets =
+          if (stationId == null) {
+            current.stations.filterValues { it.session.isActive }
+          } else {
+            current.stations[stationId]
+              ?.takeIf { it.session.isActive }
+              ?.let { mapOf(stationId to it) }
+              .orEmpty()
+          }
+        if (targets.isEmpty()) {
+          current to StopMonitoringOutcome(stopped = false, workers = emptyList())
         } else {
-          listOfNotNull(current[stationId]?.takeIf { it.isActive })
+          val updated = current.stations.toMutableMap()
+          val workers = mutableListOf<Job>()
+          targets.forEach { (id, entry) ->
+            val stoppedSession =
+              entry.session.completeWith(
+                status = SurfaceMonitoringStatus.Ended,
+                lastUpdatedEpoch = nowEpoch,
+              )
+            updated[id] = entry.copy(session = stoppedSession, worker = null)
+            entry.worker?.let(workers::add)
+          }
+          val stoppedState = current.copy(stations = normalizeEntries(updated, nowEpoch))
+          stoppedState to StopMonitoringOutcome(stopped = true, workers = workers)
         }
-      stoppedStationIds = targets.map { it.stationId }
-      if (targets.isEmpty()) {
-        current
-      } else {
-        val updated = current.toMutableMap()
-        targets.forEach { session ->
-          updated[session.stationId] =
-            session.completeWith(
-              status = SurfaceMonitoringStatus.Ended,
-              lastUpdatedEpoch = nowEpoch,
-            )
-        }
-        normalizeState(updated, nowEpoch)
       }
-    }
-    if (stoppedStationIds.isEmpty()) return
-    stoppedStationIds.forEach(::cancelWorkers)
+    outcome.workers.forEach { it.cancel() }
+    if (!outcome.stopped) return
     scope.launch { saveSessions() }
   }
 
@@ -245,38 +384,99 @@ class SurfaceMonitoringRepositoryImpl(
     alternativeStationName: String?,
     alternativeDistanceMeters: Int?,
   ) {
+    completeMonitoringInternal(
+      stationId = stationId,
+      expectedWindowId = null,
+      expectedStartedAtEpoch = null,
+      matchWindowId = false,
+      status = status,
+      bikesAvailable = bikesAvailable,
+      docksAvailable = docksAvailable,
+      alternativeStationId = alternativeStationId,
+      alternativeStationName = alternativeStationName,
+      alternativeDistanceMeters = alternativeDistanceMeters,
+    )
+  }
+
+  override suspend fun completeMonitoringFromPushIfActive(
+    stationId: String,
+    expectedWindowId: String?,
+    expectedStartedAtEpoch: Long,
+    status: SurfaceMonitoringStatus,
+    bikesAvailable: Int?,
+    docksAvailable: Int?,
+    alternativeStationId: String?,
+    alternativeStationName: String?,
+    alternativeDistanceMeters: Int?,
+  ): Boolean =
+    completeMonitoringInternal(
+      stationId = stationId,
+      expectedWindowId = expectedWindowId,
+      expectedStartedAtEpoch = expectedStartedAtEpoch,
+      matchWindowId = true,
+      status = status,
+      bikesAvailable = bikesAvailable,
+      docksAvailable = docksAvailable,
+      alternativeStationId = alternativeStationId,
+      alternativeStationName = alternativeStationName,
+      alternativeDistanceMeters = alternativeDistanceMeters,
+    )
+
+  private suspend fun completeMonitoringInternal(
+    stationId: String,
+    expectedWindowId: String?,
+    expectedStartedAtEpoch: Long?,
+    matchWindowId: Boolean,
+    status: SurfaceMonitoringStatus,
+    bikesAvailable: Int?,
+    docksAvailable: Int?,
+    alternativeStationId: String?,
+    alternativeStationName: String?,
+    alternativeDistanceMeters: Int?,
+  ): Boolean {
     if (!bootstrapped) bootstrap()
     val nowEpoch = currentTimeMs()
-    var completed = false
-    mutableState.update { current ->
-      val session = current[stationId]
-      if (session == null || !session.isActive) {
-        completed = false
-        current
-      } else {
-        completed = true
-        val completedSession =
-          session.completeWith(
-            status = status,
-            bikesAvailable = bikesAvailable,
-            docksAvailable = docksAvailable,
-            alternativeStationId = alternativeStationId,
-            alternativeStationName = alternativeStationName,
-            alternativeDistanceMeters = alternativeDistanceMeters,
-            lastUpdatedEpoch = nowEpoch,
-          )
-        normalizeState(current + (stationId to completedSession), nowEpoch)
+    val outcome =
+      mutateInternal { current ->
+        val entry = current.stations[stationId]
+        val session = entry?.session
+        val matchesExpected =
+          session != null &&
+            session.isActive &&
+            (!matchWindowId || session.windowId == expectedWindowId) &&
+            (expectedStartedAtEpoch == null || session.startedAtEpoch == expectedStartedAtEpoch)
+        if (!matchesExpected) {
+          current to CompleteMonitoringOutcome(completed = false, worker = null)
+        } else {
+          val completedSession =
+            session.completeWith(
+              status = status,
+              bikesAvailable = bikesAvailable,
+              docksAvailable = docksAvailable,
+              alternativeStationId = alternativeStationId,
+              alternativeStationName = alternativeStationName,
+              alternativeDistanceMeters = alternativeDistanceMeters,
+              lastUpdatedEpoch = nowEpoch,
+            )
+          val updatedEntry = entry.copy(session = completedSession, worker = null)
+          val updatedStations = normalizeEntries(current.stations + (stationId to updatedEntry), nowEpoch)
+          current.copy(stations = updatedStations) to
+            CompleteMonitoringOutcome(completed = true, worker = entry.worker)
+        }
       }
-    }
-    if (!completed) return
-    cancelWorkers(stationId)
+    outcome.worker?.cancel()
+    if (!outcome.completed) return false
     saveSessions()
     engagementRepository.markMonitoringCompleted()
+    return true
   }
 
   override suspend fun clearMonitoring() {
-    cancelAllWorkers()
-    mutableState.update { emptyMap() }
+    val workers =
+      mutateInternal { current ->
+        current.copy(stations = emptyMap()) to current.stations.values.mapNotNull { it.worker }
+      }
+    workers.forEach { it.cancel() }
     saveSessions()
   }
 
@@ -295,40 +495,64 @@ class SurfaceMonitoringRepositoryImpl(
         }
       }
     val visible = retainVisibleMonitoringSessions(normalized, nowEpoch).associateBy { it.stationId }
-    cancelAllWorkers()
-    mutableState.update { visible }
-    visible.values.filter { it.isActive }.forEach { startWorkers(it.stationId) }
+    val newWorkers =
+      visible.values
+        .filter { it.isActive }
+        .associate { session -> session.stationId to createCountdownJob(session.stationId, session) }
+    val previousWorkers =
+      mutateInternal { current ->
+        var nextRevision = current.nextRevision
+        val entries =
+          visible.mapValues { (stationId, session) ->
+            val revision = nextRevision++
+            StationMonitoring(
+              session = session,
+              revision = revision,
+              worker = newWorkers[stationId],
+            )
+          }
+        current.copy(stations = entries, nextRevision = nextRevision) to
+          current.stations.values.mapNotNull { it.worker }
+      }
+    previousWorkers.forEach { it.cancel() }
+    newWorkers.values.forEach { it.start() }
     saveSessions()
   }
 
-  override fun sessionFor(stationId: String): SurfaceMonitoringSession? = mutableState.value[stationId]
+  override fun sessionFor(stationId: String): SurfaceMonitoringSession? =
+    internalState.value.stations[stationId]?.session
 
-  override fun activeSessions(): List<SurfaceMonitoringSession> = mutableState.value.values.filter { it.isActive }
+  override fun activeSessions(): List<SurfaceMonitoringSession> =
+    internalState.value.stations.values
+      .map { it.session }
+      .filter { it.isActive }
 
-  private fun startWorkers(stationId: String) {
-    val job =
-      scope.launch(start = CoroutineStart.LAZY) {
-        while (true) {
-          delay(1_000L)
-          val current = mutableState.value[stationId] ?: break
-          if (!current.isActive) break
-          if (current.remainingSeconds() <= 0) {
-            finishMonitoring(
-              stationId = stationId,
-              status = SurfaceMonitoringStatus.Expired,
-              expectedStartedAtEpoch = current.startedAtEpoch,
-              expectedExpiresAtEpoch = current.expiresAtEpoch,
-            )
-            break
-          }
+  private fun createCountdownJob(
+    stationId: String,
+    expectedSession: SurfaceMonitoringSession,
+  ): Job =
+    scope.launch(start = CoroutineStart.LAZY) {
+      while (true) {
+        delay(1_000L)
+        val current = internalState.value.stations[stationId]?.session ?: break
+        if (!current.isActive) break
+        if (
+          current.startedAtEpoch != expectedSession.startedAtEpoch ||
+          current.expiresAtEpoch != expectedSession.expiresAtEpoch
+        ) {
+          break
+        }
+        if (current.remainingSeconds() <= 0) {
+          finishMonitoring(
+            stationId = stationId,
+            status = SurfaceMonitoringStatus.Expired,
+            expectedStartedAtEpoch = expectedSession.startedAtEpoch,
+            expectedExpiresAtEpoch = expectedSession.expiresAtEpoch,
+          )
+          break
         }
       }
-    countdownJobs.update { jobs ->
-      jobs[stationId]?.cancel()
-      jobs + (stationId to job)
     }
-    job.start()
-  }
 
   private suspend fun finishMonitoring(
     stationId: String,
@@ -337,29 +561,29 @@ class SurfaceMonitoringRepositoryImpl(
     expectedExpiresAtEpoch: Long,
   ) {
     val nowEpoch = currentTimeMs()
-    var finished = false
-    mutableState.update { current ->
-      val session = current[stationId]
-      val matchesExpected =
-        session != null &&
-          session.isActive &&
-          session.startedAtEpoch == expectedStartedAtEpoch &&
-          session.expiresAtEpoch == expectedExpiresAtEpoch
-      if (!matchesExpected) {
-        finished = false
-        current
-      } else {
-        finished = true
-        val completedSession =
-          session.completeWith(
-            status = status,
-            lastUpdatedEpoch = nowEpoch,
-          )
-        normalizeState(current + (stationId to completedSession), nowEpoch)
+    val finished =
+      mutateInternal { current ->
+        val entry = current.stations[stationId]
+        val session = entry?.session
+        val matchesExpected =
+          session != null &&
+            session.isActive &&
+            session.startedAtEpoch == expectedStartedAtEpoch &&
+            session.expiresAtEpoch == expectedExpiresAtEpoch
+        if (!matchesExpected) {
+          current to false
+        } else {
+          val completedSession =
+            session.completeWith(
+              status = status,
+              lastUpdatedEpoch = nowEpoch,
+            )
+          val updatedEntry = entry.copy(session = completedSession, worker = null)
+          val updatedStations = normalizeEntries(current.stations + (stationId to updatedEntry), nowEpoch)
+          current.copy(stations = updatedStations) to true
+        }
       }
-    }
     if (!finished) return
-    cancelWorkers(stationId)
     saveSessions()
     engagementRepository.markMonitoringCompleted()
   }
@@ -369,22 +593,21 @@ class SurfaceMonitoringRepositoryImpl(
       // Se lee el estado más reciente dentro del lock de guardado: si otra
       // mutación ocurrió mientras se escribía el snapshot anterior, esta
       // escritura la incluye y nunca persiste un mapa más viejo.
-      val snapshot = mutableState.value.values.toList()
+      val snapshot =
+        internalState.value.stations.values
+          .map { it.session }
       surfaceSnapshotRepository.saveMonitoringSessions(snapshot)
     }
   }
 
-  private fun cancelWorkers(stationId: String) {
-    countdownJobs.update { jobs ->
-      jobs[stationId]?.cancel()
-      jobs - stationId
-    }
-  }
-
-  private fun cancelAllWorkers() {
-    countdownJobs.update { jobs ->
-      jobs.values.forEach { it.cancel() }
-      emptyMap()
+  private fun normalizeEntries(
+    stations: Map<String, StationMonitoring>,
+    nowEpoch: Long,
+  ): Map<String, StationMonitoring> {
+    val normalized = normalizeState(stations.mapValues { (_, entry) -> entry.session }, nowEpoch)
+    return normalized.mapValues { (stationId, session) ->
+      val entry = stations.getValue(stationId)
+      if (entry.session == session) entry else entry.copy(session = session)
     }
   }
 

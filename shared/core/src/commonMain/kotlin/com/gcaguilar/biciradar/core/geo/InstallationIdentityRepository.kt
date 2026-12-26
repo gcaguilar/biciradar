@@ -18,6 +18,11 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okio.FileSystem
@@ -47,6 +52,8 @@ class InstallationIdentityRepository(
   private val platform: String,
   private val logger: Logger = com.gcaguilar.biciradar.core.NoOpLogger,
 ) {
+  private val mutex = Mutex()
+
   @kotlin.concurrent.Volatile
   private var cached: Pair<InstallationIdentity, com.gcaguilar.biciradar.core.crypto.PlatformKeyPair>? = null
 
@@ -57,130 +64,148 @@ class InstallationIdentityRepository(
    * @throws GeoError.Network on network issues
    * @throws GeoError.Server on non-2xx responses
    */
-  suspend fun getOrRegister(): Pair<InstallationIdentity, com.gcaguilar.biciradar.core.crypto.PlatformKeyPair> {
-    cached?.let {
-      logger.debug("InstallRepo", "returning cached identity installationId=${it.first.installationId}")
-      return it
-    }
-
-    // 1. Try loading from disk
-    logger.debug("InstallRepo", "loading identity from disk...")
-    val persisted = loadFromDisk()
-
-    logger.debug("InstallRepo", "generating/loading key pair...")
-    val keyPair =
-      runCatchingCancellable {
-        secureKeyStore.getOrCreateKeyPair(INSTALLATION_KEY_ALIAS)
-      }.getOrElse { ex ->
-        logger.error("InstallRepo", "KEY PAIR ERROR: ${ex::class.simpleName} — ${ex.message}", ex)
-        throw GeoError.Unknown(ex)
-      }
-    logger.debug("InstallRepo", "key pair OK publicKey=${keyPair.publicKeyDerBase64.take(20)}...")
-
-    if (persisted != null && persisted.publicKeyBase64 == keyPair.publicKeyDerBase64) {
-      logger.debug("InstallRepo", "found persisted identity installationId=${persisted.installationId}")
-      val result = persisted to keyPair
-      cached = result
-      return result
-    }
-    if (persisted != null) {
-      logger.warn("InstallRepo", "persisted identity does not match the local key — registering again")
-      fileSystem.delete(identityPath())
-    }
-
-    // 2. Register with the server
-    logger.info(
-      "InstallRepo",
-      "no persisted identity — registering with server platform=$platform appVersion=$appVersion osVersion=$osVersion",
-    )
-    val publicKeyBase64 = keyPair.publicKeyDerBase64
-    val challenge = Base64.Default.encode(kotlin.random.Random.nextBytes(REGISTRATION_CHALLENGE_BYTES))
-    val proofPayload = listOf(platform, appVersion, osVersion, publicKeyBase64, challenge).joinToString("\n")
-    val response =
-      try {
-        httpClient.post("$BASE_URL/install/register") {
-          expectSuccess = false
-          contentType(ContentType.Application.Json)
-          setBody(
-            json.encodeToString(
-              RegisterRequest(
-                platform = platform,
-                appVersion = appVersion,
-                osVersion = osVersion,
-                publicKey = publicKeyBase64,
-                challenge = challenge,
-                signature = keyPair.sign(proofPayload.encodeToByteArray()),
-              ),
-            ),
-          )
-        }
-      } catch (cancelled: CancellationException) {
-        throw cancelled
-      } catch (ex: Throwable) {
-        logger.logNetworkFailure(
-          "InstallRepo",
-          "NETWORK ERROR /install/register: ${ex::class.simpleName} — ${ex.message}",
-          ex,
-        )
-        throw GeoError.Network(ex)
+  suspend fun getOrRegister(): Pair<InstallationIdentity, com.gcaguilar.biciradar.core.crypto.PlatformKeyPair> =
+    mutex.withLock {
+      cached?.let {
+        logger.debug("InstallRepo", "returning cached identity installationId=${it.first.installationId}")
+        return@withLock it
       }
 
-    logger.debug("InstallRepo", "/install/register status=${response.status.value}")
-    if (!response.status.isSuccess()) {
-      val errorBody = response.safeBodyAsText()
-      val error = GeoError.Server(response.status.value, errorBody ?: response.status.description)
-      logger.logHttpFailure(
-        "InstallRepo",
-        "SERVER ERROR /install/register: ${response.status.value} ${response.status.description} body=$errorBody",
-        response.status.value,
-        error,
-      )
-      throw error
-    }
+      // 1. Try loading from disk
+      logger.debug("InstallRepo", "loading identity from disk...")
+      val persisted = withContext(Dispatchers.Default) { loadFromDisk() }
 
-    val registerResponse =
-      runCatchingCancellable { response.body<RegisterResponse>() }
-        .getOrElse { ex ->
-          logger.error("InstallRepo", "PARSE ERROR /install/register: ${ex::class.simpleName} — ${ex.message}", ex)
+      logger.debug("InstallRepo", "generating/loading key pair...")
+      val keyPair =
+        runCatchingCancellable {
+          withContext(Dispatchers.Default) {
+            secureKeyStore.getOrCreateKeyPair(INSTALLATION_KEY_ALIAS)
+          }
+        }.getOrElse { ex ->
+          logger.error("InstallRepo", "KEY PAIR ERROR: ${ex::class.simpleName} — ${ex.message}", ex)
           throw GeoError.Unknown(ex)
         }
+      logger.debug("InstallRepo", "key pair OK publicKey=${keyPair.publicKeyDerBase64.take(20)}...")
 
-    val identity =
-      InstallationIdentity(
-        installationId = registerResponse.installId,
-        publicKeyBase64 = publicKeyBase64,
-        refreshToken = registerResponse.refreshToken,
+      if (persisted != null && persisted.publicKeyBase64 == keyPair.publicKeyDerBase64) {
+        logger.debug("InstallRepo", "found persisted identity installationId=${persisted.installationId}")
+        val result = persisted to keyPair
+        cached = result
+        return@withLock result
+      }
+      if (persisted != null) {
+        logger.warn("InstallRepo", "persisted identity does not match the local key — registering again")
+        withContext(Dispatchers.Default) { fileSystem.delete(identityPath()) }
+      }
+
+      // 2. Register with the server
+      logger.info(
+        "InstallRepo",
+        "no persisted identity — registering with server platform=$platform appVersion=$appVersion osVersion=$osVersion",
       )
-    logger.info("InstallRepo", "registered installationId=${identity.installationId}")
+      val publicKeyBase64 = keyPair.publicKeyDerBase64
+      val challenge = Base64.Default.encode(kotlin.random.Random.nextBytes(REGISTRATION_CHALLENGE_BYTES))
+      val proofPayload = listOf(platform, appVersion, osVersion, publicKeyBase64, challenge).joinToString("\n")
+      val response =
+        try {
+          httpClient.post("$BASE_URL/install/register") {
+            expectSuccess = false
+            contentType(ContentType.Application.Json)
+            setBody(
+              json.encodeToString(
+                RegisterRequest(
+                  platform = platform,
+                  appVersion = appVersion,
+                  osVersion = osVersion,
+                  publicKey = publicKeyBase64,
+                  challenge = challenge,
+                  signature = keyPair.sign(proofPayload.encodeToByteArray()),
+                ),
+              ),
+            )
+          }
+        } catch (cancelled: CancellationException) {
+          throw cancelled
+        } catch (ex: Throwable) {
+          logger.logNetworkFailure(
+            "InstallRepo",
+            "NETWORK ERROR /install/register: ${ex::class.simpleName} — ${ex.message}",
+            ex,
+          )
+          throw GeoError.Network(ex)
+        }
 
-    // 3. Persist and cache
-    saveToDisk(identity)
-    logger.debug("InstallRepo", "identity persisted to disk")
-    val result = identity to keyPair
-    cached = result
-    return result
-  }
+      logger.debug("InstallRepo", "/install/register status=${response.status.value}")
+      if (!response.status.isSuccess()) {
+        val errorBody = response.safeBodyAsText()
+        val error = GeoError.Server(response.status.value, errorBody ?: response.status.description)
+        logger.logHttpFailure(
+          "InstallRepo",
+          "SERVER ERROR /install/register: ${response.status.value} ${response.status.description} body=$errorBody",
+          response.status.value,
+          error,
+        )
+        throw error
+      }
+
+      // 3. Parse, persist and cache. The server already issued this identity,
+      // so cancellation must not drop it or leave disk and cache inconsistent.
+      withContext(NonCancellable + Dispatchers.Default) {
+        val registerResponse =
+          runCatchingCancellable { response.body<RegisterResponse>() }
+            .getOrElse { ex ->
+              logger.error("InstallRepo", "PARSE ERROR /install/register: ${ex::class.simpleName} — ${ex.message}", ex)
+              throw GeoError.Unknown(ex)
+            }
+
+        val identity =
+          InstallationIdentity(
+            installationId = registerResponse.installId,
+            publicKeyBase64 = publicKeyBase64,
+            refreshToken = registerResponse.refreshToken,
+          )
+        logger.info("InstallRepo", "registered installationId=${identity.installationId}")
+
+        saveToDisk(identity)
+        logger.debug("InstallRepo", "identity persisted to disk")
+        val result = identity to keyPair
+        cached = result
+        result
+      }
+    }
 
   /**
    * Persists a rotated [refreshToken] returned by `/api/token/refresh`.
    * Must be called after each successful token refresh.
    */
   suspend fun updateRefreshToken(newRefreshToken: String) {
-    val current = cached ?: return
-    val updated = current.first.copy(refreshToken = newRefreshToken)
-    saveToDisk(updated)
-    cached = updated to current.second
-    logger.debug("InstallRepo", "refreshToken rotated and persisted")
+    withContext(NonCancellable) {
+      mutex.withLock {
+        val current = cached ?: return@withLock
+        val updated = current.first.copy(refreshToken = newRefreshToken)
+        withContext(Dispatchers.Default) {
+          saveToDisk(updated)
+          cached = updated to current.second
+        }
+        logger.debug("InstallRepo", "refreshToken rotated and persisted")
+      }
+    }
   }
 
   /** Clears the persisted identity (e.g., for re-registration after a device restore). */
   suspend fun clear() {
-    logger.debug("InstallRepo", "clearing identity from cache and disk")
-    cached = null
-    val path = identityPath()
-    if (fileSystem.exists(path)) fileSystem.delete(path)
-    secureKeyStore.deleteKeyPair(INSTALLATION_KEY_ALIAS)
-    logger.debug("InstallRepo", "identity cleared")
+    withContext(NonCancellable) {
+      mutex.withLock {
+        logger.debug("InstallRepo", "clearing identity from cache and disk")
+        withContext(Dispatchers.Default) {
+          cached = null
+          val path = identityPath()
+          if (fileSystem.exists(path)) fileSystem.delete(path)
+          secureKeyStore.deleteKeyPair(INSTALLATION_KEY_ALIAS)
+        }
+        logger.debug("InstallRepo", "identity cleared")
+      }
+    }
   }
 
   // ------------------------------------------------------------------

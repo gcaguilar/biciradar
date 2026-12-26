@@ -12,8 +12,10 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -51,8 +53,23 @@ class TokenManager(
     }
   }
 
-  /** Forces a token refresh regardless of expiry. Call after receiving HTTP 401. */
-  suspend fun forceRefresh(): AccessToken = mutex.withLock { refresh() }
+  /**
+   * Forces a token refresh regardless of expiry. Call after receiving HTTP 401.
+   *
+   * When [failedToken] is provided (the token used by the failed request), the
+   * refresh is coalesced: if another caller already rotated the token while we
+   * waited for the lock, the current valid token is returned instead of issuing
+   * a duplicate `/token/refresh` rotation.
+   */
+  suspend fun forceRefresh(failedToken: String? = null): AccessToken =
+    mutex.withLock {
+      if (failedToken != null) {
+        currentToken
+          ?.takeIf { it.token != failedToken }
+          ?.let { return@withLock it }
+      }
+      refresh()
+    }
 
   // ------------------------------------------------------------------
 
@@ -78,25 +95,32 @@ class TokenManager(
       }
 
     if (response.status.value == 401 || response.status.value == 403) {
-      identityRepo.clear()
+      withContext(NonCancellable) {
+        currentToken = null
+        identityRepo.clear()
+      }
       throw GeoError.Unauthorized
     }
     if (!response.status.isSuccess()) {
       throw GeoError.Server(response.status.value, response.status.description)
     }
 
-    val tokenResponse =
-      runCatchingCancellable { response.body<TokenRefreshResponse>() }
-        .getOrElse { ex ->
-          throw GeoError.Unknown(ex)
-        }
+    // The server has already rotated the refresh token; persist and publish it
+    // even if the caller is cancelled at this point.
+    return withContext(NonCancellable) {
+      val tokenResponse =
+        runCatchingCancellable { response.body<TokenRefreshResponse>() }
+          .getOrElse { ex ->
+            throw GeoError.Unknown(ex)
+          }
 
-    identityRepo.updateRefreshToken(tokenResponse.refreshToken)
+      identityRepo.updateRefreshToken(tokenResponse.refreshToken)
 
-    val expiresAtMs = currentTimeMs() + (tokenResponse.expiresIn * 1000L)
-    val token = AccessToken(token = tokenResponse.accessToken, expiresAtEpochMs = expiresAtMs)
-    currentToken = token
-    return token
+      val expiresAtMs = currentTimeMs() + (tokenResponse.expiresIn * 1000L)
+      val token = AccessToken(token = tokenResponse.accessToken, expiresAtEpochMs = expiresAtMs)
+      currentToken = token
+      token
+    }
   }
 
   companion object {

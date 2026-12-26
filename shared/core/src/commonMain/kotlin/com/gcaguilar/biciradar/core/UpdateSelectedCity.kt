@@ -7,7 +7,8 @@ import dev.zacsweers.metro.SingleIn
 /**
  * Changes the selected city and triggers a full station refresh.
  *
- * If [city] is already selected, this is a no-op.
+ * If [city] is already selected, selected city, favorites, and station data are
+ * left untouched, but onboarding still records that the city was confirmed.
  * Does NOT clear favorites — use [ChangeCityUseCase] for the onboarding
  * flow that also clears user data.
  */
@@ -18,7 +19,11 @@ class UpdateSelectedCity(
   private val refreshStationDataIfNeeded: RefreshStationDataIfNeeded,
 ) {
   suspend fun execute(city: City) {
-    if (settingsRepository.currentSelectedCity().id == city.id) return
+    val sameCity = settingsRepository.currentSelectedCity().id == city.id
+    settingsRepository.updateOnboardingChecklist { snapshot ->
+      if (snapshot.cityConfirmed) snapshot else snapshot.copy(cityConfirmed = true)
+    }
+    if (sameCity) return
     settingsRepository.setSelectedCity(city)
     refreshStationDataIfNeeded.execute(forceRefresh = true)
   }

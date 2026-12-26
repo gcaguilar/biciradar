@@ -39,4 +39,9 @@ class TripWindowStore(
   fun clear() {
     database?.biciradarQueries?.clearTripMonitoringWindow()
   }
+
+  /** Clears the persisted window only if it is still [windowId]. */
+  fun clear(windowId: String) {
+    database?.biciradarQueries?.clearTripMonitoringWindowIfMatches(windowId)
+  }
 }

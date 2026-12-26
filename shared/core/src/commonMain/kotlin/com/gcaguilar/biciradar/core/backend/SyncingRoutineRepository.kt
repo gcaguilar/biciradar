@@ -13,11 +13,17 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * Local-first [RoutineRepository].
@@ -47,39 +53,51 @@ class SyncingRoutineRepository(
   override val state: StateFlow<List<Routine>> = local.state
 
   private val syncMutex = Mutex()
+  private val bootstrapMutex = Mutex()
+  private val scheduleMutex = Mutex()
+  private val localMutex = Mutex()
+  private val syncRequests = Channel<Unit>(Channel.CONFLATED)
+  private var syncWorkerStarted = false
 
   @kotlin.concurrent.Volatile private var bootstrapped = false
 
   override suspend fun bootstrap() {
-    if (bootstrapped) return
-    local.bootstrap()
-    bootstrapped = true
-    logger.debug(TAG, "bootstrap: syncable=${isSyncable()} backend=${apiClient.isConfigured}")
-    scope.launch {
-      authProvider.credentialsState.collect { state ->
-        logger.debug(TAG, "auth state=$state")
-        if (state == AuthState.Authenticated) runCatchingCancellable { sync() }
+    val shouldSync =
+      bootstrapMutex.withLock {
+        if (bootstrapped) return@withLock false
+        local.bootstrap()
+        bootstrapped = true
+        logger.debug(TAG, "bootstrap: syncable=${isSyncable()} backend=${apiClient.isConfigured}")
+        scope.launch {
+          authProvider.credentialsState.collect { state ->
+            logger.debug(TAG, "auth state=$state")
+            if (state == AuthState.Authenticated) runCatchingCancellable { sync() }
+          }
+        }
+        isSyncable()
       }
-    }
-    if (isSyncable()) runCatchingCancellable { sync() }
+    if (shouldSync) runCatchingCancellable { sync() }
   }
 
   override fun routineById(id: String): Routine? = local.routineById(id)
 
   override suspend fun upsertRoutine(routine: Routine) {
-    val normalized = routine.withCity(settingsRepository.currentSelectedCity().id)
-    local.upsertRoutine(normalized)
-    syncStore.markDirty(normalized.id)
-    logger.info(
-      TAG,
-      "routine ${normalized.id} saved locally, queued for backend (backend=${apiClient.isConfigured} auth=${authProvider.credentialsState.value})",
-    )
+    val normalized =
+      localMutex.withLock {
+        val normalized = routine.withCity(settingsRepository.currentSelectedCity().id)
+        local.upsertRoutine(normalized)
+        syncStore.markDirty(normalized.id)
+        normalized
+      }
+    logQueued(normalized)
     scheduleSync()
   }
 
   override suspend fun deleteRoutine(id: String) {
-    local.deleteRoutine(id)
-    syncStore.markPendingDelete(id)
+    localMutex.withLock {
+      local.deleteRoutine(id)
+      syncStore.markPendingDelete(id)
+    }
     logger.info(TAG, "routine $id deleted locally, queued for backend")
     scheduleSync()
   }
@@ -88,19 +106,66 @@ class SyncingRoutineRepository(
     id: String,
     enabled: Boolean,
   ) {
-    val routine = local.routineById(id) ?: return
-    upsertRoutine(routine.copy(isEnabled = enabled))
+    val normalized =
+      localMutex.withLock {
+        val routine = local.routineById(id) ?: return@withLock null
+        val updated =
+          routine
+            .copy(isEnabled = enabled)
+            .withCity(settingsRepository.currentSelectedCity().id)
+        local.upsertRoutine(updated)
+        syncStore.markDirty(updated.id)
+        updated
+      } ?: return
+    logQueued(normalized)
+    scheduleSync()
+  }
+
+  private fun logQueued(routine: Routine) {
+    logger.info(
+      TAG,
+      "routine ${routine.id} saved locally, queued for backend (backend=${apiClient.isConfigured} auth=${authProvider.credentialsState.value})",
+    )
   }
 
   private fun isSyncable(): Boolean =
     apiClient.isConfigured && authProvider.credentialsState.value == AuthState.Authenticated
 
-  private fun scheduleSync() {
+  private suspend fun scheduleSync() {
     if (!apiClient.isConfigured) {
       logger.debug(TAG, "sync not scheduled: backend is not configured")
       return
     }
-    scope.launch { runCatchingCancellable { sync() } }
+    withContext(NonCancellable) {
+      scheduleMutex.withLock {
+        if (!syncWorkerStarted) {
+          syncWorkerStarted = true
+          scope.launch { runSyncWorker() }
+        }
+      }
+      syncRequests.trySend(Unit)
+    }
+  }
+
+  private suspend fun runSyncWorker() {
+    try {
+      for (ignored in syncRequests) {
+        try {
+          sync()
+        } catch (cancelled: CancellationException) {
+          // Only a real cancellation of the worker should stop it. A cancelled
+          // inner operation must not silently kill the sync loop.
+          currentCoroutineContext().ensureActive()
+          logger.debug(TAG, "sync pass cancelled by an inner operation; continuing")
+        } catch (failure: Throwable) {
+          logger.warn(TAG, "sync pass failed", failure)
+        }
+      }
+    } finally {
+      withContext(NonCancellable) {
+        scheduleMutex.withLock { syncWorkerStarted = false }
+      }
+    }
   }
 
   /** Runs one synchronisation pass. Exposed for tests and explicit retries. */
@@ -117,9 +182,20 @@ class SyncingRoutineRepository(
       return
     }
     syncMutex.withLock {
+      if (!isSyncable()) {
+        logger.debug(
+          TAG,
+          "sync skipped after waiting: backend=${apiClient.isConfigured} auth=${authProvider.credentialsState.value}",
+        )
+        return@withLock
+      }
       val firstSync = !syncStore.hasSynced()
       logger.debug(TAG, "sync started (first=$firstSync)")
-      if (firstSync) local.state.value.forEach { syncStore.markDirty(it.id) }
+      if (firstSync) {
+        localMutex.withLock {
+          local.state.value.forEach { syncStore.markDirty(it.id) }
+        }
+      }
       pushPendingDeletes()
       pushDirtyRoutines()
       reconcile(firstSync)
@@ -142,15 +218,25 @@ class SyncingRoutineRepository(
 
   private suspend fun pushDirtyRoutines() {
     syncStore.dirtyIds().forEach { id ->
-      val routine = local.routineById(id)
+      val routine = localMutex.withLock { local.routineById(id) }
       if (routine == null) {
-        syncStore.clearDirty(id)
+        localMutex.withLock {
+          if (local.routineById(id) == null) syncStore.clearDirty(id)
+        }
         return@forEach
       }
       val normalized = routine.withCity(settingsRepository.currentSelectedCity().id)
       val result = runCatchingCancellable { apiClient.upsertRoutine(normalized) }
       result.exceptionOrNull()?.let { logger.warn(TAG, "push routine $id failed", it) }
-      if (result.isSuccess) syncStore.clearDirty(id)
+      if (result.isSuccess) {
+        localMutex.withLock {
+          // Only clear dirty if the local routine is still the version we pushed;
+          // an edit made while the upsert was in flight must be pushed next.
+          if (local.routineById(id) == routine) {
+            syncStore.clearDirty(id)
+          }
+        }
+      }
     }
   }
 
@@ -160,19 +246,20 @@ class SyncingRoutineRepository(
         logger.warn(TAG, "reconcile failed: could not list routines", error)
         return
       }
-    val protectedIds = syncStore.dirtyIds() + syncStore.pendingDeletes()
     val serverIds = serverRoutines.mapTo(mutableSetOf()) { it.id }
+    localMutex.withLock {
+      val protectedIds = syncStore.dirtyIds() + syncStore.pendingDeletes()
+      if (!firstSync) {
+        local.state.value
+          .filter { it.id !in serverIds && it.id !in protectedIds }
+          .forEach { local.deleteRoutine(it.id) }
+      }
 
-    if (!firstSync) {
-      local.state.value
-        .filter { it.id !in serverIds && it.id !in protectedIds }
-        .forEach { local.deleteRoutine(it.id) }
+      val stationNames = stationNameIndex()
+      serverRoutines
+        .filter { it.id !in protectedIds }
+        .forEach { dto -> local.upsertRoutine(dto.toRoutine(stationNames)) }
     }
-
-    val stationNames = stationNameIndex()
-    serverRoutines
-      .filter { it.id !in protectedIds }
-      .forEach { dto -> local.upsertRoutine(dto.toRoutine(stationNames)) }
   }
 
   private fun stationNameIndex(): Map<String, String> =

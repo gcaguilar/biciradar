@@ -18,12 +18,14 @@ import com.gcaguilar.biciradar.testutils.FakeEngagementRepository
 import com.gcaguilar.biciradar.testutils.FakeFavoritesRepository
 import com.gcaguilar.biciradar.testutils.FakeSettingsRepository
 import com.gcaguilar.biciradar.testutils.FakeStationsRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
@@ -713,6 +715,141 @@ class AppRootViewModelTest {
       assertEquals(true, viewModel.uiState.value.settingsBootstrapped)
       assertEquals(true, viewModel.uiState.value.favoritesBootstrapped)
     }
+
+  @Test
+  fun `refresh signals during an in-flight refresh coalesce into one follow-up refresh`() =
+    runTest(dispatcher) {
+      val settingsRepository =
+        FakeAppRootSettingsRepository(
+          onboardingChecklist = OnboardingChecklistSnapshot(cityConfirmed = true),
+        )
+      val favoritesRepository = FakeAppRootFavoritesRepository()
+      val stationsRepository = GatedAppRootStationsRepository(gateFirstRefresh = true)
+      val engagementRepository = FakeEngagementRepository()
+      val startupUseCase =
+        StartupUseCase(
+          settingsRepository = settingsRepository,
+          favoritesRepository = favoritesRepository,
+          favoritesPeerSync = favoritesRepository,
+          stationsRepository = stationsRepository,
+        )
+      val feedbackUseCase =
+        FeedbackUseCase(
+          appUpdatePrompter = AppRootFakeAppUpdatePrompter(),
+          reviewPrompter = AppRootFakeReviewPrompter(),
+          engagementRepository = engagementRepository,
+        )
+      val changelogUseCase =
+        ChangelogUseCase(
+          settingsRepository = settingsRepository,
+          appVersion = "0.21.0",
+        )
+      val appInitializer =
+        AppInitializer(
+          startupUseCase = startupUseCase,
+          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
+          sessionBootstrap = AppRootSessionBootstrap,
+        )
+      val viewModel =
+        AppRootViewModel(
+          startupUseCase = startupUseCase,
+          feedbackUseCase = feedbackUseCase,
+          changelogUseCase = changelogUseCase,
+          appInitializer = appInitializer,
+          onboardingCoordinator =
+            OnboardingCoordinator(
+              startupUseCase = startupUseCase,
+              resolveOnboardingPresentationUseCase = ResolveOnboardingPresentationUseCase(),
+            ),
+          engagementCoordinator = EngagementCoordinator(feedbackUseCase),
+          refreshOrchestrator = RefreshOrchestrator(startupUseCase, appInitializer),
+          appVersion = "0.21.0",
+        )
+
+      advanceUntilIdle()
+      assertEquals(0, stationsRepository.forceRefreshCount)
+
+      viewModel.onRefreshSignal()
+      runCurrent()
+      assertTrue(stationsRepository.firstRefreshStarted.isCompleted)
+      assertEquals(1, stationsRepository.forceRefreshCount)
+
+      viewModel.onRefreshSignal()
+      viewModel.onRefreshSignal()
+      assertEquals(1, stationsRepository.forceRefreshCount)
+
+      stationsRepository.releaseFirstRefresh.complete(Unit)
+      advanceUntilIdle()
+
+      assertEquals(2, stationsRepository.forceRefreshCount)
+      assertTrue(viewModel.uiState.value.initialLoadAttemptFinished)
+    }
+
+  @Test
+  fun `pending refresh during startup load triggers one follow-up refresh`() =
+    runTest(dispatcher) {
+      val settingsRepository =
+        FakeAppRootSettingsRepository(
+          onboardingChecklist = OnboardingChecklistSnapshot(cityConfirmed = true),
+        )
+      val favoritesRepository = FakeAppRootFavoritesRepository()
+      val stationsRepository = GatedAppRootStationsRepository(gateLoadIfNeeded = true)
+      val engagementRepository = FakeEngagementRepository()
+      val startupUseCase =
+        StartupUseCase(
+          settingsRepository = settingsRepository,
+          favoritesRepository = favoritesRepository,
+          favoritesPeerSync = favoritesRepository,
+          stationsRepository = stationsRepository,
+        )
+      val feedbackUseCase =
+        FeedbackUseCase(
+          appUpdatePrompter = AppRootFakeAppUpdatePrompter(),
+          reviewPrompter = AppRootFakeReviewPrompter(),
+          engagementRepository = engagementRepository,
+        )
+      val changelogUseCase =
+        ChangelogUseCase(
+          settingsRepository = settingsRepository,
+          appVersion = "0.21.0",
+        )
+      val appInitializer =
+        AppInitializer(
+          startupUseCase = startupUseCase,
+          surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
+          sessionBootstrap = AppRootSessionBootstrap,
+        )
+      val viewModel =
+        AppRootViewModel(
+          startupUseCase = startupUseCase,
+          feedbackUseCase = feedbackUseCase,
+          changelogUseCase = changelogUseCase,
+          appInitializer = appInitializer,
+          onboardingCoordinator =
+            OnboardingCoordinator(
+              startupUseCase = startupUseCase,
+              resolveOnboardingPresentationUseCase = ResolveOnboardingPresentationUseCase(),
+            ),
+          engagementCoordinator = EngagementCoordinator(feedbackUseCase),
+          refreshOrchestrator = RefreshOrchestrator(startupUseCase, appInitializer),
+          appVersion = "0.21.0",
+        )
+
+      runCurrent()
+      assertTrue(stationsRepository.loadIfNeededStarted.isCompleted)
+      assertEquals(0, stationsRepository.forceRefreshCount)
+
+      viewModel.onRefreshSignal()
+      assertEquals(0, stationsRepository.forceRefreshCount)
+
+      stationsRepository.releaseLoadIfNeeded.complete(Unit)
+      advanceUntilIdle()
+
+      assertEquals(1, stationsRepository.loadIfNeededCount)
+      assertEquals(1, stationsRepository.forceRefreshCount)
+      assertTrue(viewModel.uiState.value.initialLoadAttemptFinished)
+      assertTrue(viewModel.uiState.value.startupLaunchReady)
+    }
 }
 
 private typealias FakeAppRootSettingsRepository = FakeSettingsRepository
@@ -766,5 +903,31 @@ private object AppRootSessionBootstrap : SessionBootstrap {
 
   override suspend fun execute() {
     executeCount++
+  }
+}
+
+private class GatedAppRootStationsRepository(
+  private val gateFirstRefresh: Boolean = false,
+  private val gateLoadIfNeeded: Boolean = false,
+) : FakeStationsRepository() {
+  val firstRefreshStarted = CompletableDeferred<Unit>()
+  val releaseFirstRefresh = CompletableDeferred<Unit>()
+  val loadIfNeededStarted = CompletableDeferred<Unit>()
+  val releaseLoadIfNeeded = CompletableDeferred<Unit>()
+
+  override suspend fun forceRefresh() {
+    forceRefreshCount++
+    if (gateFirstRefresh && forceRefreshCount == 1) {
+      firstRefreshStarted.complete(Unit)
+      releaseFirstRefresh.await()
+    }
+  }
+
+  override suspend fun loadIfNeeded() {
+    loadIfNeededCount++
+    if (gateLoadIfNeeded) {
+      loadIfNeededStarted.complete(Unit)
+      releaseLoadIfNeeded.await()
+    }
   }
 }

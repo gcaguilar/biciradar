@@ -379,6 +379,71 @@ class SurfaceMonitoringRepositoryTest {
       assertTrue(snapshot.savedSessions.last().isEmpty())
     }
 
+  @Test
+  fun `stop monitoring updates state synchronously and keeps other sessions active`() =
+    runTest {
+      val snapshot = RecordingSurfaceSnapshotRepository()
+      val monitoring = monitoringRepo(snapshot, scope = backgroundScope)
+      monitoring.startMonitoring("station-a", durationSeconds = 600)
+      monitoring.startMonitoring("station-b", durationSeconds = 600)
+
+      monitoring.stopMonitoring("station-a")
+
+      val stopped = monitoring.sessionFor("station-a")
+      assertNotNull(stopped)
+      assertFalse(stopped.isActive)
+      assertEquals(SurfaceMonitoringStatus.Ended, stopped.status)
+      assertTrue(monitoring.sessionFor("station-b")?.isActive == true)
+    }
+
+  @Test
+  fun `stale push completion does not close replacement session`() =
+    runTest {
+      val snapshot = RecordingSurfaceSnapshotRepository()
+      val engagement = RecordingEngagementRepository()
+      val monitoring = monitoringRepo(snapshot, engagement, backgroundScope)
+      val now = currentTimeMs()
+      val first =
+        repoSession(
+          stationId = "station-a",
+          isActive = true,
+          lastUpdatedEpoch = now,
+          expiresAtEpoch = now + 600_000L,
+        ).copy(windowId = "window-1", startedAtEpoch = now)
+      val replacement = first.copy(windowId = "window-2", startedAtEpoch = now + 1L)
+      monitoring.applyRemoteSessions(listOf(first))
+      monitoring.applyRemoteSessions(listOf(replacement))
+
+      val staleCompleted =
+        monitoring.completeMonitoringFromPushIfActive(
+          stationId = "station-a",
+          expectedWindowId = "window-1",
+          expectedStartedAtEpoch = first.startedAtEpoch,
+          status = SurfaceMonitoringStatus.ChangedToFull,
+          docksAvailable = 0,
+        )
+
+      assertFalse(staleCompleted)
+      val stillActive = monitoring.sessionFor("station-a")
+      assertNotNull(stillActive)
+      assertTrue(stillActive.isActive)
+      assertEquals("window-2", stillActive.windowId)
+      assertEquals(0, engagement.monitoringCompletedCount)
+
+      val completed =
+        monitoring.completeMonitoringFromPushIfActive(
+          stationId = "station-a",
+          expectedWindowId = "window-2",
+          expectedStartedAtEpoch = replacement.startedAtEpoch,
+          status = SurfaceMonitoringStatus.ChangedToFull,
+          docksAvailable = 0,
+        )
+
+      assertTrue(completed)
+      assertFalse(monitoring.sessionFor("station-a")?.isActive == true)
+      assertEquals(1, engagement.monitoringCompletedCount)
+    }
+
   private fun realSnapshotRepo(
     temporaryRoot: String,
     scope: CoroutineScope,

@@ -307,6 +307,7 @@ class NearbyViewModel(
   }
 
   fun setActive(active: Boolean) {
+    if (isActive.value == active) return
     isActive.update { active }
     if (active) {
       viewModelScope.launch {
@@ -326,8 +327,14 @@ class NearbyViewModel(
   /** Re-checks the platform permission after returning from system settings. */
   fun refreshLocationPermission() {
     viewModelScope.launch {
-      if (syncLocationPermissionState()) {
-        stationsRepository.forceRefresh()
+      val isGranted = permissionPrompter.hasLocationPermission()
+      val wasDenied = locationPermissionDenied.value
+      locationPermissionGranted.update { isGranted }
+      if (isGranted) {
+        locationPermissionDenied.update { false }
+        if (wasDenied) {
+          stationsRepository.forceRefresh()
+        }
       }
     }
   }

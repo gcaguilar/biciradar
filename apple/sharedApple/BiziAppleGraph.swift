@@ -82,17 +82,14 @@ actor BiziAppleGraph {
 
     /// Facade tipada. Se construye la primera vez que se llama a `ensureFacade()`.
     private var _facade: BiziAppleFacade?
-
-    /// El último refresco hecho antes de contestar falló: lo que se responda procede de caché
-    /// y no debe presentarse como dato actual.
-    private var lastRefreshFailed = false
+    private var facadeBootstrapTask: Task<Void, Error>?
+    private var facadeBootstrapGeneration = 0
 
     // MARK: - Public API
 
     func refreshData(forceRefresh: Bool = false) async throws {
         let facade = try await ensureFacade()
         _ = try await facade.refreshData(forceRefresh: forceRefresh)
-        lastRefreshFailed = false
     }
 
     func currentSelectedCity() async throws -> City {
@@ -166,25 +163,25 @@ actor BiziAppleGraph {
     }
 
     func assistantReply(for action: any AssistantAction) async throws -> BiziAssistantReply {
-        try await refreshIfNeeded()
+        let refreshed = try await refreshIfNeeded()
         let resolution = try await ensureFacade().assistantResponse(action: action)
         var reply = BiziAssistantReply(core: resolution)
-        reply.answer = reply.answer.markingOffline(lastRefreshFailed)
+        reply.answer = reply.answer.markingOffline(!refreshed)
         return reply
     }
 
     func availability(matching query: String?) async throws -> BiziAvailability? {
-        try await refreshIfNeeded()
+        let refreshed = try await refreshIfNeeded()
         let facade = try await ensureFacade()
         guard let station = try await facade.stationMatchingQuery(query: query) else { return nil }
-        return BiziAvailability(core: facade.availabilityOf(station: station)).markingOffline(lastRefreshFailed)
+        return BiziAvailability(core: facade.availabilityOf(station: station)).markingOffline(!refreshed)
     }
 
     func availability(stationId: String) async throws -> BiziAvailability? {
-        try await refreshIfNeeded()
+        let refreshed = try await refreshIfNeeded()
         let facade = try await ensureFacade()
         guard let station = facade.stationById(stationId: stationId) else { return nil }
-        return BiziAvailability(core: facade.availabilityOf(station: station)).markingOffline(lastRefreshFailed)
+        return BiziAvailability(core: facade.availabilityOf(station: station)).markingOffline(!refreshed)
     }
 
     func routeToStation(named query: String?) async throws -> BiziStationSnapshot? {
@@ -249,23 +246,71 @@ actor BiziAppleGraph {
 
     // MARK: - Private helpers
 
-    private func ensureFacade() async throws -> BiziAppleFacade {
-        if let existing = _facade { return existing }
-        let newFacade = BiziAppleFacade.Companion.shared.create(graph: BiziSharedGraph.graph)
-        try await newFacade.bootstrap()
-        _facade = newFacade
-        return newFacade
+    private func bootstrapFacade(generation: Int) async throws {
+        do {
+            let newFacade = BiziAppleFacade.Companion.shared.create(graph: BiziSharedGraph.graph)
+            try await newFacade.bootstrap()
+            if facadeBootstrapGeneration == generation {
+                _facade = newFacade
+                facadeBootstrapTask = nil
+            }
+        } catch {
+            if facadeBootstrapGeneration == generation {
+                facadeBootstrapTask = nil
+            }
+            throw error
+        }
     }
 
-    /// Refresca datos de estaciones. Si el refresco falla se sigue con los datos en caché, pero
-    /// se recuerda el fallo (`lastRefreshFailed`) para que las respuestas no los den por actuales.
-    private func refreshIfNeeded(forceRefresh: Bool = false) async throws {
+    private func ensureFacade() async throws -> BiziAppleFacade {
+        try Task.checkCancellation()
+        if let existing = _facade { return existing }
+
+        let task: Task<Void, Error>
+        if let existingTask = facadeBootstrapTask {
+            task = existingTask
+        } else {
+            facadeBootstrapGeneration &+= 1
+            let generation = facadeBootstrapGeneration
+            let newTask = Task<Void, Error> { [self] in
+                try await self.bootstrapFacade(generation: generation)
+            }
+            facadeBootstrapTask = newTask
+            task = newTask
+        }
+
+        do {
+            try await task.value
+            try Task.checkCancellation()
+            guard let facade = _facade else {
+                throw AppleGraphError.missingGraphBinding("facade")
+            }
+            return facade
+        } catch {
+            if Task.isCancelled {
+                throw CancellationError()
+            }
+            throw error
+        }
+    }
+
+    /// Refresca datos de estaciones sin regenerar el snapshot de superficie. Devuelve si el
+    /// refresco tuvo éxito para que cada llamada marque sus respuestas como offline localmente,
+    /// sin compartir estado mutable entre llamadas solapadas.
+    @discardableResult
+    private func refreshIfNeeded(forceRefresh: Bool = false) async throws -> Bool {
         let facade = try await ensureFacade()
         do {
-            _ = try await facade.refreshData(forceRefresh: forceRefresh)
-            lastRefreshFailed = false
+            try await facade.refreshStations(forceRefresh: forceRefresh)
+            return true
         } catch {
-            lastRefreshFailed = true
+            if isCancellationFailure(error) {
+                throw error
+            }
+            if Task.isCancelled {
+                throw CancellationError()
+            }
+            return false
         }
     }
 
@@ -279,6 +324,45 @@ actor BiziAppleGraph {
             distanceMeters: Int(station.distanceMeters)
         )
     }
+}
+
+// MARK: - Cancellation detection
+
+private func isCancellationFailure(_ error: Error) -> Bool {
+    if error is CancellationError { return true }
+    let nsError = error as NSError
+    if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled {
+        return true
+    }
+    if nsError.domain.localizedCaseInsensitiveContains("cancellation") {
+        return true
+    }
+    if nsError.localizedDescription.localizedCaseInsensitiveContains("cancellation") {
+        return true
+    }
+    if String(reflecting: type(of: error)).localizedCaseInsensitiveContains("cancellation") {
+        return true
+    }
+    if String(reflecting: error).localizedCaseInsensitiveContains("cancellation") {
+        return true
+    }
+    if let kotlinException = nsError.userInfo["KotlinException"] {
+        if String(reflecting: type(of: kotlinException))
+            .localizedCaseInsensitiveContains("cancellation") {
+            return true
+        }
+        if String(reflecting: kotlinException).localizedCaseInsensitiveContains("cancellation") {
+            return true
+        }
+    }
+    if String(describing: nsError.userInfo).localizedCaseInsensitiveContains("cancellation") {
+        return true
+    }
+    if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? Error,
+       isCancellationFailure(underlying) {
+        return true
+    }
+    return false
 }
 
 // MARK: - Errors

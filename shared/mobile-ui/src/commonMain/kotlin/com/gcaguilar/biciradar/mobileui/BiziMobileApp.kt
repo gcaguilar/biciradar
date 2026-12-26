@@ -308,6 +308,7 @@ fun BiziMobileApp(
                     scope.launch {
                       val granted = platformBindings.permissionPrompter.requestLocationPermission()
                       appRootViewModel.onOnboardingLocationPermissionResult(granted)
+                      if (granted) appRootViewModel.onRefreshSignal()
                     }
                   },
                   onDismissLocationStep = {

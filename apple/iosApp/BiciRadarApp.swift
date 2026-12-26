@@ -15,8 +15,9 @@ struct BiciRadarApp: App {
     @UIApplicationDelegateAdaptor(BiziAppDelegate.self) private var appDelegate
 
     /// The one live Compose instance, owned by `BiziComposeShell` and mounted by
-    /// `NativeNavContentView`. Deep links, foreground refresh and the final background
-    /// check all go through this same wrapper — there is no second, unmounted copy.
+    /// `NativeNavContentView`. Deep links, pending launch requests and the final
+    /// background check all go through this same wrapper — there is no second,
+    /// unmounted copy.
     @MainActor
     private var composeWrapper: BiziMainViewControllerWrapper { BiziComposeShell.model.wrapper }
 
@@ -75,7 +76,6 @@ struct BiciRadarApp: App {
                         FavoritesSyncBridge.shared.syncWatchContextFromAppGroup()
                         SurfaceMonitoringActivityController.shared.startRefreshing()
                         BiziHomeScreenQuickActionPublisher.publish()
-                        composeWrapper.requestRefresh()
                         AppleSurfaceRefreshCoordinator.shared.refreshNow(
                             reason: "scene active",
                             forceDataRefresh: true
@@ -185,10 +185,31 @@ final class WidgetTimelineReloadScheduler {
 final class AppleSurfaceRefreshCoordinator {
     static let shared = AppleSurfaceRefreshCoordinator()
 
-    private let logger = Logger(subsystem: "com.gcaguilar.biciradar.ios", category: "AppleSurfaceRefresh")
-    private var scheduledTask: Task<Void, Never>?
+    typealias RefreshRunner = @MainActor (String, Bool, Bool) async -> Void
+
+    private static let logger = Logger(
+        subsystem: "com.gcaguilar.biciradar.ios",
+        category: "AppleSurfaceRefresh"
+    )
+
+    private let refreshRunner: RefreshRunner
+    private var delayTask: Task<Void, Never>?
+    private var refreshTask: Task<Void, Never>?
+    private var delayGeneration = 0
+    private var pendingRequestReady = false
     private var pendingForceDataRefresh = false
     private var pendingSyncMonitoring = false
+    private var pendingReason = "surface refresh"
+
+    init(refreshRunner: RefreshRunner? = nil) {
+        self.refreshRunner = refreshRunner ?? { reason, forceDataRefresh, syncMonitoring in
+            await AppleSurfaceRefreshCoordinator.performDefaultRefresh(
+                reason: reason,
+                forceDataRefresh: forceDataRefresh,
+                syncMonitoring: syncMonitoring
+            )
+        }
+    }
 
     func refreshNow(
         reason: String,
@@ -225,28 +246,83 @@ final class AppleSurfaceRefreshCoordinator {
     ) {
         pendingForceDataRefresh = pendingForceDataRefresh || forceDataRefresh
         pendingSyncMonitoring = pendingSyncMonitoring || syncMonitoring
-        scheduledTask?.cancel()
-        scheduledTask = Task { [weak self] in
-            if delayNanoseconds > 0 {
-                try? await Task.sleep(nanoseconds: delayNanoseconds)
+        pendingReason = reason
+
+        // Only the delayed start is cancellable; an executing refresh is never cancelled
+        // or overlapped. New requests coalesce into one follow-up after it completes.
+        delayGeneration += 1
+        delayTask?.cancel()
+        delayTask = nil
+        let generation = delayGeneration
+
+        if delayNanoseconds > 0 {
+            // Never demote an immediate request that is already queued for the next
+            // refresh; coalesce into it instead of making it wait for this timer.
+            if !pendingRequestReady {
+                delayTask = Task { @MainActor [weak self] in
+                    try? await Task.sleep(nanoseconds: delayNanoseconds)
+                    guard !Task.isCancelled else { return }
+                    self?.delayElapsed(generation: generation)
+                }
+            } else {
+                startRefreshIfIdle()
             }
-            guard !Task.isCancelled else { return }
-            await self?.performRefresh(reason: reason)
+        } else {
+            pendingRequestReady = true
+            startRefreshIfIdle()
         }
     }
 
-    private func performRefresh(reason: String) async {
+    private func delayElapsed(generation: Int) {
+        guard generation == delayGeneration else { return }
+        delayTask = nil
+        pendingRequestReady = true
+        startRefreshIfIdle()
+    }
+
+    private func startRefreshIfIdle() {
+        guard refreshTask == nil, pendingRequestReady else { return }
         let forceDataRefresh = pendingForceDataRefresh
         let syncMonitoring = pendingSyncMonitoring
+        let reason = pendingReason
         pendingForceDataRefresh = false
         pendingSyncMonitoring = false
-        scheduledTask = nil
+        pendingRequestReady = false
 
+        refreshTask = Task { @MainActor [weak self] in
+            await self?.performRefresh(
+                reason: reason,
+                forceDataRefresh: forceDataRefresh,
+                syncMonitoring: syncMonitoring
+            )
+            self?.finishRefresh()
+        }
+    }
+
+    private func finishRefresh() {
+        refreshTask = nil
+        startRefreshIfIdle()
+    }
+
+    private func performRefresh(
+        reason: String,
+        forceDataRefresh: Bool,
+        syncMonitoring: Bool
+    ) async {
+        await refreshRunner(reason, forceDataRefresh, syncMonitoring)
+    }
+
+    private static func performDefaultRefresh(
+        reason: String,
+        forceDataRefresh: Bool,
+        syncMonitoring: Bool
+    ) async {
         do {
             if forceDataRefresh {
                 try await BiziAppleGraph.shared.refreshData(forceRefresh: true)
+            } else {
+                _ = try await BiziAppleGraph.shared.refreshWidgetData(reloadTimelines: false)
             }
-            _ = try await BiziAppleGraph.shared.refreshWidgetData(reloadTimelines: false)
 
             // Snapshot just changed: keep the Home Screen long-press menu in sync.
             BiziHomeScreenQuickActionPublisher.publish()

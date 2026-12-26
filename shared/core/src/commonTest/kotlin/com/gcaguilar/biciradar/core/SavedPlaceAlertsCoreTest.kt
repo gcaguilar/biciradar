@@ -1,16 +1,21 @@
 package com.gcaguilar.biciradar.core
 
+import com.gcaguilar.biciradar.testutils.FakeStationsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import okio.FileSystem
+import okio.ForwardingFileSystem
+import okio.Path
 import okio.Path.Companion.toPath
+import okio.Sink
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class SavedPlaceAlertsCoreTest {
@@ -148,5 +153,97 @@ class SavedPlaceAlertsCoreTest {
     assertEquals("station-1", evaluation.triggers.first().stationId)
     assertEquals(9_000_000L, evaluation.updatedRules.single().lastTriggeredEpoch)
     assertEquals(true, evaluation.updatedRules.single().lastConditionMatched)
+  }
+
+  @Test
+  fun `saved place alert persistence failure does not update rules or return triggers`() =
+    runTest {
+      val root = "${FileSystem.SYSTEM_TEMPORARY_DIRECTORY}/biciradar-alerts-failure-${Random.nextInt()}"
+      val fileSystem = AlertToggleFailWritesFileSystem()
+      val repo =
+        SavedPlaceAlertsRepositoryImpl(
+          fileSystem = fileSystem,
+          json = Json { ignoreUnknownKeys = true },
+          storageDirectoryProvider =
+            object : StorageDirectoryProvider {
+              override val rootPath: String = root
+            },
+          scope = testCoroutineScope(),
+        )
+      repo.bootstrap()
+      val target = SavedPlaceAlertTarget.Station("station-1", City.ZARAGOZA.id, "Plaza España")
+      val created = assertIsCreated(repo.createRule(target, SavedPlaceAlertCondition.BikesAtLeast(1)))
+      val stations = FakeStationsRepository()
+      val evaluate = EvaluateSavedPlaceAlerts(repo, stations, SavedPlaceAlertsEvaluator())
+
+      fileSystem.failWrites = true
+      assertFailsWith<SavedPlaceAlertsPersistenceException> {
+        repo.createRule(
+          SavedPlaceAlertTarget.Station("station-2", City.ZARAGOZA.id, "Otra"),
+          SavedPlaceAlertCondition.DocksAtLeast(1),
+        )
+      }
+      assertEquals(listOf(created.rule.id), repo.currentRules().map { it.id })
+      assertFailsWith<SavedPlaceAlertsPersistenceException> {
+        evaluate.execute(nowEpoch = 10_000L)
+      }
+      assertFalse(repo.currentRules().single().lastConditionMatched)
+
+      fileSystem.failWrites = false
+      repo.createRule(
+        SavedPlaceAlertTarget.Station("station-2", City.ZARAGOZA.id, "Otra"),
+        SavedPlaceAlertCondition.DocksAtLeast(1),
+      )
+      assertEquals(2, repo.currentRules().size)
+    }
+
+  @Test
+  fun `evaluate bootstraps an unbootstrapped repository before evaluating`() =
+    runTest {
+      val root = "${FileSystem.SYSTEM_TEMPORARY_DIRECTORY}/biciradar-alerts-eval-bootstrap-${Random.nextInt()}"
+      val storage =
+        object : StorageDirectoryProvider {
+          override val rootPath: String = root
+        }
+      val seed =
+        SavedPlaceAlertsRepositoryImpl(
+          fileSystem = FileSystem.SYSTEM,
+          json = Json { ignoreUnknownKeys = true },
+          storageDirectoryProvider = storage,
+          scope = testCoroutineScope(),
+        )
+      seed.bootstrap()
+      val target = SavedPlaceAlertTarget.Station("station-1", City.ZARAGOZA.id, "Plaza España")
+      seed.createRule(target, SavedPlaceAlertCondition.BikesAtLeast(1))
+
+      val reloaded =
+        SavedPlaceAlertsRepositoryImpl(
+          fileSystem = FileSystem.SYSTEM,
+          json = Json { ignoreUnknownKeys = true },
+          storageDirectoryProvider = storage,
+          scope = testCoroutineScope(),
+        )
+      val evaluate = EvaluateSavedPlaceAlerts(reloaded, FakeStationsRepository(), SavedPlaceAlertsEvaluator())
+
+      val triggers = evaluate.execute(nowEpoch = 10_000L)
+
+      assertEquals(1, triggers.size)
+      assertEquals("station-1", triggers.single().stationId)
+      assertTrue(reloaded.currentRules().single().lastConditionMatched)
+    }
+
+  private fun assertIsCreated(result: CreateAlertResult): CreateAlertResult.Created =
+    result as? CreateAlertResult.Created ?: error("expected Created but was $result")
+}
+
+private class AlertToggleFailWritesFileSystem : ForwardingFileSystem(FileSystem.SYSTEM) {
+  var failWrites: Boolean = false
+
+  override fun sink(
+    file: Path,
+    mustCreate: Boolean,
+  ): Sink {
+    if (failWrites) error("disk full")
+    return super.sink(file, mustCreate)
   }
 }

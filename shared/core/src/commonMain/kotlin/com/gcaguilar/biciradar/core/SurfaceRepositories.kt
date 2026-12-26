@@ -16,11 +16,15 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okio.FileSystem
@@ -59,6 +63,12 @@ class SurfaceSnapshotRepositoryImpl(
 ) : SurfaceSnapshotRepository {
   private val mutableBundle = MutableStateFlow<SurfaceSnapshotBundle?>(null)
 
+  /** Serializes final state mutations, persistence, and bootstrap. */
+  private val mutex = Mutex()
+
+  /** Serializes refresh passes without blocking session saves during platform callbacks. */
+  private val refreshMutex = Mutex()
+
   @kotlin.concurrent.Volatile private var bootstrapped = false
   private val stationCacheStore = database?.let(::StationCacheStore)
 
@@ -88,9 +98,15 @@ class SurfaceSnapshotRepositoryImpl(
             surfaceBundleFromRows(header, rows, mon)
           }
         }.collect { dbBundle ->
-          // Don't overwrite a bootstrapped bundle with null when the DB is still empty
-          if (dbBundle != null || mutableBundle.value == null) {
-            mutableBundle.value = dbBundle
+          mutex.withLock {
+            // Re-read the latest DB bundle under the mutation lock so a stale
+            // emission cannot overwrite a newer local persist or bootstrapped bundle.
+            val latest = withContext(Dispatchers.Default) { readFromDatabase() }
+            if (latest != null) {
+              mutableBundle.value = latest
+            } else if (mutableBundle.value == null) {
+              mutableBundle.value = dbBundle
+            }
           }
         }
       }
@@ -99,135 +115,169 @@ class SurfaceSnapshotRepositoryImpl(
 
   override suspend fun bootstrap() {
     if (bootstrapped) return
-    mutableBundle.value = readPersistedBundle()
+    mutex.withLock { ensureBootstrappedLocked() }
+  }
+
+  private suspend fun ensureBootstrapped() {
+    if (bootstrapped) return
+    mutex.withLock { ensureBootstrappedLocked() }
+  }
+
+  private suspend fun ensureBootstrappedLocked() {
+    if (bootstrapped) return
+    val persisted = withContext(Dispatchers.Default) { readPersistedBundle() }
+    mutableBundle.value = persisted
     bootstrapped = true
   }
 
   override suspend fun refreshSnapshot() {
-    if (!bootstrapped) bootstrap()
-    val city = settingsRepository.currentSelectedCity()
-    val stationsState = stationsRepository.state.value
-    val previousBundle = mutableBundle.value
-    val persistedLocation = previousBundle?.state?.cachedUserLocation()
-    val hasLocationPermission = permissionPrompter.hasLocationPermission()
-    val currentLocation = stationsState.userLocation
-    val usableLocation = if (hasLocationPermission) currentLocation ?: persistedLocation else null
-    val isUsingCachedLocation = hasLocationPermission && currentLocation == null && persistedLocation != null
-    val origin = usableLocation ?: GeoPoint(city.defaultLatitude, city.defaultLongitude)
-    val stations =
-      stationCacheStore
-        ?.loadStations(city.id)
-        ?.map { it.toDomain(origin) }
-        ?.takeIf { it.isNotEmpty() }
-        ?: stationsState.stations.rebasedForOrigin(origin)
-    val lastUpdatedEpoch = stationCacheStore?.lastUpdated(city.id) ?: stationsState.lastUpdatedEpoch ?: currentTimeMs()
-    val favoriteStationId = favoriteStationId(stations)
-    val homeStationId = favoritesRepository.currentHomeStationId()
-    val workStationId = favoritesRepository.currentWorkStationId()
+    refreshMutex.withLock {
+      ensureBootstrapped()
+      // Gather every fallible/suspending input before taking the snapshot mutex.
+      val city = settingsRepository.currentSelectedCity()
+      val stationsState = stationsRepository.state.value
+      val preRefreshBundle = mutableBundle.value
+      val persistedLocation = preRefreshBundle?.state?.cachedUserLocation()
+      val hasLocationPermission = permissionPrompter.hasLocationPermission()
+      val currentLocation = stationsState.userLocation
+      val usableLocation = if (hasLocationPermission) currentLocation ?: persistedLocation else null
+      val isUsingCachedLocation = hasLocationPermission && currentLocation == null && persistedLocation != null
+      val origin = usableLocation ?: GeoPoint(city.defaultLatitude, city.defaultLongitude)
+      val cached =
+        withContext(Dispatchers.Default) {
+          val cache = stationCacheStore
+          val cachedStations =
+            cache
+              ?.loadStations(city.id)
+              ?.map { it.toDomain(origin) }
+              ?.takeIf { it.isNotEmpty() }
+          val cachedLastUpdated = cache?.lastUpdated(city.id)
+          cachedStations to cachedLastUpdated
+        }
+      val stations = cached.first ?: stationsState.stations.rebasedForOrigin(origin)
+      val lastUpdatedEpoch = cached.second ?: stationsState.lastUpdatedEpoch ?: currentTimeMs()
+      val homeStationId = favoritesRepository.currentHomeStationId()
+      val workStationId = favoritesRepository.currentWorkStationId()
+      val favoriteStationId =
+        homeStationId?.takeIf { id -> stations.any { it.id == id } }
+          ?: stations.firstOrNull { favoritesRepository.isFavorite(it.id) }?.id
+      val favoriteFlags = stations.associate { station -> station.id to favoritesRepository.isFavorite(station.id) }
+      val hasNotificationPermission = localNotifier.hasPermission()
 
-    fun stationSnapshot(stationId: String?): SurfaceStationSnapshot? =
-      stationId?.let { id ->
-        stations.firstOrNull { it.id == id }?.toSurfaceSnapshot(
-          cityId = city.id,
-          lastUpdatedEpoch = lastUpdatedEpoch,
-          isFavorite = favoritesRepository.isFavorite(id),
-        )
-      }
-    val favoriteStation = stationSnapshot(favoriteStationId)?.copy(isFavorite = true)
-    val homeStation = stationSnapshot(homeStationId)
-    val workStation =
-      workStationId
-        ?.takeIf { it != homeStationId }
-        ?.let(::stationSnapshot)
-    val nearbyStations =
-      if (usableLocation != null) {
-        stations
-          .sortedBy { it.distanceMeters }
-          .take(10)
-          .map { station ->
-            station.toSurfaceSnapshot(
-              cityId = city.id,
-              lastUpdatedEpoch = lastUpdatedEpoch,
-              isFavorite = station.id == favoriteStationId,
-            )
-          }
-      } else {
-        previousBundle
-          ?.takeIf {
-            hasLocationPermission &&
-              it.state.hasLocationPermission &&
-              it.state.cityId == city.id
-          }?.nearbyStations
-          .orEmpty()
-      }
-    val hasNotificationPermission = localNotifier.hasPermission()
-
-    val previousMonitoring = previousBundle?.visibleMonitoringSessions.orEmpty()
-    val mergedFavorite = favoriteStation.mergeMonitoring(previousMonitoring)
-    val mergedHome = homeStation.mergeMonitoring(previousMonitoring)
-    val mergedWork = workStation.mergeMonitoring(previousMonitoring)
-
-    val snapshot =
-      SurfaceSnapshotBundle(
-        generatedAtEpoch = currentTimeMs(),
-        favoriteStation = mergedFavorite,
-        homeStation = mergedHome,
-        workStation = mergedWork,
-        nearbyStations = nearbyStations,
-        monitoringSession = previousMonitoring.firstOrNull(),
-        monitoringSessions = previousMonitoring,
-        state =
-          SurfaceState(
-            hasLocationPermission = hasLocationPermission,
-            hasUsableLocation = usableLocation != null,
-            isUsingCachedLocation = isUsingCachedLocation,
-            hasNotificationPermission = hasNotificationPermission,
-            hasFavoriteStation = mergedFavorite != null,
-            isDataFresh = currentTimeMs() - lastUpdatedEpoch < STATION_CACHE_REFRESH_INTERVAL_MS,
-            lastSyncEpoch = lastUpdatedEpoch,
+      fun stationSnapshot(stationId: String?): SurfaceStationSnapshot? =
+        stationId?.let { id ->
+          stations.firstOrNull { it.id == id }?.toSurfaceSnapshot(
             cityId = city.id,
-            cityName = city.displayName,
-            userLatitude = usableLocation?.latitude,
-            userLongitude = usableLocation?.longitude,
-          ),
-      )
-    persist(snapshot)
+            lastUpdatedEpoch = lastUpdatedEpoch,
+            isFavorite = favoriteFlags[id] == true,
+          )
+        }
+      val favoriteStation = stationSnapshot(favoriteStationId)?.copy(isFavorite = true)
+      val homeStation = stationSnapshot(homeStationId)
+      val workStation =
+        workStationId
+          ?.takeIf { it != homeStationId }
+          ?.let(::stationSnapshot)
+      val sortedNearbyStations =
+        if (usableLocation != null) {
+          stations
+            .sortedBy { it.distanceMeters }
+            .take(10)
+            .map { station ->
+              station.toSurfaceSnapshot(
+                cityId = city.id,
+                lastUpdatedEpoch = lastUpdatedEpoch,
+                isFavorite = favoriteFlags[station.id] == true,
+              )
+            }
+        } else {
+          null
+        }
+
+      mutex.withLock {
+        // Re-read the latest bundle under the lock so sessions saved while the
+        // callbacks/cache load ran are merged instead of overwritten.
+        val previousBundle = mutableBundle.value
+        val nearbyStations =
+          sortedNearbyStations
+            ?: previousBundle
+              ?.takeIf {
+                hasLocationPermission &&
+                  it.state.hasLocationPermission &&
+                  it.state.cityId == city.id
+              }?.nearbyStations
+              .orEmpty()
+        val previousMonitoring = previousBundle?.visibleMonitoringSessions.orEmpty()
+        val mergedFavorite = favoriteStation.mergeMonitoring(previousMonitoring)
+        val mergedHome = homeStation.mergeMonitoring(previousMonitoring)
+        val mergedWork = workStation.mergeMonitoring(previousMonitoring)
+
+        val snapshot =
+          SurfaceSnapshotBundle(
+            generatedAtEpoch = currentTimeMs(),
+            favoriteStation = mergedFavorite,
+            homeStation = mergedHome,
+            workStation = mergedWork,
+            nearbyStations = nearbyStations,
+            monitoringSession = previousMonitoring.firstOrNull(),
+            monitoringSessions = previousMonitoring,
+            state =
+              SurfaceState(
+                hasLocationPermission = hasLocationPermission,
+                hasUsableLocation = usableLocation != null,
+                isUsingCachedLocation = isUsingCachedLocation,
+                hasNotificationPermission = hasNotificationPermission,
+                hasFavoriteStation = mergedFavorite != null,
+                isDataFresh = currentTimeMs() - lastUpdatedEpoch < STATION_CACHE_REFRESH_INTERVAL_MS,
+                lastSyncEpoch = lastUpdatedEpoch,
+                cityId = city.id,
+                cityName = city.displayName,
+                userLatitude = usableLocation?.latitude,
+                userLongitude = usableLocation?.longitude,
+              ),
+          )
+        persist(snapshot)
+      }
+    }
   }
 
   override suspend fun saveMonitoringSessions(sessions: List<SurfaceMonitoringSession>) {
-    if (!bootstrapped) bootstrap()
-    val current = mutableBundle.value ?: emptyBundle()
-    val visibleSessions = retainVisibleMonitoringSessions(sessions)
-    val updatedFavorite = current.favoriteStation.mergeMonitoring(visibleSessions)
-    val updatedHome = current.homeStation.mergeMonitoring(visibleSessions)
-    val updatedWork = current.workStation.mergeMonitoring(visibleSessions)
-    persist(
-      current.copy(
-        generatedAtEpoch = currentTimeMs(),
-        favoriteStation = updatedFavorite,
-        homeStation = updatedHome,
-        workStation = updatedWork,
-        monitoringSession = visibleSessions.firstOrNull(),
-        monitoringSessions = visibleSessions,
-      ),
-    )
+    mutex.withLock {
+      ensureBootstrappedLocked()
+      val current = mutableBundle.value ?: emptyBundle()
+      val visibleSessions = retainVisibleMonitoringSessions(sessions)
+      val updatedFavorite = current.favoriteStation.mergeMonitoring(visibleSessions)
+      val updatedHome = current.homeStation.mergeMonitoring(visibleSessions)
+      val updatedWork = current.workStation.mergeMonitoring(visibleSessions)
+      persist(
+        current.copy(
+          generatedAtEpoch = currentTimeMs(),
+          favoriteStation = updatedFavorite,
+          homeStation = updatedHome,
+          workStation = updatedWork,
+          monitoringSession = visibleSessions.firstOrNull(),
+          monitoringSessions = visibleSessions,
+        ),
+      )
+    }
   }
 
   override fun currentBundle(): SurfaceSnapshotBundle? = mutableBundle.value
 
-  private fun favoriteStationId(stations: List<Station>): String? {
-    val homeStationId = favoritesRepository.currentHomeStationId()
-    if (homeStationId != null && stations.any { it.id == homeStationId }) return homeStationId
-    return stations.firstOrNull { favoritesRepository.isFavorite(it.id) }?.id
-  }
-
-  private fun persist(snapshot: SurfaceSnapshotBundle) {
-    persistToFile(snapshot)
-    if (database != null) {
-      persistToDatabase(snapshot)
-      // Keep currentBundle() aligned with the just-persisted snapshot instead of waiting on DB flow timing.
-      mutableBundle.value = snapshot
-    } else {
+  private suspend fun persist(snapshot: SurfaceSnapshotBundle) {
+    withContext(Dispatchers.Default + NonCancellable) {
+      val db = database
+      if (db != null) {
+        val persisted =
+          runCatchingCancellable {
+            persistSurfaceBundleRelational(db, snapshot)
+          }.isSuccess
+        if (!persisted) return@withContext
+        persistToFile(snapshot)
+      } else {
+        persistToFile(snapshot)
+      }
+      // Publish only after persistence succeeded (file-only mode keeps previous behavior).
       mutableBundle.value = snapshot
     }
   }

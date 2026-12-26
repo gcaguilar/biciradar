@@ -17,10 +17,10 @@ class ChangeCityUseCase(
     settingsRepository.updateOnboardingChecklist { snapshot ->
       if (snapshot.cityConfirmed) snapshot else snapshot.copy(cityConfirmed = true)
     }
-    settingsRepository.setSelectedCity(city)
-    if (clearFavorites) {
-      favoritesRepository.clearAll()
-      if (previousCityId != city.id) {
+    if (previousCityId != city.id) {
+      settingsRepository.setSelectedCity(city)
+      if (clearFavorites) {
+        favoritesRepository.clearAll()
         savedPlaceAlertsRepository?.removeRulesForCity(previousCityId)
       }
     }

@@ -58,7 +58,18 @@ class BiziAppleFacade private constructor(
   // ─────────────────────────── Estaciones ──────────────────────────────────
 
   /**
-   * Refresca el estado de estaciones.
+   * Refresca el estado de estaciones sin regenerar el snapshot de superficie.
+   * Útil para consultas puntuales (atajos, disponibilidad) que solo necesitan datos frescos.
+   */
+  suspend fun refreshStations(forceRefresh: Boolean = false) {
+    stations.refreshStationDataIfNeeded.execute(
+      forceRefresh = forceRefresh,
+      refreshSnapshot = false,
+    )
+  }
+
+  /**
+   * Refresca el estado de estaciones y el snapshot de superficie.
    * @return snapshot de superficie actualizado, o null si no hay datos disponibles.
    */
   suspend fun refreshData(forceRefresh: Boolean = false): SurfaceSnapshotBundle? =

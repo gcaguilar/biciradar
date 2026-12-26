@@ -29,6 +29,8 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -207,6 +209,8 @@ class TripViewModel(
     )
 
   private val queryInput = MutableStateFlow("")
+  private var monitoringStartInFlight = false
+  private var locationPickToken = 0
 
   init {
     viewModelScope.launch {
@@ -232,7 +236,10 @@ class TripViewModel(
           try {
             geoLocationUseCase.search(query)
           } catch (cancelled: CancellationException) {
-            return@onEach
+            currentCoroutineContext().ensureActive()
+            GeoLocationUseCase.GeoSearchResult.Error.Unknown(
+              cancelled.message ?: "Search cancelled",
+            )
           }
         if (transientUiState.value.query == query) {
           val errorMsg: String? =
@@ -324,6 +331,7 @@ class TripViewModel(
   }
 
   fun onLocationPicked(location: GeoPoint) {
+    val pickToken = ++locationPickToken
     transientUiState.update {
       it.copy(
         isReverseGeocoding = true,
@@ -336,24 +344,41 @@ class TripViewModel(
     }
 
     viewModelScope.launch {
-      val name =
-        when (val result = geoLocationUseCase.reverseGeocode(location)) {
-          is GeoLocationUseCase.ReverseGeocodeResult.Success -> result.name
-          is GeoLocationUseCase.ReverseGeocodeResult.Fallback -> result.coordinates
+      try {
+        val name =
+          when (val result = geoLocationUseCase.reverseGeocode(location)) {
+            is GeoLocationUseCase.ReverseGeocodeResult.Success -> result.name
+            is GeoLocationUseCase.ReverseGeocodeResult.Fallback -> result.coordinates
+          }
+
+        val currentState = transientUiState.value
+        if (pickToken != locationPickToken ||
+          currentState.mapPickerMode != TripMapPickerMode.Destination ||
+          currentState.pickedLocation != location
+        ) {
+          return@launch
         }
 
-      val currentState = transientUiState.value
-      if (currentState.mapPickerMode != TripMapPickerMode.Destination || currentState.pickedLocation != location) {
-        return@launch
-      }
-
-      transientUiState.update {
-        it.copy(
-          isReverseGeocoding = false,
-          pickedLocation = location,
-          selectedMapLocationLabel = name,
-          canConfirmMapSelection = true,
-        )
+        transientUiState.update {
+          it.copy(
+            isReverseGeocoding = false,
+            pickedLocation = location,
+            selectedMapLocationLabel = name,
+            canConfirmMapSelection = true,
+          )
+        }
+      } finally {
+        transientUiState.update { current ->
+          if (pickToken == locationPickToken &&
+            current.mapPickerMode == TripMapPickerMode.Destination &&
+            current.pickedLocation == location &&
+            current.isReverseGeocoding
+          ) {
+            current.copy(isReverseGeocoding = false)
+          } else {
+            current
+          }
+        }
       }
     }
   }
@@ -423,19 +448,13 @@ class TripViewModel(
   }
 
   fun onStartMonitoring() {
+    if (monitoringStartInFlight) return
+    monitoringStartInFlight = true
     viewModelScope.launch {
-      transientUiState.update { it.copy(localMonitoringFailure = null) }
-      val durationSeconds = uiState.value.selectedDurationSeconds
-      tripManagementUseCase.startMonitoring(durationSeconds)
-      // Surfaces (widgets, watch) only mirror a watch the backend actually accepted.
-      if (!tripManagementUseCase.tripState.value.monitoring.isActive) return@launch
-      tripManagementUseCase.nearestStationWithSlots?.let { stationId ->
-        surfaceMonitoringUseCase.startMonitoring(
-          stationId = stationId,
-          durationSeconds = durationSeconds,
-          kind = SurfaceMonitoringKind.Docks,
-          windowId = tripManagementUseCase.tripState.value.activeWindowId,
-        )
+      try {
+        startMonitoringInternal()
+      } finally {
+        monitoringStartInFlight = false
       }
     }
   }
@@ -445,16 +464,38 @@ class TripViewModel(
       onLogin()
       return
     }
+    if (monitoringStartInFlight) return
+    monitoringStartInFlight = true
     viewModelScope.launch {
-      transientUiState.update { it.copy(localMonitoringFailure = null) }
-      val hasPermission = localNotifier.requestPermission()
-      if (hasPermission) {
-        onStartMonitoring()
-      } else {
-        transientUiState.update {
-          it.copy(localMonitoringFailure = TripMonitoringFailure.NotificationsUnavailable)
+      try {
+        transientUiState.update { it.copy(localMonitoringFailure = null) }
+        val hasPermission = localNotifier.requestPermission()
+        if (hasPermission) {
+          startMonitoringInternal()
+        } else {
+          transientUiState.update {
+            it.copy(localMonitoringFailure = TripMonitoringFailure.NotificationsUnavailable)
+          }
         }
+      } finally {
+        monitoringStartInFlight = false
       }
+    }
+  }
+
+  private suspend fun startMonitoringInternal() {
+    transientUiState.update { it.copy(localMonitoringFailure = null) }
+    val durationSeconds = uiState.value.selectedDurationSeconds
+    tripManagementUseCase.startMonitoring(durationSeconds)
+    // Surfaces (widgets, watch) only mirror a watch the backend actually accepted.
+    if (!tripManagementUseCase.tripState.value.monitoring.isActive) return
+    tripManagementUseCase.nearestStationWithSlots?.let { stationId ->
+      surfaceMonitoringUseCase.startMonitoring(
+        stationId = stationId,
+        durationSeconds = durationSeconds,
+        kind = SurfaceMonitoringKind.Docks,
+        windowId = tripManagementUseCase.tripState.value.activeWindowId,
+      )
     }
   }
 

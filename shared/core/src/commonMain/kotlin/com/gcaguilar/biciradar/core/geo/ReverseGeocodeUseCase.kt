@@ -8,6 +8,13 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * Wraps [GeoApi.reverseGeocode] with a simple position-change guard.
@@ -24,11 +31,34 @@ class ReverseGeocodeUseCase(
   @param:GoogleMapsApiKey private val googleMapsApiKey: String?,
   private val logger: Logger = com.gcaguilar.biciradar.core.NoOpLogger,
 ) {
-  @kotlin.concurrent.Volatile
-  private var lastLocation: GeoPoint? = null
+  private data class CachedResult(
+    val location: GeoPoint,
+    val result: GeoResult,
+  )
 
-  @kotlin.concurrent.Volatile
-  private var lastResult: GeoResult? = null
+  private class InFlightRequest(
+    val location: GeoPoint,
+  ) {
+    val deferred = CompletableDeferred<GeoResult?>()
+  }
+
+  private sealed interface Outcome {
+    data class Cached(
+      val result: GeoResult,
+    ) : Outcome
+
+    data class Owned(
+      val request: InFlightRequest,
+    ) : Outcome
+
+    data class Wait(
+      val request: InFlightRequest,
+    ) : Outcome
+  }
+
+  private val lock = Mutex()
+  private var lastResult: CachedResult? = null
+  private val inFlight = mutableListOf<InFlightRequest>()
 
   /**
    * Returns the best [GeoResult] for [location], reusing the previous result
@@ -37,22 +67,84 @@ class ReverseGeocodeUseCase(
    * Uses [distanceBetween] from the geo package to avoid duplicating the Haversine formula.
    */
   suspend fun execute(location: GeoPoint): GeoResult? {
-    val last = lastLocation
-    if (last != null && distanceBetween(last, location) < MIN_DISTANCE_METERS) {
-      return lastResult
-    }
-    val result =
-      try {
-        geoApi.reverseGeocode(location)
-      } catch (cancelled: CancellationException) {
-        throw cancelled
-      } catch (error: Throwable) {
-        fallbackToGoogleReverseGeocode(location, error)
+    while (true) {
+      val outcome =
+        lock.withLock {
+          lastResult
+            ?.takeIf { distanceBetween(it.location, location) < MIN_DISTANCE_METERS }
+            ?.let { return@withLock Outcome.Cached(it.result) }
+          val existing =
+            inFlight.firstOrNull { distanceBetween(it.location, location) < MIN_DISTANCE_METERS }
+          if (existing != null) {
+            return@withLock Outcome.Wait(existing)
+          }
+          val owned = InFlightRequest(location)
+          inFlight += owned
+          Outcome.Owned(owned)
+        }
+
+      when (outcome) {
+        is Outcome.Cached -> {
+          return outcome.result
+        }
+
+        is Outcome.Owned -> {
+          return runOwned(location, outcome.request)
+        }
+
+        is Outcome.Wait -> {
+          try {
+            return outcome.request.deferred.await()
+          } catch (cancelled: CancellationException) {
+            // Our own cancellation must propagate; an owner cancellation is retried.
+            currentCoroutineContext().ensureActive()
+            continue
+          }
+        }
       }
-    lastLocation = location
-    lastResult = result
-    return result
+    }
   }
+
+  private suspend fun runOwned(
+    location: GeoPoint,
+    request: InFlightRequest,
+  ): GeoResult? =
+    try {
+      val result = fetch(location)
+      withContext(NonCancellable) {
+        lock.withLock {
+          if (inFlight.any { it === request }) inFlight.remove(request)
+          if (result != null) lastResult = CachedResult(location, result)
+        }
+      }
+      request.deferred.complete(result)
+      result
+    } catch (cancelled: CancellationException) {
+      clearInFlight(request)
+      request.deferred.completeExceptionally(cancelled)
+      throw cancelled
+    } catch (error: Throwable) {
+      clearInFlight(request)
+      request.deferred.completeExceptionally(error)
+      throw error
+    }
+
+  private suspend fun clearInFlight(request: InFlightRequest) {
+    withContext(NonCancellable) {
+      lock.withLock {
+        if (inFlight.any { it === request }) inFlight.remove(request)
+      }
+    }
+  }
+
+  private suspend fun fetch(location: GeoPoint): GeoResult? =
+    try {
+      geoApi.reverseGeocode(location)
+    } catch (cancelled: CancellationException) {
+      throw cancelled
+    } catch (error: Throwable) {
+      fallbackToGoogleReverseGeocode(location, error)
+    }
 
   private suspend fun fallbackToGoogleReverseGeocode(
     location: GeoPoint,

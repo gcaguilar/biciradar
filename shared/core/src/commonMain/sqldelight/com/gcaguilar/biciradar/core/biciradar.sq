@@ -692,6 +692,9 @@ VALUES (1, :windowId, :stationId, :startedAt);
 clearTripMonitoringWindow:
 DELETE FROM trip_monitoring_window;
 
+clearTripMonitoringWindowIfMatches:
+DELETE FROM trip_monitoring_window WHERE id = 1 AND window_id = :windowId;
+
 -- Uso local de estaciones para sugerir Casa/Trabajo. Una fila por (estación,
 -- franja horaria, día): solo se guarda en el dispositivo y caduca a los 30 días.
 CREATE TABLE station_usage_views (

@@ -140,6 +140,8 @@ class GeoLocationUseCase(
       } else {
         ReverseGeocodeResult.Fallback("${location.latitude}, ${location.longitude}")
       }
+    } catch (cancelled: CancellationException) {
+      throw cancelled
     } catch (error: Throwable) {
       ReverseGeocodeResult.Fallback("${location.latitude}, ${location.longitude}")
     }

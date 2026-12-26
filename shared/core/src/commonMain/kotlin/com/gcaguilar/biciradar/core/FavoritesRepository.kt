@@ -9,8 +9,10 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.binding
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -38,6 +41,21 @@ private data class FavoritesSyncMeta(
   val localUpdatedAt: Long = 0,
   val lastPushedUpdatedAt: Long = 0,
 )
+
+private data class LoadedFavorites(
+  val snapshot: FavoritesSyncSnapshot,
+  val pendingLegacy: FavoritesSyncSnapshot?,
+)
+
+private data class FavoritesPushRequest(
+  val snapshot: FavoritesSyncSnapshot,
+  val revision: Long,
+)
+
+class FavoritesPersistenceException(
+  message: String,
+  cause: Throwable? = null,
+) : Exception(message, cause)
 
 /**
  * Contrato base de favoritos.
@@ -154,6 +172,12 @@ class FavoritesRepositoryImpl(
   /** Serializes the one-time local restore. */
   private val bootstrapMutex = Mutex()
 
+  /** Serializes all local state mutations, persistence, and peer merges. */
+  private val stateMutex = Mutex()
+
+  /** Serializes watch pushes outside [stateMutex] so bridge I/O never blocks local edits. */
+  private val pushMutex = Mutex()
+
   /** Serializes peer syncs so startup and remote-change listeners cannot overlap. */
   private val peerSyncMutex = Mutex()
 
@@ -169,12 +193,21 @@ class FavoritesRepositoryImpl(
   /** Timestamp of the last snapshot already sent to the peer (anti ping-pong). */
   @kotlin.concurrent.Volatile private var lastPushedUpdatedAt: Long = 0
 
+  /** Monotonic local commit revision used to order pushes even within one millisecond. */
+  private var localRevision: Long = 0
+
+  /** Highest local revision successfully pushed to the peer. */
+  private var lastPushedRevision: Long = 0
+
+  /** Legacy snapshot loaded in memory whose DB migration failed and must be retried. */
+  private var pendingLegacySnapshot: FavoritesSyncSnapshot? = null
+
   private val legacyMigrator =
     FavoritesLegacyMigrator(
       fileSystem = fileSystem,
       json = json,
       storageDirectoryProvider = storageDirectoryProvider,
-      persistToDatabase = ::persistToDatabase,
+      persistToDatabase = { snapshot -> writeSnapshotToDatabase(snapshot).isSuccess },
     )
 
   init {
@@ -215,7 +248,39 @@ class FavoritesRepositoryImpl(
             homeStationId = roles?.home_station_id,
             workStationId = roles?.work_station_id,
           ).normalized()
-        }.collect { snapshot -> applySnapshot(snapshot) }
+        }.collect {
+          stateMutex.withLock {
+            // Re-read the latest DB snapshot under the lock so a stale emission
+            // cannot overwrite a newer local mutation.
+            val latest = withContext(Dispatchers.Default) { readDatabaseSnapshot() } ?: return@withLock
+            val pendingLegacy = pendingLegacySnapshot
+            if (pendingLegacy != null) {
+              // Legacy data is live in memory but DB migration failed. Retry it
+              // instead of applying an empty DB emission and wiping legacy state.
+              val target =
+                if (latest.hasLegacyData()) {
+                  mergeLegacyPendingWithDatabase(pendingLegacy, latest)
+                } else {
+                  pendingLegacy
+                }
+              val migrated =
+                withContext(Dispatchers.Default + NonCancellable) {
+                  writeSnapshotToDatabase(target).isSuccess
+                }
+              if (!migrated) {
+                pendingLegacySnapshot = target
+                return@withLock
+              }
+              withContext(Dispatchers.Default + NonCancellable) {
+                legacyMigrator.deleteLegacyFile()
+              }
+              pendingLegacySnapshot = null
+              applySnapshot(target)
+            } else {
+              applySnapshot(latest)
+            }
+          }
+        }
       }
     }
   }
@@ -235,81 +300,116 @@ class FavoritesRepositoryImpl(
     if (bootstrapped) return
     bootstrapMutex.withLock {
       if (bootstrapped) return
-      loadSyncMeta()
-      val persistedSnapshot = readPersistedSnapshot()
-      // Tolerate a missing/corrupt meta file: recover the timestamp stored in the
-      // snapshot file itself so LWW does not silently degrade to legacy merging.
-      if (persistedSnapshot.updatedAt > localUpdatedAt) {
-        localUpdatedAt = persistedSnapshot.updatedAt
-        persistSyncMeta()
+      stateMutex.withLock {
+        if (bootstrapped) return@withLock
+        val meta = withContext(Dispatchers.Default) { readSyncMeta() }
+        localUpdatedAt = meta.localUpdatedAt
+        lastPushedUpdatedAt = meta.lastPushedUpdatedAt
+        val loaded = withContext(Dispatchers.Default) { loadPersistedSnapshot() }
+        // Tolerate a missing/corrupt meta file: recover the timestamp stored in the
+        // snapshot file itself so LWW does not silently degrade to legacy merging.
+        if (loaded.snapshot.updatedAt > localUpdatedAt) {
+          localUpdatedAt = loaded.snapshot.updatedAt
+          persistSyncMeta()
+        }
+        val localSnapshot = loaded.snapshot.normalized().copy(updatedAt = localUpdatedAt)
+        if (loaded.pendingLegacy != null) {
+          pendingLegacySnapshot = localSnapshot
+          localRevision += 1
+          applySnapshot(localSnapshot)
+        } else {
+          pendingLegacySnapshot = null
+          persistIfNeededLocked(localSnapshot)
+        }
+        bootstrapped = true
       }
-      val localSnapshot = persistedSnapshot.normalized().copy(updatedAt = localUpdatedAt)
-      persistIfNeeded(localSnapshot)
-      bootstrapped = true
     }
+  }
+
+  private suspend fun ensureBootstrapped() {
+    if (!bootstrapped) bootstrap()
   }
 
   override suspend fun syncFromPeer() {
     if (!bootstrapped) bootstrap()
     peerSyncMutex.withLock {
+      val baseline =
+        stateMutex.withLock {
+          currentSnapshot().normalized().copy(updatedAt = localUpdatedAt)
+        }
+      val remoteSnapshot =
+        withTimeoutOrNull(WATCH_SYNC_TIMEOUT_MILLIS) {
+          watchSyncBridge.latestFavorites()
+        }
       val isFirstSync = !peerSyncCompleted
-      syncMergedSnapshot(currentSnapshot(), pushIfChanged = isFirstSync)
-      peerSyncCompleted = true
+      val pushRequest =
+        stateMutex.withLock {
+          val local = currentSnapshot().normalized().copy(updatedAt = localUpdatedAt)
+          val localChangedDuringFetch = !local.sameContentAs(baseline)
+          val request =
+            mergeFetchedRemoteLocked(
+              baseline = baseline,
+              local = local,
+              remoteSnapshot = remoteSnapshot,
+              localChangedDuringFetch = localChangedDuringFetch,
+              pushIfChanged = isFirstSync,
+            )
+          peerSyncCompleted = true
+          request
+        }
+      pushRequest?.let { request -> pushSnapshot(request.snapshot, request.revision) }
     }
   }
 
   override suspend fun toggle(stationId: String) {
-    if (!bootstrapped) bootstrap()
-    val updatedAssignments = mutableStationCategory.value.toMutableMap()
-    if (updatedAssignments[stationId] == FavoriteCategoryIds.FAVORITE) {
-      updatedAssignments.remove(stationId)
-    } else {
-      updatedAssignments[stationId] = FavoriteCategoryIds.FAVORITE
-    }
-    val updatedSnapshot =
+    ensureBootstrapped()
+    commitAndPush {
+      val updatedAssignments = mutableStationCategory.value.toMutableMap()
+      if (updatedAssignments[stationId] == FavoriteCategoryIds.FAVORITE) {
+        updatedAssignments.remove(stationId)
+      } else {
+        updatedAssignments[stationId] = FavoriteCategoryIds.FAVORITE
+      }
       snapshotFromStationCategory(updatedAssignments)
         .normalized()
         .copy(updatedAt = epochMillisForUi())
-    persist(updatedSnapshot)
-    pushSnapshot(updatedSnapshot)
+    }
   }
 
   override suspend fun setHomeStationId(stationId: String?) {
-    if (!bootstrapped) bootstrap()
-    val updatedAssignments = mutableStationCategory.value.toMutableMap()
-    updatedAssignments.entries.removeAll { it.value == FavoriteCategoryIds.HOME }
-    stationId?.takeIf(String::isNotBlank)?.let { updatedAssignments[it] = FavoriteCategoryIds.HOME }
-    val updatedSnapshot =
+    ensureBootstrapped()
+    commitAndPush {
+      val updatedAssignments = mutableStationCategory.value.toMutableMap()
+      updatedAssignments.entries.removeAll { it.value == FavoriteCategoryIds.HOME }
+      stationId?.takeIf(String::isNotBlank)?.let { updatedAssignments[it] = FavoriteCategoryIds.HOME }
       snapshotFromStationCategory(updatedAssignments)
         .normalized()
         .copy(updatedAt = epochMillisForUi())
-    persist(updatedSnapshot)
-    pushSnapshot(updatedSnapshot)
+    }
   }
 
   override suspend fun setWorkStationId(stationId: String?) {
-    if (!bootstrapped) bootstrap()
-    val updatedAssignments = mutableStationCategory.value.toMutableMap()
-    updatedAssignments.entries.removeAll { it.value == FavoriteCategoryIds.WORK }
-    stationId?.takeIf(String::isNotBlank)?.let { candidateWorkId ->
-      val currentHomeId = mutableHomeStationId.value
-      if (candidateWorkId != currentHomeId) {
-        updatedAssignments[candidateWorkId] = FavoriteCategoryIds.WORK
+    ensureBootstrapped()
+    commitAndPush {
+      val updatedAssignments = mutableStationCategory.value.toMutableMap()
+      updatedAssignments.entries.removeAll { it.value == FavoriteCategoryIds.WORK }
+      stationId?.takeIf(String::isNotBlank)?.let { candidateWorkId ->
+        val currentHomeId = mutableHomeStationId.value
+        if (candidateWorkId != currentHomeId) {
+          updatedAssignments[candidateWorkId] = FavoriteCategoryIds.WORK
+        }
       }
-    }
-    val updatedSnapshot =
       snapshotFromStationCategory(updatedAssignments)
         .normalized()
         .copy(updatedAt = epochMillisForUi())
-    persist(updatedSnapshot)
-    pushSnapshot(updatedSnapshot)
+    }
   }
 
   override suspend fun clearAll() {
-    if (!bootstrapped) bootstrap()
-    val emptySnapshot = FavoritesSyncSnapshot(updatedAt = epochMillisForUi())
-    persist(emptySnapshot)
-    pushSnapshot(emptySnapshot)
+    ensureBootstrapped()
+    commitAndPush {
+      FavoritesSyncSnapshot(updatedAt = epochMillisForUi())
+    }
   }
 
   override suspend fun upsertCategory(
@@ -317,63 +417,63 @@ class FavoritesRepositoryImpl(
     label: String,
     isSystem: Boolean,
   ) {
-    if (!bootstrapped) bootstrap()
-    val normalizedId = id.trim()
-    val normalizedLabel = label.trim()
-    if (normalizedId.isBlank() || normalizedLabel.isBlank()) return
-    val existing = mutableCategories.value.associateBy { it.id }.toMutableMap()
-    val previous = existing[normalizedId]
-    existing[normalizedId] =
-      FavoriteCategory(
-        id = normalizedId,
-        label = normalizedLabel,
-        isSystem = previous?.isSystem ?: isSystem,
-      )
-    val updatedSnapshot =
+    ensureBootstrapped()
+    commitAndPush {
+      val normalizedId = id.trim()
+      val normalizedLabel = label.trim()
+      if (normalizedId.isBlank() || normalizedLabel.isBlank()) return@commitAndPush null
+      val existing = mutableCategories.value.associateBy { it.id }.toMutableMap()
+      val previous = existing[normalizedId]
+      existing[normalizedId] =
+        FavoriteCategory(
+          id = normalizedId,
+          label = normalizedLabel,
+          isSystem = previous?.isSystem ?: isSystem,
+        )
       currentSnapshot()
         .copy(categories = existing.values.sortedBy { it.label.lowercase() })
         .normalized()
         .copy(updatedAt = epochMillisForUi())
-    persist(updatedSnapshot)
+    }
   }
 
   override suspend fun removeCategory(categoryId: String) {
-    if (!bootstrapped) bootstrap()
-    val target = mutableCategories.value.firstOrNull { it.id == categoryId } ?: return
-    if (target.isSystem) return
-    val updatedCategories = mutableCategories.value.filterNot { it.id == categoryId }
-    val updatedAssignments = mutableStationCategory.value.filterValues { it != categoryId }
-    val updatedSnapshot =
+    ensureBootstrapped()
+    commitAndPush {
+      val target = mutableCategories.value.firstOrNull { it.id == categoryId } ?: return@commitAndPush null
+      if (target.isSystem) return@commitAndPush null
+      val updatedCategories = mutableCategories.value.filterNot { it.id == categoryId }
+      val updatedAssignments = mutableStationCategory.value.filterValues { it != categoryId }
       snapshotFromStationCategory(updatedAssignments)
         .copy(categories = updatedCategories)
         .normalized()
         .copy(updatedAt = epochMillisForUi())
-    persist(updatedSnapshot)
+    }
   }
 
   override suspend fun assignStationToCategory(
     stationId: String,
     categoryId: String?,
   ) {
-    if (!bootstrapped) bootstrap()
-    val normalizedStationId = stationId.trim()
-    if (normalizedStationId.isBlank()) return
-    val updatedAssignments = mutableStationCategory.value.toMutableMap()
-    if (categoryId.isNullOrBlank()) {
-      updatedAssignments.remove(normalizedStationId)
-    } else {
-      val exists = mutableCategories.value.any { it.id == categoryId }
-      if (!exists) return
-      if (categoryId != FavoriteCategoryIds.FAVORITE) {
-        updatedAssignments.entries.removeAll { it.value == categoryId }
+    ensureBootstrapped()
+    commitAndPush {
+      val normalizedStationId = stationId.trim()
+      if (normalizedStationId.isBlank()) return@commitAndPush null
+      val updatedAssignments = mutableStationCategory.value.toMutableMap()
+      if (categoryId.isNullOrBlank()) {
+        updatedAssignments.remove(normalizedStationId)
+      } else {
+        val exists = mutableCategories.value.any { it.id == categoryId }
+        if (!exists) return@commitAndPush null
+        if (categoryId != FavoriteCategoryIds.FAVORITE) {
+          updatedAssignments.entries.removeAll { it.value == categoryId }
+        }
+        updatedAssignments[normalizedStationId] = categoryId
       }
-      updatedAssignments[normalizedStationId] = categoryId
-    }
-    val updatedSnapshot =
       snapshotFromStationCategory(updatedAssignments)
         .normalized()
         .copy(updatedAt = epochMillisForUi())
-    persist(updatedSnapshot)
+    }
   }
 
   override fun isFavorite(stationId: String): Boolean = mutableFavoriteIds.value.contains(stationId)
@@ -382,9 +482,39 @@ class FavoritesRepositoryImpl(
 
   override fun currentWorkStationId(): String? = mutableWorkStationId.value
 
-  private fun readPersistedSnapshot(): FavoritesSyncSnapshot {
-    if (database == null) return legacyMigrator.readLegacySnapshot()
-    return legacyMigrator.migrateIfNeeded(readDatabaseSnapshot())
+  private suspend fun commitAndPush(compute: () -> FavoritesSyncSnapshot?) {
+    val request =
+      stateMutex.withLock {
+        val snapshot = compute() ?: return@withLock null
+        val normalized = snapshot.normalized()
+        val revision = persistLocked(normalized)
+        FavoritesPushRequest(normalized, revision)
+      } ?: return
+    pushSnapshot(request.snapshot, request.revision)
+  }
+
+  private fun loadPersistedSnapshot(): LoadedFavorites {
+    if (database == null) {
+      return LoadedFavorites(snapshot = legacyMigrator.readLegacySnapshot(), pendingLegacy = null)
+    }
+    val normalizedDb = readDatabaseSnapshot() ?: FavoritesSyncSnapshot()
+    val legacySnapshot = legacyMigrator.readLegacySnapshot()
+    val dbHasData = normalizedDb.hasLegacyData()
+    val legacyHasData = legacySnapshot.hasLegacyData()
+    if (!legacyHasData) return LoadedFavorites(normalizedDb, pendingLegacy = null)
+    if (dbHasData) {
+      if (normalizedDb == legacySnapshot) {
+        legacyMigrator.deleteLegacyFile()
+      }
+      return LoadedFavorites(normalizedDb, pendingLegacy = null)
+    }
+    val migrated = writeSnapshotToDatabase(legacySnapshot).isSuccess
+    return if (migrated) {
+      legacyMigrator.deleteLegacyFile()
+      LoadedFavorites(legacySnapshot, pendingLegacy = null)
+    } else {
+      LoadedFavorites(legacySnapshot, pendingLegacy = legacySnapshot)
+    }
   }
 
   private fun currentSnapshot(): FavoritesSyncSnapshot =
@@ -416,57 +546,79 @@ class FavoritesRepositoryImpl(
     )
 
   /**
-   * Merge the local snapshot with the paired device one.
+   * Merge the remote snapshot fetched without holding [stateMutex] against the
+   * fresh local state captured under the lock.
    *
    * When both sides carry a timestamp the most recent writer wins as a whole
    * snapshot, so removals (and home/work changes) propagate instead of being
-   * resurrected by a union. Legacy peers (timestamp `0`) keep the historical
-   * union merge so iOS/watchOS, which do not seal timestamps, keep working.
+   * resurrected by a union. If a local edit happened while the peer fetch was
+   * in flight, that edit is replayed on top of the winning snapshot so it is
+   * never overwritten. Legacy peers (timestamp `0`) keep the historical union
+   * merge so iOS/watchOS, which do not seal timestamps, keep working.
    */
-  private suspend fun syncMergedSnapshot(
-    localSnapshot: FavoritesSyncSnapshot,
+  private suspend fun mergeFetchedRemoteLocked(
+    baseline: FavoritesSyncSnapshot,
+    local: FavoritesSyncSnapshot,
+    remoteSnapshot: FavoritesSyncSnapshot?,
+    localChangedDuringFetch: Boolean,
     pushIfChanged: Boolean,
-  ) {
-    val local = localSnapshot.normalized().copy(updatedAt = localUpdatedAt)
-    val remoteSnapshot =
-      withTimeoutOrNull(WATCH_SYNC_TIMEOUT_MILLIS) {
-        watchSyncBridge.latestFavorites()
-      }
+  ): FavoritesPushRequest? {
     if (remoteSnapshot == null) {
       // No peer data: only bootstrap pushes, and only when there is something
       // to share (same as the historical behaviour).
-      persistIfNeeded(local)
-      if (local.hasLegacyData() && pushIfChanged) {
-        pushSnapshot(local)
+      val revision = persistIfNeededLocked(local)
+      return if (local.hasLegacyData() && pushIfChanged) {
+        FavoritesPushRequest(local, revision)
+      } else {
+        null
       }
-      return
     }
 
     val remote = remoteSnapshot.normalized()
     if (local.updatedAt > 0 && remote.updatedAt > 0) {
-      when {
+      if (localChangedDuringFetch) {
+        if (remote.updatedAt > baseline.updatedAt) {
+          val merged = mergeLocalEditsOntoRemote(baseline, local, remote)
+          val revision = persistLocked(merged)
+          return if (merged.updatedAt > lastPushedUpdatedAt || revision > lastPushedRevision) {
+            FavoritesPushRequest(merged, revision)
+          } else {
+            null
+          }
+        }
+        val revision = persistIfNeededLocked(local)
+        return if (local.updatedAt > lastPushedUpdatedAt || revision > lastPushedRevision) {
+          FavoritesPushRequest(local, revision)
+        } else {
+          null
+        }
+      }
+      return when {
         remote.updatedAt > local.updatedAt -> {
           // The peer is newer: apply it verbatim (removals and home/work too).
-          persist(remote)
+          persistLocked(remote)
           lastPushedUpdatedAt = maxOf(lastPushedUpdatedAt, remote.updatedAt)
           persistSyncMeta()
+          null
         }
 
         local.updatedAt > remote.updatedAt -> {
           // Local is newer: ignore the obsolete remote, and only push when the
           // peer has not already received this revision.
-          persistIfNeeded(local)
+          val revision = persistIfNeededLocked(local)
           if (local.updatedAt > lastPushedUpdatedAt) {
-            pushSnapshot(local)
+            FavoritesPushRequest(local, revision)
+          } else {
+            null
           }
         }
 
         else -> {
           // Same revision on both sides: nothing to merge or push.
-          persistIfNeeded(local)
+          persistIfNeededLocked(local)
+          null
         }
       }
-      return
     }
 
     // Legacy merge (either side without timestamp): keep the historical union
@@ -481,36 +633,106 @@ class FavoritesRepositoryImpl(
         updatedAt = localUpdatedAt,
       ).normalized()
     val hasChanged = !mergedSnapshot.sameContentAs(currentSnapshot())
-    if (hasChanged || (!bootstrapped && mergedSnapshot.hasLegacyData())) {
-      persist(mergedSnapshot)
-    }
-    if (mergedSnapshot.hasLegacyData() && (hasChanged || !bootstrapped || pushIfChanged)) {
-      pushSnapshot(mergedSnapshot)
+    val revision =
+      if (hasChanged || (!bootstrapped && mergedSnapshot.hasLegacyData())) {
+        persistLocked(mergedSnapshot)
+      } else {
+        localRevision
+      }
+    return if (mergedSnapshot.hasLegacyData() && (hasChanged || !bootstrapped || pushIfChanged)) {
+      FavoritesPushRequest(mergedSnapshot, revision)
+    } else {
+      null
     }
   }
+
+  private fun mergeLocalEditsOntoRemote(
+    baseline: FavoritesSyncSnapshot,
+    local: FavoritesSyncSnapshot,
+    remote: FavoritesSyncSnapshot,
+  ): FavoritesSyncSnapshot {
+    val baselineCategories = baseline.categories.associateBy { it.id }
+    val localCategories = local.categories.associateBy { it.id }
+    val mergedCategories = remote.categories.associateBy { it.id }.toMutableMap()
+    (baselineCategories.keys + localCategories.keys).forEach { id ->
+      val before = baselineCategories[id]
+      val after = localCategories[id]
+      when {
+        after == null && before != null -> mergedCategories.remove(id)
+        after != null && after != before -> mergedCategories[id] = after
+      }
+    }
+    val mergedStationCategory = remote.stationCategory.toMutableMap()
+    (baseline.stationCategory.keys + local.stationCategory.keys).forEach { stationId ->
+      val before = baseline.stationCategory[stationId]
+      val after = local.stationCategory[stationId]
+      when {
+        after == null && before != null -> mergedStationCategory.remove(stationId)
+        after != null && after != before -> mergedStationCategory[stationId] = after
+      }
+    }
+    return FavoritesSyncSnapshot(
+      categories = mergedCategories.values.toList(),
+      stationCategory = mergedStationCategory,
+      updatedAt = maxOf(local.updatedAt, remote.updatedAt),
+    ).normalized()
+  }
+
+  private fun mergeLegacyPendingWithDatabase(
+    pending: FavoritesSyncSnapshot,
+    database: FavoritesSyncSnapshot,
+  ): FavoritesSyncSnapshot =
+    FavoritesSyncSnapshot(
+      categories = mergeCategories(pending.categories, database.categories),
+      stationCategory = pending.stationCategory + database.stationCategory,
+      favoriteIds = pending.favoriteIds + database.favoriteIds,
+      homeStationId = database.homeStationId ?: pending.homeStationId,
+      workStationId = database.workStationId ?: pending.workStationId,
+      updatedAt = maxOf(pending.updatedAt, localUpdatedAt),
+    ).normalized()
 
   /** Persists [snapshot] only when in-memory state does not match its content. */
-  private suspend fun persistIfNeeded(snapshot: FavoritesSyncSnapshot) {
+  private suspend fun persistIfNeededLocked(snapshot: FavoritesSyncSnapshot): Long {
     val hasChanged = !snapshot.sameContentAs(currentSnapshot())
-    if (hasChanged || (!bootstrapped && snapshot.hasLegacyData())) {
-      persist(snapshot)
+    return if (hasChanged || (!bootstrapped && snapshot.hasLegacyData())) {
+      persistLocked(snapshot)
+    } else {
+      localRevision
     }
   }
 
-  private suspend fun pushSnapshot(snapshot: FavoritesSyncSnapshot) {
-    withTimeoutOrNull(WATCH_SYNC_TIMEOUT_MILLIS) {
-      watchSyncBridge.pushFavorites(snapshot)
+  private suspend fun pushSnapshot(
+    snapshot: FavoritesSyncSnapshot,
+    revision: Long,
+  ) {
+    pushMutex.withLock {
+      val shouldPush =
+        stateMutex.withLock {
+          revision >= localRevision && revision > lastPushedRevision
+        }
+      if (!shouldPush) return
+      val result =
+        try {
+          withTimeoutOrNull(WATCH_SYNC_TIMEOUT_MILLIS) {
+            watchSyncBridge.pushFavorites(snapshot)
+          }
+        } catch (error: CancellationException) {
+          throw error
+        } catch (_: Exception) {
+          null
+        }
+      if (result != null) {
+        stateMutex.withLock {
+          if (snapshot.updatedAt > lastPushedUpdatedAt) {
+            lastPushedUpdatedAt = snapshot.updatedAt
+          }
+          if (revision > lastPushedRevision) {
+            lastPushedRevision = revision
+          }
+          persistSyncMeta()
+        }
+      }
     }
-    if (snapshot.updatedAt > lastPushedUpdatedAt) {
-      lastPushedUpdatedAt = snapshot.updatedAt
-      persistSyncMeta()
-    }
-  }
-
-  private fun loadSyncMeta() {
-    val meta = readSyncMeta()
-    localUpdatedAt = meta.localUpdatedAt
-    lastPushedUpdatedAt = meta.lastPushedUpdatedAt
   }
 
   private fun readSyncMeta(): FavoritesSyncMeta {
@@ -521,7 +743,13 @@ class FavoritesRepositoryImpl(
     }.getOrDefault(FavoritesSyncMeta())
   }
 
-  private fun persistSyncMeta() {
+  private suspend fun persistSyncMeta() {
+    withContext(Dispatchers.Default + NonCancellable) {
+      persistSyncMetaBlocking()
+    }
+  }
+
+  private fun persistSyncMetaBlocking() {
     runCatching {
       val path = syncMetaPath()
       val dir = path.parent ?: return
@@ -563,19 +791,46 @@ class FavoritesRepositoryImpl(
         ?.key
   }
 
-  private suspend fun persist(snapshot: FavoritesSyncSnapshot) {
-    if (snapshot.updatedAt > localUpdatedAt) {
-      localUpdatedAt = snapshot.updatedAt
-    }
-    persistSyncMeta()
+  private suspend fun persistLocked(snapshot: FavoritesSyncSnapshot): Long {
+    val nextLocalUpdatedAt = maxOf(localUpdatedAt, snapshot.updatedAt)
+    val nextLocalRevision = localRevision + 1
     if (database != null) {
-      persistToDatabase(snapshot)
-      legacyMigrator.deleteLegacyFile()
+      val result =
+        withContext(Dispatchers.Default + NonCancellable) {
+          runCatchingCancellable { writeSnapshotToDatabaseOrThrow(snapshot) }
+        }
+      if (result.isFailure) {
+        throw FavoritesPersistenceException(
+          "Failed to persist favorites to database",
+          result.exceptionOrNull(),
+        )
+      }
+      // Only commit metadata, in-memory cache, and legacy cleanup after the DB write succeeded.
+      localUpdatedAt = nextLocalUpdatedAt
+      localRevision = nextLocalRevision
+      pendingLegacySnapshot = null
+      withContext(Dispatchers.Default + NonCancellable) {
+        persistSyncMetaBlocking()
+        legacyMigrator.deleteLegacyFile()
+      }
       applySnapshot(snapshot)
-      return
+      return nextLocalRevision
     }
+    val fileResult =
+      withContext(Dispatchers.Default + NonCancellable) {
+        runCatchingCancellable { persistToLocalFile(snapshot) }
+      }
+    if (fileResult.isFailure) {
+      throw FavoritesPersistenceException(
+        "Failed to persist favorites file",
+        fileResult.exceptionOrNull(),
+      )
+    }
+    localUpdatedAt = nextLocalUpdatedAt
+    localRevision = nextLocalRevision
+    persistSyncMeta()
     applySnapshot(snapshot)
-    persistToLocalFile(snapshot)
+    return nextLocalRevision
   }
 
   private fun readDatabaseSnapshot(): FavoritesSyncSnapshot? {
@@ -610,45 +865,46 @@ class FavoritesRepositoryImpl(
     }.getOrNull()
   }
 
-  private fun persistToDatabase(snapshot: FavoritesSyncSnapshot): Boolean {
-    val db = database ?: return false
-    return runCatching {
-      db.transaction {
-        db.biciradarQueries.deleteAllFavoriteCategories()
-        snapshot.categories.forEach { category ->
-          db.biciradarQueries.insertFavoriteCategory(
-            id = category.id,
-            label = category.label,
-            isSystem = if (category.isSystem) 1L else 0L,
-          )
-        }
-        db.biciradarQueries.deleteAllFavoriteStationCategories()
-        snapshot.stationCategory.forEach { (stationId, categoryId) ->
-          db.biciradarQueries.insertFavoriteStationCategory(stationId, categoryId)
-        }
-        db.biciradarQueries.deleteAllFavoriteIds()
-        val legacyFavoriteIds =
-          snapshot.stationCategory
-            .filterValues { it == FavoriteCategoryIds.FAVORITE }
-            .keys
-        legacyFavoriteIds.forEach { stationId ->
-          db.biciradarQueries.insertFavoriteId(stationId)
-        }
-        val legacyHomeId =
-          snapshot.stationCategory.entries
-            .firstOrNull { it.value == FavoriteCategoryIds.HOME }
-            ?.key
-        val legacyWorkId =
-          snapshot.stationCategory.entries
-            .firstOrNull { it.value == FavoriteCategoryIds.WORK }
-            ?.key
-        if (legacyHomeId == null && legacyWorkId == null) {
-          db.biciradarQueries.clearFavoriteRoles()
-        } else {
-          db.biciradarQueries.upsertFavoriteRoles(legacyHomeId, legacyWorkId)
-        }
+  private fun writeSnapshotToDatabase(snapshot: FavoritesSyncSnapshot): Result<Unit> =
+    runCatchingCancellable { writeSnapshotToDatabaseOrThrow(snapshot) }
+
+  private fun writeSnapshotToDatabaseOrThrow(snapshot: FavoritesSyncSnapshot) {
+    val db = database ?: error("Database is not configured")
+    db.transaction {
+      db.biciradarQueries.deleteAllFavoriteCategories()
+      snapshot.categories.forEach { category ->
+        db.biciradarQueries.insertFavoriteCategory(
+          id = category.id,
+          label = category.label,
+          isSystem = if (category.isSystem) 1L else 0L,
+        )
       }
-    }.isSuccess
+      db.biciradarQueries.deleteAllFavoriteStationCategories()
+      snapshot.stationCategory.forEach { (stationId, categoryId) ->
+        db.biciradarQueries.insertFavoriteStationCategory(stationId, categoryId)
+      }
+      db.biciradarQueries.deleteAllFavoriteIds()
+      val legacyFavoriteIds =
+        snapshot.stationCategory
+          .filterValues { it == FavoriteCategoryIds.FAVORITE }
+          .keys
+      legacyFavoriteIds.forEach { stationId ->
+        db.biciradarQueries.insertFavoriteId(stationId)
+      }
+      val legacyHomeId =
+        snapshot.stationCategory.entries
+          .firstOrNull { it.value == FavoriteCategoryIds.HOME }
+          ?.key
+      val legacyWorkId =
+        snapshot.stationCategory.entries
+          .firstOrNull { it.value == FavoriteCategoryIds.WORK }
+          ?.key
+      if (legacyHomeId == null && legacyWorkId == null) {
+        db.biciradarQueries.clearFavoriteRoles()
+      } else {
+        db.biciradarQueries.upsertFavoriteRoles(legacyHomeId, legacyWorkId)
+      }
+    }
   }
 
   private fun persistToLocalFile(snapshot: FavoritesSyncSnapshot) {

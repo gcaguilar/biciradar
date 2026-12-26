@@ -87,24 +87,39 @@ final class SurfaceMonitoringActivityController {
         let token: String
     }
 
+    private struct PushTokenRetryHandle {
+        let generation: Int
+        let task: Task<Void, Never>
+    }
+
     private var refreshTask: Task<Void, Never>?
+    private var syncTask: Task<Void, Never>?
+    private var syncPending = false
     private var lastPublishedFingerprint: MonitoringSurfaceFingerprint?
     private var pushTokenObservers: [String: Task<Void, Never>] = [:]
+    private var pushTokenRetryTasks: [String: PushTokenRetryHandle] = [:]
+    private var pushTokenRetryGeneration = 0
     private var pendingPushTokens: [String: PendingLiveActivityToken] = [:]
     private var blockedPushTokens: [String: PushTokenIdentity] = [:]
 
     func startRefreshing() {
         guard #available(iOS 16.2, *) else { return }
         stopRefreshing()
-        refreshTask = Task {
-            await syncFromSurfaceSnapshot()
+        refreshTask = Task { @MainActor [weak self] in
+            guard let self else { return }
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 15_000_000_000)
-                await syncFromSurfaceSnapshot()
+                self.requestSync()
+                do {
+                    try await Task.sleep(nanoseconds: 15_000_000_000)
+                } catch {
+                    return
+                }
             }
         }
     }
 
+    /// Cancels the periodic loop. Any already-running sync finishes safely on its own;
+    /// serialized sync state guarantees the next request runs at most one follow-up.
     func stopRefreshing() {
         refreshTask?.cancel()
         refreshTask = nil
@@ -112,9 +127,25 @@ final class SurfaceMonitoringActivityController {
 
     func syncNow() {
         guard #available(iOS 16.2, *) else { return }
-        Task {
+        requestSync()
+    }
+
+    @available(iOS 16.2, *)
+    private func requestSync() {
+        syncPending = true
+        guard syncTask == nil else { return }
+        syncTask = Task { [weak self] in
+            await self?.runPendingSyncs()
+        }
+    }
+
+    @available(iOS 16.2, *)
+    private func runPendingSyncs() async {
+        while syncPending {
+            syncPending = false
             await syncFromSurfaceSnapshot()
         }
+        syncTask = nil
     }
 
     /// Called at app launch (including background relaunches triggered by an
@@ -139,6 +170,10 @@ final class SurfaceMonitoringActivityController {
             task.cancel()
         }
         pushTokenObservers = pushTokenObservers.filter { liveIds.contains($0.key) }
+        for (activityId, handle) in pushTokenRetryTasks where !liveIds.contains(activityId) {
+            handle.task.cancel()
+        }
+        pushTokenRetryTasks = pushTokenRetryTasks.filter { liveIds.contains($0.key) }
         pendingPushTokens = pendingPushTokens.filter { liveIds.contains($0.key) }
         blockedPushTokens = blockedPushTokens.filter { liveIds.contains($0.key) }
 
@@ -174,7 +209,7 @@ final class SurfaceMonitoringActivityController {
             } else {
                 await activity.update(ActivityContent(state: contentState, staleDate: nil))
                 observePushTokenUpdates(for: activity, windowId: session.windowId)
-                await retryPendingPushToken(for: activity)
+                schedulePushTokenRetry(for: activity)
                 for otherActivity in activities where otherActivity.id != activity.id {
                     await endActivity(
                         otherActivity,
@@ -266,11 +301,16 @@ final class SurfaceMonitoringActivityController {
         if let pending = pendingPushTokens[activityId] {
             if pending.windowId == resolvedWindowId, pending.token == token { return }
             pendingPushTokens.removeValue(forKey: activityId)
+            cancelPushTokenRetryTask(activityId: activityId)
         }
         if let blocked = blockedPushTokens[activityId] {
-            if blocked == identity { return }
+            if blocked == identity {
+                cancelPushTokenRetryTask(activityId: activityId)
+                return
+            }
             blockedPushTokens.removeValue(forKey: activityId)
         }
+        cancelPushTokenRetryTask(activityId: activityId)
         let result = LiveActivityTokenRegistrationResult(
             kotlinResult: await BiziAppleGraph.shared.registerLiveActivityPushToken(
                 windowId: resolvedWindowId,
@@ -287,27 +327,62 @@ final class SurfaceMonitoringActivityController {
     }
 
     @available(iOS 16.2, *)
-    private func retryPendingPushToken(
+    private func schedulePushTokenRetry(
         for activity: Activity<BiziMonitoringActivityAttributes>
-    ) async {
-        guard let pending = pendingPushTokens[activity.id] else { return }
+    ) {
+        let activityId = activity.id
+        guard pushTokenRetryTasks[activityId] == nil else { return }
+        guard let pending = pendingPushTokens[activityId] else { return }
         guard LiveActivityTokenRetryPolicy.isRetryDue(pending, now: Date()) else { return }
+
         let identity = PushTokenIdentity(windowId: pending.windowId, token: pending.token)
-        let result = LiveActivityTokenRegistrationResult(
-            kotlinResult: await BiziAppleGraph.shared.registerLiveActivityPushToken(
-                windowId: pending.windowId,
-                token: pending.token
+        pushTokenRetryGeneration &+= 1
+        let generation = pushTokenRetryGeneration
+        let task = Task { @MainActor [weak self] in
+            guard let self else { return }
+            guard !Task.isCancelled, self.pendingPushTokens[activityId] == pending else {
+                self.removePushTokenRetryTask(activityId: activityId, generation: generation)
+                return
+            }
+            let result = LiveActivityTokenRegistrationResult(
+                kotlinResult: await BiziAppleGraph.shared.registerLiveActivityPushToken(
+                    windowId: pending.windowId,
+                    token: pending.token
+                )
             )
+            guard !Task.isCancelled else {
+                self.removePushTokenRetryTask(activityId: activityId, generation: generation)
+                return
+            }
+            // Ignore a stale response if the pending token/window changed or the
+            // activity ended while the network call was in flight.
+            guard self.pendingPushTokens[activityId] == pending else {
+                self.removePushTokenRetryTask(activityId: activityId, generation: generation)
+                return
+            }
+            self.applyPushTokenRegistrationResult(
+                result,
+                activityId: activityId,
+                identity: identity,
+                previousPending: pending
+            )
+            self.removePushTokenRetryTask(activityId: activityId, generation: generation)
+        }
+        pushTokenRetryTasks[activityId] = PushTokenRetryHandle(
+            generation: generation,
+            task: task
         )
-        // Ignore a stale response if the pending token/window changed or the
-        // activity ended while the network call was in flight.
-        guard pendingPushTokens[activity.id] == pending else { return }
-        applyPushTokenRegistrationResult(
-            result,
-            activityId: activity.id,
-            identity: identity,
-            previousPending: pending
-        )
+    }
+
+    private func cancelPushTokenRetryTask(activityId: String) {
+        pushTokenRetryTasks.removeValue(forKey: activityId)?.task.cancel()
+    }
+
+    private func removePushTokenRetryTask(activityId: String, generation: Int) {
+        guard let handle = pushTokenRetryTasks[activityId], handle.generation == generation else {
+            return
+        }
+        pushTokenRetryTasks.removeValue(forKey: activityId)
     }
 
     private func applyPushTokenRegistrationResult(
@@ -346,6 +421,7 @@ final class SurfaceMonitoringActivityController {
         finalSession: AppleSurfaceMonitoringSession?
     ) async {
         pushTokenObservers.removeValue(forKey: activity.id)?.cancel()
+        cancelPushTokenRetryTask(activityId: activity.id)
         pendingPushTokens.removeValue(forKey: activity.id)
         blockedPushTokens.removeValue(forKey: activity.id)
         let state = finalSession.map { monitoringContentState(from: $0) } ?? activity.content.state

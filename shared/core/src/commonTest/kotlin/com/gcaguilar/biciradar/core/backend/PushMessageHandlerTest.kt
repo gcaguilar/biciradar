@@ -228,6 +228,49 @@ class PushMessageHandlerTest {
     }
 
   @Test
+  fun `stale push does not complete replacement session captured during name resolution`() =
+    runTest {
+      val original = session("station-1", windowId = "window-1")
+      val replacement = session("station-1", windowId = "window-2").copy(startedAtEpoch = 1L)
+      val monitoring = RecordingMonitoringRepository(mapOf("station-1" to original))
+      val stations =
+        RecordingStationsRepository(
+          stations = listOf(station("station-1")),
+          onLoadIfNeeded = {
+            monitoring.state.value = mapOf("station-1" to replacement)
+          },
+        )
+      val handler =
+        PushMessageHandler(
+          pushMessageBus = PushMessageBus(),
+          stationsRepository = stations,
+          refreshWidgetDataUseCase = RefreshWidgetDataUseCase(FakeSurfaceSnapshotRepository(), NoOpLogger),
+          surfaceMonitoringRepository = monitoring,
+          json = Json,
+        )
+      val message =
+        PushMessage(
+          cityId = "zaragoza",
+          stationId = "station-1",
+          event = "DOCKS_EMPTY",
+          routineId = "window-1",
+          alternative =
+            PushAlternative(
+              stationId = "station-2",
+              bikesAvailable = 4,
+              slotsFree = 9,
+              distanceMeters = 210,
+            ),
+        )
+
+      handler.onDataMessage(mapOf("payload" to encode(message)))
+
+      assertEquals(emptyList(), monitoring.completed)
+      assertEquals("window-2", monitoring.sessionFor("station-1")?.windowId)
+      assertEquals(true, monitoring.sessionFor("station-1")?.isActive)
+    }
+
+  @Test
   fun `routineId matching session window closes session`() =
     runTest {
       val monitoring =
@@ -430,6 +473,7 @@ class PushMessageHandlerTest {
     stations: List<Station> = listOf(station("station-1")),
     private val refreshFailure: Throwable? = null,
     private val onRefresh: (RecordingStationsRepository, List<String>) -> Unit = { _, _ -> },
+    private val onLoadIfNeeded: (RecordingStationsRepository) -> Unit = {},
   ) : FakeStationsRepository() {
     val refreshedIds = mutableListOf<List<String>>()
     var customLoadIfNeededCount = 0
@@ -446,6 +490,7 @@ class PushMessageHandlerTest {
 
     override suspend fun loadIfNeeded() {
       customLoadIfNeededCount += 1
+      onLoadIfNeeded(this)
     }
   }
 

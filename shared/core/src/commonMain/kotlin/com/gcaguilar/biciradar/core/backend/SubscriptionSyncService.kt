@@ -14,6 +14,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -39,32 +40,51 @@ class SubscriptionSyncService(
   private val scope: CoroutineScope,
 ) {
   @kotlin.concurrent.Volatile private var started = false
+
+  @kotlin.concurrent.Volatile private var authGeneration = 0L
+
+  @kotlin.concurrent.Volatile private var lastRegisteredDevice: RegisteredDeviceKey? = null
+  private val startMutex = Mutex()
   private val mutex = Mutex()
 
-  /** Starts observing local changes. Idempotent. */
-  fun start() {
-    if (started) return
-    started = true
-    scope.launch {
-      combine(
-        favoritesRepository.favoriteIds,
-        favoritesRepository.homeStationId,
-        favoritesRepository.workStationId,
-        savedPlaceAlertsRepository.rules,
-      ) { favoriteIds, homeStationId, workStationId, rules ->
-        InterestSnapshot(favoriteIds, homeStationId, workStationId, rules)
-      }.collect { push(it) }
-    }
-    scope.launch {
-      authProvider.credentialsState.collect { state ->
-        if (state == AuthState.Authenticated) push(currentSnapshot())
+  /** Starts observing local changes. Idempotent and safe to call concurrently. */
+  suspend fun start() {
+    startMutex.withLock {
+      if (started) return@withLock
+      started = true
+      scope.launch {
+        combine(
+          favoritesRepository.favoriteIds,
+          favoritesRepository.homeStationId,
+          favoritesRepository.workStationId,
+          savedPlaceAlertsRepository.rules,
+        ) { _, _, _, _ ->
+          Unit
+        }.collect { push() }
+      }
+      scope.launch(Dispatchers.Unconfined) {
+        var previousState: AuthState? = null
+        authProvider.credentialsState.collect { state ->
+          if (previousState != null && previousState != state) {
+            // Auth transitions must invalidate the cached registration even when
+            // the previous push is still in flight, so never block this collector.
+            authGeneration += 1
+            lastRegisteredDevice = null
+          }
+          previousState = state
+          if (state == AuthState.Authenticated) {
+            scope.launch {
+              runCatchingCancellable { push() }
+            }
+          }
+        }
       }
     }
   }
 
   /** Pushes the current desired set once. Exposed for tests and explicit retries. */
   suspend fun syncNow() {
-    push(currentSnapshot())
+    push()
   }
 
   private fun currentSnapshot(): InterestSnapshot =
@@ -75,11 +95,15 @@ class SubscriptionSyncService(
       rules = savedPlaceAlertsRepository.rules.value,
     )
 
-  private suspend fun push(snapshot: InterestSnapshot) {
-    if (!apiClient.isConfigured || authProvider.credentialsState.value != AuthState.Authenticated) return
-    val cityId = settingsRepository.currentSelectedCity().id
-    val subscriptions = buildSubscriptions(snapshot, cityId)
+  private suspend fun push() {
+    if (!apiClient.isConfigured) return
     mutex.withLock {
+      if (authProvider.credentialsState.value != AuthState.Authenticated) {
+        lastRegisteredDevice = null
+        return@withLock
+      }
+      val cityId = settingsRepository.currentSelectedCity().id
+      val subscriptions = buildSubscriptions(currentSnapshot(), cityId)
       registerDevice()
       runCatchingCancellable { apiClient.putSubscriptions(subscriptions) }
     }
@@ -88,11 +112,24 @@ class SubscriptionSyncService(
   /** Registers/rotates the push token so the backend can deliver alerts. */
   private suspend fun registerDevice() {
     val token = deviceTokenProvider.currentToken()?.takeIf { it.isNotBlank() } ?: return
-    runCatchingCancellable {
-      apiClient.registerDevice(deviceTokenProvider.deviceRegistrationRequest(token))
-    }
+    val request = deviceTokenProvider.deviceRegistrationRequest(token)
+    val key =
+      RegisteredDeviceKey(
+        authGeneration = authGeneration,
+        accessToken = authProvider.accessToken(),
+        request = request,
+      )
+    if (key == lastRegisteredDevice) return
+    val result = runCatchingCancellable { apiClient.registerDevice(request) }
+    if (result.isSuccess) lastRegisteredDevice = key
   }
 }
+
+private data class RegisteredDeviceKey(
+  val authGeneration: Long,
+  val accessToken: String?,
+  val request: RegisterDeviceRequest,
+)
 
 /** Snapshot of the local interests that map to backend subscriptions. */
 internal data class InterestSnapshot(

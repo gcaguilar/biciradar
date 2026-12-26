@@ -15,6 +15,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * Repositorio de rutinas. Persiste el horario compartido y las estaciones
@@ -60,6 +63,9 @@ class RoutineRepositoryImpl(
 ) : LocalRoutineRepository {
   private val mutableState = MutableStateFlow<List<Routine>>(emptyList())
 
+  /** Serializes bootstrap, mutations, and persistence. */
+  private val mutex = Mutex()
+
   @kotlin.concurrent.Volatile private var bootstrapped = false
 
   override val state: StateFlow<List<Routine>> = mutableState.asStateFlow()
@@ -78,79 +84,61 @@ class RoutineRepositoryImpl(
             .mapToList(Dispatchers.Default),
         ) { routineRows, stepRows ->
           routineRows.map { row -> row.toRoutine(stepRows) }.sortedBy { it.id }
-        }.collect { routines -> mutableState.value = routines }
+        }.collect {
+          mutex.withLock {
+            // Re-read the latest DB rows under the mutation lock so an older
+            // emission cannot overwrite a newer local write.
+            val latest = withContext(Dispatchers.Default) { readRoutines(db) } ?: return@withLock
+            mutableState.value = latest
+          }
+        }
       }
     }
   }
 
   override suspend fun bootstrap() {
     if (bootstrapped) return
-    val db = database
-    if (db != null) {
-      mutableState.value =
-        runCatching {
-          val stepRows = db.biciradarQueries.getAllRoutineSteps().executeAsList()
-          db.biciradarQueries
-            .getAllRoutines()
-            .executeAsList()
-            .map { it.toRoutine(stepRows) }
-            .sortedBy { it.id }
-        }.getOrDefault(mutableState.value)
+    mutex.withLock {
+      if (bootstrapped) return@withLock
+      val db = database
+      if (db != null) {
+        val loaded = withContext(Dispatchers.Default) { readRoutines(db) }
+        if (loaded != null) {
+          mutableState.value = loaded
+        }
+      }
+      bootstrapped = true
     }
-    bootstrapped = true
   }
 
   override fun routineById(id: String): Routine? = mutableState.value.firstOrNull { it.id == id }
 
   override suspend fun upsertRoutine(routine: Routine) {
     if (!bootstrapped) bootstrap()
-    val db = database
-    if (db == null) {
-      mutableState.value =
-        (mutableState.value.filterNot { it.id == routine.id } + routine).sortedBy { it.id }
-      return
-    }
-    runCatching {
-      db.transaction {
-        db.biciradarQueries.upsertRoutine(
-          id = routine.id,
-          name = routine.name,
-          daysBitmap = routineDaysToBitmap(routine.daysOfWeek),
-          hour = routine.hour.toLong(),
-          minute = routine.minute.toLong(),
-          isEnabled = if (routine.isEnabled) 1L else 0L,
-        )
-        db.biciradarQueries.deleteRoutineSteps(routine.id)
-        routine.steps.forEachIndexed { index, step ->
-          db.biciradarQueries.insertRoutineStep(
-            id = step.id,
-            routineId = routine.id,
-            position = index.toLong(),
-            stationId = step.stationId,
-            stationName = step.stationName,
-            cityId = step.cityId,
-            durationSeconds = step.durationSeconds.toLong(),
-            kind = step.kind.name,
-            threshold = step.threshold?.toLong(),
-            fallbackStationId = step.fallbackStationId,
-            alternativeRadiusMeters = step.alternativeRadiusMeters?.toLong(),
-          )
-        }
-      }
+    mutex.withLock {
+      upsertRoutineLocked(routine)
     }
   }
 
   override suspend fun deleteRoutine(id: String) {
     if (!bootstrapped) bootstrap()
-    val db = database
-    if (db == null) {
-      mutableState.value = mutableState.value.filterNot { it.id == id }
-      return
-    }
-    runCatching {
-      db.transaction {
-        db.biciradarQueries.deleteRoutineSteps(id)
-        db.biciradarQueries.deleteRoutine(id)
+    mutex.withLock {
+      val db = database
+      if (db == null) {
+        mutableState.value = mutableState.value.filterNot { it.id == id }
+        return@withLock
+      }
+      val deleted =
+        withContext(Dispatchers.Default) {
+          runCatching {
+            db.transaction {
+              db.biciradarQueries.deleteRoutineSteps(id)
+              db.biciradarQueries.deleteRoutine(id)
+            }
+          }.isSuccess
+        }
+      if (deleted) {
+        mutableState.value = mutableState.value.filterNot { it.id == id }
       }
     }
   }
@@ -159,9 +147,68 @@ class RoutineRepositoryImpl(
     id: String,
     enabled: Boolean,
   ) {
-    val routine = routineById(id) ?: return
-    upsertRoutine(routine.copy(isEnabled = enabled))
+    if (!bootstrapped) bootstrap()
+    mutex.withLock {
+      val routine = mutableState.value.firstOrNull { it.id == id } ?: return@withLock
+      upsertRoutineLocked(routine.copy(isEnabled = enabled))
+    }
   }
+
+  private suspend fun upsertRoutineLocked(routine: Routine) {
+    val db = database
+    if (db == null) {
+      mutableState.value =
+        (mutableState.value.filterNot { it.id == routine.id } + routine).sortedBy { it.id }
+      return
+    }
+    val wrote =
+      withContext(Dispatchers.Default) {
+        runCatching {
+          db.transaction {
+            db.biciradarQueries.upsertRoutine(
+              id = routine.id,
+              name = routine.name,
+              daysBitmap = routineDaysToBitmap(routine.daysOfWeek),
+              hour = routine.hour.toLong(),
+              minute = routine.minute.toLong(),
+              isEnabled = if (routine.isEnabled) 1L else 0L,
+            )
+            db.biciradarQueries.deleteRoutineSteps(routine.id)
+            routine.steps.forEachIndexed { index, step ->
+              db.biciradarQueries.insertRoutineStep(
+                id = step.id,
+                routineId = routine.id,
+                position = index.toLong(),
+                stationId = step.stationId,
+                stationName = step.stationName,
+                cityId = step.cityId,
+                durationSeconds = step.durationSeconds.toLong(),
+                kind = step.kind.name,
+                threshold = step.threshold?.toLong(),
+                fallbackStationId = step.fallbackStationId,
+                alternativeRadiusMeters = step.alternativeRadiusMeters?.toLong(),
+              )
+            }
+          }
+        }.isSuccess
+      }
+    if (wrote) {
+      mutableState.value =
+        (mutableState.value.filterNot { it.id == routine.id } + routine).sortedBy { it.id }
+    }
+  }
+
+  private fun readRoutines(db: BiciRadarDatabase): List<Routine>? =
+    runCatching {
+      db.transactionWithResult {
+        val stepRows = db.biciradarQueries.getAllRoutineSteps().executeAsList()
+        db.biciradarQueries
+          .getAllRoutines()
+          .executeAsList()
+          .map { it.toRoutine(stepRows) }
+          .sortedBy { it.id }
+      }
+    }.getOrNull()
 }
 
 private fun Routines.toRoutine(stepRows: List<Routine_steps>): Routine =

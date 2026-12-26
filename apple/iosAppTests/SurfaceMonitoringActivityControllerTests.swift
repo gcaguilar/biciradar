@@ -209,3 +209,98 @@ final class SurfaceMonitoringActivityControllerTests: XCTestCase {
         )
     }
 }
+
+@MainActor
+final class AppleSurfaceRefreshCoordinatorTests: XCTestCase {
+    func testDelayedRequestDoesNotDemoteReadyImmediateFollowUp() async {
+        let firstStarted = expectation(description: "first refresh started")
+        let followUpStarted = expectation(description: "follow-up refresh started")
+        let recorder = RefreshCallRecorder()
+        recorder.onCallRecorded = { count in
+            if count == 1 { firstStarted.fulfill() }
+            if count == 2 { followUpStarted.fulfill() }
+        }
+        let coordinator = AppleSurfaceRefreshCoordinator { reason, force, sync in
+            await recorder.record(
+                reason: reason,
+                forceDataRefresh: force,
+                syncMonitoring: sync
+            )
+        }
+
+        recorder.holdNextCall()
+        coordinator.refreshNow(reason: "initial")
+        await fulfillment(of: [firstStarted], timeout: 1)
+        XCTAssertEqual(recorder.calls.count, 1)
+
+        coordinator.refreshNow(
+            reason: "immediate",
+            forceDataRefresh: false,
+            syncMonitoring: false
+        )
+        coordinator.scheduleRefresh(
+            reason: "delayed",
+            forceDataRefresh: true,
+            syncMonitoring: false,
+            delayNanoseconds: 5_000_000_000
+        )
+
+        recorder.releaseHeldCall()
+        await fulfillment(of: [followUpStarted], timeout: 0.5)
+
+        XCTAssertEqual(
+            recorder.calls,
+            [
+                RefreshCall(reason: "initial", forceDataRefresh: false, syncMonitoring: true),
+                RefreshCall(reason: "delayed", forceDataRefresh: true, syncMonitoring: false)
+            ]
+        )
+    }
+}
+
+private struct RefreshCall: Equatable {
+    let reason: String
+    let forceDataRefresh: Bool
+    let syncMonitoring: Bool
+}
+
+@MainActor
+private final class RefreshCallRecorder {
+    private(set) var calls: [RefreshCall] = []
+    var onCallRecorded: ((Int) -> Void)?
+    private var shouldHoldNextCall = false
+    private var gateContinuations: [CheckedContinuation<Void, Never>] = []
+
+    func holdNextCall() {
+        shouldHoldNextCall = true
+    }
+
+    func releaseHeldCall() {
+        let continuations = gateContinuations
+        gateContinuations.removeAll()
+        for continuation in continuations {
+            continuation.resume()
+        }
+    }
+
+    func record(
+        reason: String,
+        forceDataRefresh: Bool,
+        syncMonitoring: Bool
+    ) async {
+        calls.append(
+            RefreshCall(
+                reason: reason,
+                forceDataRefresh: forceDataRefresh,
+                syncMonitoring: syncMonitoring
+            )
+        )
+        onCallRecorded?(calls.count)
+        if shouldHoldNextCall {
+            shouldHoldNextCall = false
+            await withCheckedContinuation { continuation in
+                gateContinuations.append(continuation)
+            }
+        }
+    }
+}

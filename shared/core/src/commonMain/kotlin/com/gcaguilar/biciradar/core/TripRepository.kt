@@ -12,14 +12,17 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 val MONITORING_DURATION_OPTIONS_SECONDS = listOf(5 * 60, 10 * 60, 15 * 60, 20 * 60)
 
@@ -102,6 +105,44 @@ interface TripRepository {
   suspend fun doFinalBackgroundCheck()
 }
 
+private data class TripInternalState(
+  val trip: TripState = TripState(),
+  val stopGeneration: Long = 0L,
+  val activeToken: Long? = null,
+  val nextToken: Long = 1L,
+)
+
+private data class StartBaseOutcome(
+  val previousWindowId: String?,
+  val previousToken: Long?,
+)
+
+private data class StopOutcome(
+  val windowId: String?,
+  val token: Long?,
+)
+
+private data class PushOutcome(
+  val windowId: String,
+  val token: Long?,
+)
+
+@OptIn(ExperimentalForInheritanceCoroutinesApi::class)
+private class TripStateFlow(
+  private val source: StateFlow<TripInternalState>,
+) : StateFlow<TripState> {
+  override val value: TripState
+    get() = source.value.trip
+
+  override val replayCache: List<TripState>
+    get() = listOf(value)
+
+  override suspend fun collect(collector: FlowCollector<TripState>): Nothing {
+    source.collect { internal -> collector.emit(internal.trip) }
+    error("StateFlow collection completed unexpectedly")
+  }
+}
+
 /**
  * Implementación de TripRepository.
  * Registrado automáticamente en el grafo vía @ContributesBinding.
@@ -117,10 +158,11 @@ class TripRepositoryImpl(
   private val tripWindowStore: TripWindowStore,
   private val monitoringWindowService: MonitoringWindowService,
 ) : TripRepository {
-  private val mutableState = MutableStateFlow(TripState())
-  override val state: StateFlow<TripState> = mutableState.asStateFlow()
+  private val internalState = MutableStateFlow(TripInternalState())
+  override val state: StateFlow<TripState> = TripStateFlow(internalState)
 
-  private var countdownJob: Job? = null
+  private val countdownJobs = MutableStateFlow<Map<Long, Job>>(emptyMap())
+  private val startMutex = Mutex()
 
   init {
     // A trip does not survive process death: any persisted window is orphaned.
@@ -128,9 +170,7 @@ class TripRepositoryImpl(
     if (orphanWindow != null) {
       scope.launch {
         monitoringWindowService.cancel(orphanWindow.windowId)
-        if (tripWindowStore.current()?.windowId == orphanWindow.windowId) {
-          tripWindowStore.clear()
-        }
+        tripWindowStore.clear(orphanWindow.windowId)
       }
     }
     scope.launch {
@@ -139,9 +179,44 @@ class TripRepositoryImpl(
     // Mantén la estación elegida al día cuando llega un refresco de disponibilidad.
     scope.launch {
       stationsRepository.state.collect { stationsState ->
-        mutableState.update { it.withFreshStation(stationsState.stations) }
+        mutateInternal { current ->
+          current.copy(trip = current.trip.withFreshStation(stationsState.stations)) to Unit
+        }
       }
     }
+  }
+
+  private fun <R> mutateInternal(transform: (TripInternalState) -> Pair<TripInternalState, R>): R {
+    while (true) {
+      val current = internalState.value
+      val (next, result) = transform(current)
+      if (next == current) return result
+      if (internalState.compareAndSet(current, next)) return result
+    }
+  }
+
+  private fun removeCountdownJob(token: Long): Job? {
+    while (true) {
+      val current = countdownJobs.value
+      val job = current[token] ?: return null
+      val next = current - token
+      if (countdownJobs.compareAndSet(current, next)) return job
+    }
+  }
+
+  private fun cancelCountdownJob(token: Long?) {
+    if (token == null) return
+    removeCountdownJob(token)?.cancel()
+  }
+
+  private fun isWindowActive(
+    token: Long,
+    windowId: String,
+  ): Boolean {
+    val current = internalState.value
+    return current.activeToken == token &&
+      current.trip.activeWindowId == windowId &&
+      current.trip.monitoring.isActive
   }
 
   override suspend fun setDestination(
@@ -149,35 +224,41 @@ class TripRepositoryImpl(
     searchRadiusMeters: Int,
   ) {
     stopMonitoring()
-    mutableState.update {
-      it.copy(
-        destination = destination,
-        nearestStationWithSlots = null,
-        distanceToStation = null,
-        alert = null,
-        isSearchingStation = true,
-        searchError = null,
-      )
+    mutateInternal { current ->
+      current.copy(
+        trip =
+          current.trip.copy(
+            destination = destination,
+            nearestStationWithSlots = null,
+            distanceToStation = null,
+            alert = null,
+            isSearchingStation = true,
+            searchError = null,
+          ),
+      ) to Unit
     }
     findNearestStation(destination.location, searchRadiusMeters)
   }
 
   override suspend fun selectStation(station: Station) {
     stopMonitoring()
-    val destination = mutableState.value.destination
+    val destination = internalState.value.trip.destination
     val distanceMeters =
       destination
         ?.let { distanceBetween(it.location, station.location) }
         ?: station.distanceMeters
 
-    mutableState.update {
-      it.copy(
-        nearestStationWithSlots = station.copy(distanceMeters = distanceMeters),
-        distanceToStation = distanceMeters,
-        alert = null,
-        isSearchingStation = false,
-        searchError = null,
-      )
+    mutateInternal { current ->
+      current.copy(
+        trip =
+          current.trip.copy(
+            nearestStationWithSlots = station.copy(distanceMeters = distanceMeters),
+            distanceToStation = distanceMeters,
+            alert = null,
+            isSearchingStation = false,
+            searchError = null,
+          ),
+      ) to Unit
     }
   }
 
@@ -187,11 +268,14 @@ class TripRepositoryImpl(
   ) {
     val stations = stationsRepository.state.value.stations
     if (stations.isEmpty()) {
-      mutableState.update {
-        it.copy(
-          isSearchingStation = false,
-          searchError = "No station data available",
-        )
+      mutateInternal { current ->
+        current.copy(
+          trip =
+            current.trip.copy(
+              isSearchingStation = false,
+              searchError = "No station data available",
+            ),
+        ) to Unit
       }
       return
     }
@@ -211,90 +295,230 @@ class TripRepositoryImpl(
     val chosen = selection.highlightedStation
 
     if (chosen == null) {
-      mutableState.update {
-        it.copy(
-          isSearchingStation = false,
-          searchError = "No stations with free slots nearby",
-        )
+      mutateInternal { current ->
+        current.copy(
+          trip =
+            current.trip.copy(
+              isSearchingStation = false,
+              searchError = "No stations with free slots nearby",
+            ),
+        ) to Unit
       }
       return
     }
 
-    mutableState.update {
-      it.copy(
-        nearestStationWithSlots = chosen,
-        distanceToStation = chosen.distanceMeters,
-        isSearchingStation = false,
-        searchError = null,
-      )
+    mutateInternal { current ->
+      current.copy(
+        trip =
+          current.trip.copy(
+            nearestStationWithSlots = chosen,
+            distanceToStation = chosen.distanceMeters,
+            isSearchingStation = false,
+            searchError = null,
+          ),
+      ) to Unit
     }
   }
 
   override suspend fun startMonitoring(durationSeconds: Int) {
-    val station = mutableState.value.nearestStationWithSlots ?: return
-    stopMonitoring()
+    val requestGeneration = internalState.value.stopGeneration
+    startMutex.withLock {
+      if (internalState.value.stopGeneration != requestGeneration) return@withLock
+      val station = internalState.value.trip.nearestStationWithSlots ?: return@withLock
 
-    // The backend watches the station during an ephemeral window. `threshold = 1`
-    // makes the detector emit only `DOCKS_EMPTY`, matching the previous
-    // "alert when the station fills up" behaviour (plan §H). Without a window
-    // nothing would ever notify the user, so a failure is reported instead of
-    // showing a countdown that watches nothing.
-    val start =
-      monitoringWindowService.start(
-        stationId = station.id,
-        durationSeconds = durationSeconds,
-        kind = SurfaceMonitoringKind.Docks,
-        threshold = 1,
-      )
-    val windowId =
-      when (start) {
-        is MonitoringWindowStart.Started -> {
-          start.windowId
-        }
-
-        is MonitoringWindowStart.Failed -> {
-          mutableState.update { it.copy(monitoringFailure = start.failure) }
-          return
-        }
-      }
-    mutableState.update {
-      it.copy(
-        alert = null,
-        activeWindowId = windowId,
-        monitoringFailure = null,
-        monitoring =
-          TripMonitoringState(
-            isActive = true,
-            remainingSeconds = durationSeconds,
-            totalSeconds = durationSeconds,
-          ),
-      )
-    }
-    tripWindowStore.save(windowId = windowId, stationId = station.id, startedAt = currentTimeMs())
-
-    countdownJob =
-      scope.launch {
-        var remaining = durationSeconds
-        while (remaining > 0 && mutableState.value.monitoring.isActive) {
-          delay(1_000L)
-          remaining--
-          mutableState.update { it.copy(monitoring = it.monitoring.copy(remainingSeconds = remaining)) }
-        }
-        if (mutableState.value.monitoring.isActive) {
-          if (remaining == 0) {
-            scope.launch { engagementRepository.markMonitoringCompleted() }
+      val begin =
+        mutateInternal { current ->
+          if (current.stopGeneration != requestGeneration) {
+            current to null
+          } else {
+            val previousWindowId = current.trip.activeWindowId
+            val previousToken = current.activeToken
+            val cleared =
+              current.copy(
+                trip =
+                  current.trip.copy(
+                    activeWindowId = null,
+                    monitoring = TripMonitoringState(isActive = false),
+                    monitoringFailure = null,
+                  ),
+                activeToken = null,
+              )
+            cleared to StartBaseOutcome(previousWindowId = previousWindowId, previousToken = previousToken)
           }
-          stopMonitoring()
+        } ?: return@withLock
+      cancelCountdownJob(begin.previousToken)
+      begin.previousWindowId?.let { previousWindowId ->
+        tripWindowStore.clear(previousWindowId)
+        monitoringWindowService.cancel(previousWindowId)
+        if (internalState.value.stopGeneration != requestGeneration) return@withLock
+      }
+
+      // The backend watches the station during an ephemeral window. `threshold = 1`
+      // makes the detector emit only `DOCKS_EMPTY`, matching the previous
+      // "alert when the station fills up" behaviour (plan §H). Without a window
+      // nothing would ever notify the user, so a failure is reported instead of
+      // showing a countdown that watches nothing.
+      val start =
+        monitoringWindowService.start(
+          stationId = station.id,
+          durationSeconds = durationSeconds,
+          kind = SurfaceMonitoringKind.Docks,
+          threshold = 1,
+        )
+      if (internalState.value.stopGeneration != requestGeneration) {
+        if (start is MonitoringWindowStart.Started) {
+          monitoringWindowService.cancel(start.windowId)
+        }
+        return@withLock
+      }
+      val windowId =
+        when (start) {
+          is MonitoringWindowStart.Started -> {
+            start.windowId
+          }
+
+          is MonitoringWindowStart.Failed -> {
+            mutateInternal { current ->
+              if (current.stopGeneration != requestGeneration) {
+                current to Unit
+              } else {
+                current.copy(
+                  trip =
+                    current.trip.copy(
+                      monitoring = TripMonitoringState(isActive = false),
+                      monitoringFailure = start.failure,
+                    ),
+                ) to Unit
+              }
+            }
+            return@withLock
+          }
+        }
+
+      val token =
+        mutateInternal { current ->
+          if (current.stopGeneration != requestGeneration) {
+            current to null
+          } else {
+            val nextToken = current.nextToken
+            val updatedTrip =
+              current.trip.copy(
+                alert = null,
+                activeWindowId = windowId,
+                monitoringFailure = null,
+                monitoring =
+                  TripMonitoringState(
+                    isActive = true,
+                    remainingSeconds = durationSeconds,
+                    totalSeconds = durationSeconds,
+                  ),
+              )
+            current.copy(
+              trip = updatedTrip,
+              activeToken = nextToken,
+              nextToken = nextToken + 1L,
+            ) to nextToken
+          }
+        }
+      if (token == null) {
+        monitoringWindowService.cancel(windowId)
+        return@withLock
+      }
+
+      tripWindowStore.save(windowId = windowId, stationId = station.id, startedAt = currentTimeMs())
+      if (!isWindowActive(token, windowId)) {
+        tripWindowStore.clear(windowId)
+        return@withLock
+      }
+
+      val countdownJob =
+        scope.launch {
+          runCountdown(
+            token = token,
+            windowId = windowId,
+            durationSeconds = durationSeconds,
+          )
+        }
+      countdownJobs.update { it + (token to countdownJob) }
+      if (!isWindowActive(token, windowId)) {
+        cancelCountdownJob(token)
+      }
+    }
+  }
+
+  private suspend fun runCountdown(
+    token: Long,
+    windowId: String,
+    durationSeconds: Int,
+  ) {
+    if (durationSeconds <= 0) {
+      expireMonitoring(token, windowId)
+      return
+    }
+    var remaining = durationSeconds
+    while (remaining > 0) {
+      delay(1_000L)
+      remaining -= 1
+      val active =
+        mutateInternal { current ->
+          if (
+            current.activeToken != token ||
+            current.trip.activeWindowId != windowId ||
+            !current.trip.monitoring.isActive
+          ) {
+            current to false
+          } else {
+            current.copy(
+              trip =
+                current.trip.copy(
+                  monitoring = current.trip.monitoring.copy(remainingSeconds = remaining),
+                ),
+            ) to true
+          }
+        }
+      if (!active) return
+    }
+    expireMonitoring(token, windowId)
+  }
+
+  private suspend fun expireMonitoring(
+    token: Long,
+    windowId: String,
+  ) {
+    val expired =
+      mutateInternal { current ->
+        if (
+          current.activeToken != token ||
+          current.trip.activeWindowId != windowId ||
+          !current.trip.monitoring.isActive
+        ) {
+          current to false
+        } else {
+          current.copy(
+            trip =
+              current.trip.copy(
+                monitoring = TripMonitoringState(isActive = false),
+                activeWindowId = null,
+                monitoringFailure = null,
+              ),
+            stopGeneration = current.stopGeneration + 1L,
+            activeToken = null,
+          ) to true
         }
       }
+    if (!expired) return
+    removeCountdownJob(token)
+    tripWindowStore.clear(windowId)
+    scope.launch { monitoringWindowService.cancel(windowId) }
+    engagementRepository.markMonitoringCompleted()
   }
 
   /** Terminal push for the active trip window: surface the alternative and cancel early. */
   private suspend fun handlePush(message: PushMessage) {
-    val current = mutableState.value
-    val windowId = current.activeWindowId ?: return
-    if (message.routineId != windowId) return
     if (message.event !in TERMINAL_TRIP_EVENTS) return
+    val windowId = message.routineId ?: return
+    val current = internalState.value.trip
+    if (current.activeWindowId != windowId) return
 
     val fullStation =
       current.nearestStationWithSlots
@@ -302,20 +526,30 @@ class TripRepositoryImpl(
         ?: stationFor(message.stationId)
         ?: return
     val alternative = message.alternative?.let(::stationFor)
-    cancelActiveWindow()
-    mutableState.update {
-      it.copy(
-        monitoring = TripMonitoringState(isActive = false),
-        activeWindowId = null,
-        alert =
-          TripAlert(
-            fullStation = fullStation,
-            alternativeStation = alternative,
-            alternativeDistanceMeters = message.alternative?.distanceMeters,
-            event = message.event,
-          ),
-      )
-    }
+    val outcome =
+      mutateInternal { state ->
+        if (state.trip.activeWindowId != windowId) {
+          state to null
+        } else {
+          val updatedTrip =
+            state.trip.copy(
+              monitoring = TripMonitoringState(isActive = false),
+              activeWindowId = null,
+              alert =
+                TripAlert(
+                  fullStation = fullStation,
+                  alternativeStation = alternative,
+                  alternativeDistanceMeters = message.alternative?.distanceMeters,
+                  event = message.event,
+                ),
+            )
+          state.copy(trip = updatedTrip, activeToken = null) to
+            PushOutcome(windowId = windowId, token = state.activeToken)
+        }
+      } ?: return
+    cancelCountdownJob(outcome.token)
+    tripWindowStore.clear(outcome.windowId)
+    scope.launch { monitoringWindowService.cancel(outcome.windowId) }
     engagementRepository.markMonitoringCompleted()
   }
 
@@ -336,29 +570,42 @@ class TripRepositoryImpl(
     }
   }
 
-  private fun cancelActiveWindow() {
-    val windowId = mutableState.value.activeWindowId
-    tripWindowStore.clear()
-    if (windowId == null) return
-    scope.launch { monitoringWindowService.cancel(windowId) }
-  }
-
   override fun stopMonitoring() {
-    countdownJob?.cancel()
-    countdownJob = null
-    cancelActiveWindow()
-    mutableState.update {
-      it.copy(monitoring = TripMonitoringState(isActive = false), activeWindowId = null, monitoringFailure = null)
+    val outcome =
+      mutateInternal { current ->
+        val windowId = current.trip.activeWindowId
+        val token = current.activeToken
+        val updated =
+          current.copy(
+            trip =
+              current.trip.copy(
+                monitoring = TripMonitoringState(isActive = false),
+                activeWindowId = null,
+                monitoringFailure = null,
+              ),
+            stopGeneration = current.stopGeneration + 1L,
+            activeToken = null,
+          )
+        updated to StopOutcome(windowId = windowId, token = token)
+      }
+    cancelCountdownJob(outcome.token)
+    outcome.windowId?.let { windowId ->
+      tripWindowStore.clear(windowId)
+      scope.launch { monitoringWindowService.cancel(windowId) }
     }
   }
 
   override fun clearTrip() {
     stopMonitoring()
-    mutableState.value = TripState()
+    mutateInternal { current ->
+      current.copy(trip = TripState()) to Unit
+    }
   }
 
   override fun dismissAlert() {
-    mutableState.update { it.copy(alert = null) }
+    mutateInternal { current ->
+      current.copy(trip = current.trip.copy(alert = null)) to Unit
+    }
   }
 
   /**

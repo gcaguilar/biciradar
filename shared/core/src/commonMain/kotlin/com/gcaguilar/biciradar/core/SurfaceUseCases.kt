@@ -3,7 +3,11 @@ package com.gcaguilar.biciradar.core
 import com.gcaguilar.biciradar.core.backend.MonitoringWindowService
 import com.gcaguilar.biciradar.core.backend.MonitoringWindowStart
 import com.gcaguilar.biciradar.core.geo.currentTimeMs
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 @Inject
 class GetFavoriteStations(
@@ -84,6 +88,9 @@ class GetStationStatus(
   }
 }
 
+private val stationMonitoringGate = Mutex()
+
+@SingleIn(AppScope::class)
 @Inject
 class StartStationMonitoring(
   private val surfaceMonitoringRepository: SurfaceMonitoringRepository,
@@ -94,45 +101,55 @@ class StartStationMonitoring(
    * superficie. Sin ventana no llegarían avisos, así que devolver `false` es
    * preferible a mostrar una cuenta atrás que no vigila nada.
    *
+   * La ventana nueva se abre antes de tocar la sesión anterior: si falla, la
+   * sesión y su ventana siguen intactas. Solo cuando la sesión nueva queda
+   * confirmada se cancela la ventana anterior.
+   *
    * [openWindow] se pone a `false` cuando el dispositivo que pide la sesión no
    * puede recibir los avisos (el reloj no tiene sesión ni token push propios):
    * en ese caso la sesión es solo visual y los avisos los gestiona el teléfono.
+   *
+   * Las llamadas concurrentes de inicio y parada se serializan para que dos
+   * inicios solapados no abran ventanas duplicadas ni dejen huérfana la
+   * anterior, y para que una parada no se cruce con un inicio en curso.
    */
   suspend fun execute(
     stationId: String,
     durationSeconds: Int = DEFAULT_SURFACE_MONITORING_DURATION_SECONDS,
     kind: SurfaceMonitoringKind = SurfaceMonitoringKind.Docks,
     openWindow: Boolean = true,
-  ): Boolean {
-    if (!openWindow) {
-      return surfaceMonitoringRepository.startMonitoring(
-        stationId = stationId,
-        durationSeconds = durationSeconds,
-        kind = kind,
-      )
-    }
-    // Reemplazar una sesión viva dejaría su ventana huérfana hasta caducar.
-    surfaceMonitoringRepository.sessionFor(stationId)?.windowId?.let { previous ->
-      monitoringWindowService.cancel(previous)
-    }
-    val start = monitoringWindowService.start(stationId, durationSeconds, kind)
-    val windowId =
-      when (start) {
-        is MonitoringWindowStart.Started -> start.windowId
-        is MonitoringWindowStart.Failed -> return false
+  ): Boolean =
+    stationMonitoringGate.withLock {
+      if (!openWindow) {
+        return@withLock surfaceMonitoringRepository.startMonitoring(
+          stationId = stationId,
+          durationSeconds = durationSeconds,
+          kind = kind,
+        )
       }
-    val started =
-      surfaceMonitoringRepository.startMonitoring(
-        stationId = stationId,
-        durationSeconds = durationSeconds,
-        kind = kind,
-        windowId = windowId,
-      )
-    if (!started) {
-      monitoringWindowService.cancel(windowId)
+      val previousWindowId = surfaceMonitoringRepository.sessionFor(stationId)?.windowId
+      val start = monitoringWindowService.start(stationId, durationSeconds, kind)
+      val windowId =
+        when (start) {
+          is MonitoringWindowStart.Started -> start.windowId
+          is MonitoringWindowStart.Failed -> return@withLock false
+        }
+      val started =
+        surfaceMonitoringRepository.startMonitoring(
+          stationId = stationId,
+          durationSeconds = durationSeconds,
+          kind = kind,
+          windowId = windowId,
+        )
+      if (!started) {
+        monitoringWindowService.cancel(windowId)
+        return@withLock false
+      }
+      if (previousWindowId != null && previousWindowId != windowId) {
+        monitoringWindowService.cancel(previousWindowId)
+      }
+      true
     }
-    return started
-  }
 }
 
 @Inject
@@ -144,21 +161,23 @@ class StopStationMonitoring(
     clear: Boolean = false,
     stationId: String? = null,
   ) {
-    val sessions =
-      if (clear) {
-        surfaceMonitoringRepository.activeSessions()
-      } else if (stationId == null) {
-        surfaceMonitoringRepository.activeSessions()
-      } else {
-        listOfNotNull(surfaceMonitoringRepository.sessionFor(stationId))
+    stationMonitoringGate.withLock {
+      val sessions =
+        if (clear) {
+          surfaceMonitoringRepository.activeSessions()
+        } else if (stationId == null) {
+          surfaceMonitoringRepository.activeSessions()
+        } else {
+          listOfNotNull(surfaceMonitoringRepository.sessionFor(stationId))
+        }
+      sessions.forEach { session ->
+        session.windowId?.let { monitoringWindowService.cancel(it) }
       }
-    sessions.forEach { session ->
-      session.windowId?.let { monitoringWindowService.cancel(it) }
-    }
-    if (clear) {
-      surfaceMonitoringRepository.clearMonitoring()
-    } else {
-      surfaceMonitoringRepository.stopMonitoring(stationId)
+      if (clear) {
+        surfaceMonitoringRepository.clearMonitoring()
+      } else {
+        surfaceMonitoringRepository.stopMonitoring(stationId)
+      }
     }
   }
 }
@@ -204,14 +223,19 @@ class RefreshStationDataIfNeeded(
   private val stationsRepository: StationsRepository,
   private val surfaceSnapshotRepository: SurfaceSnapshotRepository,
 ) {
-  suspend fun execute(forceRefresh: Boolean = false): SurfaceSnapshotBundle? {
+  suspend fun execute(
+    forceRefresh: Boolean = false,
+    refreshSnapshot: Boolean = true,
+  ): SurfaceSnapshotBundle? {
     surfaceSnapshotRepository.bootstrap()
     if (forceRefresh) {
       stationsRepository.forceRefresh()
     } else {
       stationsRepository.loadIfNeeded()
     }
-    surfaceSnapshotRepository.refreshSnapshot()
+    if (refreshSnapshot) {
+      surfaceSnapshotRepository.refreshSnapshot()
+    }
     return surfaceSnapshotRepository.currentBundle()
   }
 }

@@ -38,6 +38,8 @@ import com.gcaguilar.biciradar.mobileui.usecases.GeoLocationUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.SurfaceMonitoringUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.TripManagementUseCase
 import com.gcaguilar.biciradar.testutils.FakeFavoritesRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,6 +47,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
@@ -508,6 +511,40 @@ class TripViewModelTest {
     }
 
   @Test
+  fun `concurrent monitoring start requests share one permission request and start once`() =
+    runTest(dispatcher) {
+      val tripRepository = TripTestTripRepository().apply { seedStation(testStation()) }
+      val gate = CompletableDeferred<Unit>()
+      val notifier = TripTestLocalNotifier(gate = gate)
+      val viewModel =
+        buildTripViewModel(
+          settingsRepository = TripTestSettingsRepository(),
+          tripRepository = tripRepository,
+          geoApi = TripTestGeoApi(),
+          authProvider = TripTestAuthProvider(AuthState.Authenticated),
+          localNotifier = notifier,
+        )
+
+      viewModel.onStartMonitoringRequested()
+      runCurrent()
+      assertEquals(1, notifier.permissionRequests)
+
+      viewModel.onStartMonitoringRequested()
+      viewModel.onStartMonitoring()
+      runCurrent()
+      assertEquals(1, notifier.permissionRequests)
+      assertEquals(0, tripRepository.startMonitoringCalls)
+
+      gate.complete(Unit)
+      advanceUntilIdle()
+      assertEquals(1, tripRepository.startMonitoringCalls)
+
+      viewModel.onStartMonitoring()
+      advanceUntilIdle()
+      assertEquals(2, tripRepository.startMonitoringCalls)
+    }
+
+  @Test
   fun `denied notification permission reports monitoring unavailable`() =
     runTest(dispatcher) {
       val tripRepository = TripTestTripRepository().apply { seedStation(testStation()) }
@@ -748,6 +785,77 @@ class TripViewModelTest {
       assertEquals("", state.query)
       assertTrue(state.stationSearchResults.isEmpty())
     }
+
+  @Test
+  fun `cancelled reverse geocode clears loading when the picker still matches`() =
+    runTest(dispatcher) {
+      val location = GeoPoint(41.65, -0.88)
+      val viewModel =
+        buildTripViewModel(
+          settingsRepository = TripTestSettingsRepository(),
+          tripRepository = TripTestTripRepository(),
+          geoApi =
+            TripTestGeoApi(
+              reverseGeocodeFailures = mapOf(location to CancellationException("transient")),
+            ),
+        )
+
+      viewModel.onEnterMapPicker(TripMapPickerMode.Destination)
+      viewModel.onLocationPicked(location)
+      advanceUntilIdle()
+
+      val state = viewModel.uiState.value
+      assertEquals(TripMapPickerMode.Destination, state.mapPickerMode)
+      assertEquals(location, state.pickedLocation)
+      assertFalse(state.isReverseGeocoding)
+      assertFalse(state.canConfirmMapSelection)
+    }
+
+  @Test
+  fun `transient cancellation during query search keeps suggestions working`() =
+    runTest(dispatcher) {
+      val location = GeoPoint(41.65, -0.88)
+      val geoApi =
+        TripTestGeoApi(
+          searchResults =
+            mapOf(
+              "plaza" to
+                listOf(
+                  GeoResult(
+                    id = "geo-1",
+                    name = "Plaza",
+                    address = "Centro",
+                    latitude = location.latitude,
+                    longitude = location.longitude,
+                  ),
+                ),
+            ),
+          searchFailures = mapOf("rota, Zaragoza" to CancellationException("transient")),
+        )
+      val viewModel =
+        buildTripViewModel(
+          settingsRepository = TripTestSettingsRepository(),
+          tripRepository = TripTestTripRepository(),
+          geoApi = geoApi,
+        )
+
+      viewModel.onQueryChange("rota")
+      advanceTimeBy(500)
+      advanceUntilIdle()
+      assertFalse(viewModel.uiState.value.isLoadingSuggestions)
+      assertEquals("Search error: transient", viewModel.uiState.value.suggestionsError)
+
+      viewModel.onQueryChange("plaza")
+      advanceTimeBy(500)
+      advanceUntilIdle()
+      assertFalse(viewModel.uiState.value.isLoadingSuggestions)
+      assertTrue(geoApi.searchCalls.any { it.startsWith("plaza") })
+      assertTrue(
+        viewModel.uiState.value.suggestions
+          .isNotEmpty(),
+      )
+      assertEquals(null, viewModel.uiState.value.suggestionsError)
+    }
 }
 
 private fun testStation(): Station =
@@ -946,15 +1054,21 @@ private class TripTestSurfaceMonitoringRepository : SurfaceMonitoringRepository 
 private class TripTestGeoApi(
   private val searchResults: Map<String, List<GeoResult>> = emptyMap(),
   private val reverseGeocodeResults: Map<GeoPoint, GeoResult> = emptyMap(),
+  private val searchFailures: Map<String, Throwable> = emptyMap(),
+  private val reverseGeocodeFailures: Map<GeoPoint, Throwable> = emptyMap(),
 ) : GeoApi {
   val searchCalls = mutableListOf<String>()
 
   override suspend fun search(query: String): List<GeoResult> {
     searchCalls += query
+    searchFailures[query]?.let { throw it }
     return searchResults[query] ?: searchResults.values.firstOrNull().orEmpty()
   }
 
-  override suspend fun reverseGeocode(location: GeoPoint): GeoResult? = reverseGeocodeResults[location]
+  override suspend fun reverseGeocode(location: GeoPoint): GeoResult? {
+    reverseGeocodeFailures[location]?.let { throw it }
+    return reverseGeocodeResults[location]
+  }
 }
 
 private class TripTestGooglePlacesApi : GooglePlacesApi {
@@ -997,11 +1111,13 @@ private class TripTestStationsRepository(
 
 private class TripTestLocalNotifier(
   private val grantPermission: Boolean = true,
+  private val gate: CompletableDeferred<Unit>? = null,
 ) : LocalNotifier {
   var permissionRequests = 0
 
   override suspend fun requestPermission(): Boolean {
     permissionRequests++
+    gate?.await()
     return grantPermission
   }
 
