@@ -282,34 +282,23 @@ final class AppleSurfaceRefreshCoordinator {
 
     private func startRefreshIfIdle() {
         guard refreshTask == nil, pendingRequestReady else { return }
-        let forceDataRefresh = pendingForceDataRefresh
-        let syncMonitoring = pendingSyncMonitoring
-        let reason = pendingReason
-        pendingForceDataRefresh = false
-        pendingSyncMonitoring = false
-        pendingRequestReady = false
-
+        // Drain only when the task runs, so same-turn requests merge their flags.
         refreshTask = Task { @MainActor [weak self] in
-            await self?.performRefresh(
-                reason: reason,
-                forceDataRefresh: forceDataRefresh,
-                syncMonitoring: syncMonitoring
-            )
-            self?.finishRefresh()
+            await self?.drainRefreshes()
         }
     }
 
-    private func finishRefresh() {
-        refreshTask = nil
-        startRefreshIfIdle()
-    }
-
-    private func performRefresh(
-        reason: String,
-        forceDataRefresh: Bool,
-        syncMonitoring: Bool
-    ) async {
-        await refreshRunner(reason, forceDataRefresh, syncMonitoring)
+    private func drainRefreshes() async {
+        defer { refreshTask = nil }
+        while pendingRequestReady {
+            let force = pendingForceDataRefresh
+            let sync = pendingSyncMonitoring
+            let reason = pendingReason
+            pendingForceDataRefresh = false
+            pendingSyncMonitoring = false
+            pendingRequestReady = false
+            await refreshRunner(reason, force, sync)
+        }
     }
 
     private static func performDefaultRefresh(

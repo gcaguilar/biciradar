@@ -100,6 +100,40 @@ final class WatchDashboardModelTests: XCTestCase {
         XCTAssertEqual(model.errorMessage, DashboardGraphStub.StubError.offline.localizedDescription)
     }
 
+    func testCancelledFirstCallerDoesNotCancelQueuedRefresh() async {
+        let graph = GatedDashboardGraph(favorites: [.fixture(id: "new", name: "Nueva")])
+        let store = WatchSurfaceSnapshotStoreStub()
+        let model = WatchDashboardModel(graph: graph, surfaceStore: store)
+        let first = Task { @MainActor in await model.refresh(favoriteIds: ["old"]) }
+        await graph.waitForNearbyCalls(1)
+        await model.refresh(favoriteIds: ["new"])
+        first.cancel()
+        await graph.openGate()
+        await first.value
+
+        XCTAssertNil(model.errorMessage)
+        XCTAssertFalse(model.isLoading)
+        XCTAssertEqual(store.writtenSnapshots.map { $0.favoriteStations.map(\.id) }, [["new"]])
+    }
+
+    func testFailedReplacementNeverPersistsSupersededFavorites() async {
+        let graph = GatedDashboardGraph(
+            favorites: [.fixture(id: "old", name: "Antigua")],
+            failSecondLoad: true
+        )
+        let store = WatchSurfaceSnapshotStoreStub()
+        let model = WatchDashboardModel(graph: graph, surfaceStore: store)
+        let first = Task { @MainActor in await model.refresh(favoriteIds: ["old"]) }
+        await graph.waitForNearbyCalls(1)
+        await model.refresh(favoriteIds: ["new"])
+        await graph.openGate()
+        await first.value
+
+        XCTAssertTrue(store.writtenSnapshots.isEmpty)
+        XCTAssertTrue(model.favoriteStations.isEmpty)
+        XCTAssertNotNil(model.errorMessage)
+    }
+
     func testOverlappingRefreshCoalescesLatestRequestIntoOneFollowUp() async {
         let graph = GatedDashboardGraph(
             favorites: [
@@ -151,7 +185,10 @@ private actor GatedDashboardGraph: WatchGraphClient {
     private(set) var nearbyCallCount = 0
     private(set) var favoriteCalls: [Set<String>] = []
 
-    init(favorites: [WatchStationSnapshot]) {
+    private let failSecondLoad: Bool
+
+    init(favorites: [WatchStationSnapshot], failSecondLoad: Bool = false) {
+        self.failSecondLoad = failSecondLoad
         self.favorites = favorites
     }
 
@@ -191,6 +228,8 @@ private actor GatedDashboardGraph: WatchGraphClient {
         }
         callWaiters = remaining
         await waitForGate()
+        try Task.checkCancellation()
+        if failSecondLoad && reachedCount == 2 { throw URLError(.notConnectedToInternet) }
         return Array(favorites.prefix(limit))
     }
 

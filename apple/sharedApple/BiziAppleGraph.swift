@@ -82,8 +82,7 @@ actor BiziAppleGraph {
 
     /// Facade tipada. Se construye la primera vez que se llama a `ensureFacade()`.
     private var _facade: BiziAppleFacade?
-    private var facadeBootstrapTask: Task<Void, Error>?
-    private var facadeBootstrapGeneration = 0
+    private let bootstrap = AppleGraphBootstrap()
 
     // MARK: - Public API
 
@@ -246,52 +245,18 @@ actor BiziAppleGraph {
 
     // MARK: - Private helpers
 
-    private func bootstrapFacade(generation: Int) async throws {
-        do {
-            let newFacade = BiziAppleFacade.Companion.shared.create(graph: BiziSharedGraph.graph)
-            try await newFacade.bootstrap()
-            if facadeBootstrapGeneration == generation {
-                _facade = newFacade
-                facadeBootstrapTask = nil
-            }
-        } catch {
-            if facadeBootstrapGeneration == generation {
-                facadeBootstrapTask = nil
-            }
-            throw error
-        }
+    private func bootstrapFacade() async throws {
+        let facade = BiziAppleFacade.Companion.shared.create(graph: BiziSharedGraph.graph)
+        try await facade.bootstrap()
+        _facade = facade
     }
 
     private func ensureFacade() async throws -> BiziAppleFacade {
         try Task.checkCancellation()
         if let existing = _facade { return existing }
-
-        let task: Task<Void, Error>
-        if let existingTask = facadeBootstrapTask {
-            task = existingTask
-        } else {
-            facadeBootstrapGeneration &+= 1
-            let generation = facadeBootstrapGeneration
-            let newTask = Task<Void, Error> { [self] in
-                try await self.bootstrapFacade(generation: generation)
-            }
-            facadeBootstrapTask = newTask
-            task = newTask
-        }
-
-        do {
-            try await task.value
-            try Task.checkCancellation()
-            guard let facade = _facade else {
-                throw AppleGraphError.missingGraphBinding("facade")
-            }
-            return facade
-        } catch {
-            if Task.isCancelled {
-                throw CancellationError()
-            }
-            throw error
-        }
+        try await bootstrap.ensure { try await self.bootstrapFacade() }
+        guard let facade = _facade else { throw AppleGraphError.missingGraphBinding("facade") }
+        return facade
     }
 
     /// Refresca datos de estaciones sin regenerar el snapshot de superficie. Devuelve si el
@@ -324,45 +289,6 @@ actor BiziAppleGraph {
             distanceMeters: Int(station.distanceMeters)
         )
     }
-}
-
-// MARK: - Cancellation detection
-
-private func isCancellationFailure(_ error: Error) -> Bool {
-    if error is CancellationError { return true }
-    let nsError = error as NSError
-    if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled {
-        return true
-    }
-    if nsError.domain.localizedCaseInsensitiveContains("cancellation") {
-        return true
-    }
-    if nsError.localizedDescription.localizedCaseInsensitiveContains("cancellation") {
-        return true
-    }
-    if String(reflecting: type(of: error)).localizedCaseInsensitiveContains("cancellation") {
-        return true
-    }
-    if String(reflecting: error).localizedCaseInsensitiveContains("cancellation") {
-        return true
-    }
-    if let kotlinException = nsError.userInfo["KotlinException"] {
-        if String(reflecting: type(of: kotlinException))
-            .localizedCaseInsensitiveContains("cancellation") {
-            return true
-        }
-        if String(reflecting: kotlinException).localizedCaseInsensitiveContains("cancellation") {
-            return true
-        }
-    }
-    if String(describing: nsError.userInfo).localizedCaseInsensitiveContains("cancellation") {
-        return true
-    }
-    if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? Error,
-       isCancellationFailure(underlying) {
-        return true
-    }
-    return false
 }
 
 // MARK: - Errors

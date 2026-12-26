@@ -13,6 +13,7 @@
 		07904E4A8C59A86E402C66E2 /* AppleLaunchRequestStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAD96FDD7F2BF8705326AD75 /* AppleLaunchRequestStore.swift */; };
 		084A40052670F3BB1F28EBE3 /* Auth0Service.swift in Sources */ = {isa = PBXBuildFile; fileRef = F23F988E33E51217BEF5B9F0 /* Auth0Service.swift */; };
 		094F33A9590778EE38A1991B /* BiziSyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60ED889F69B12E0E79E964DC /* BiziSyncModels.swift */; };
+		9D751AFF915F8FE9619A9484 /* AppleGraphSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0027D3F43795303129433568 /* AppleGraphSupport.swift */; };
 		098CED8AD0CF8061D6B25219 /* FavoritesSyncBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA3E676BAE30B7E1F70BA1B1 /* FavoritesSyncBridge.swift */; };
 		09E5C428D201E13A4D7D07D3 /* Auth0 in Frameworks */ = {isa = PBXBuildFile; productRef = 76C5BF9254D43AA64D4E06E0 /* Auth0 */; };
 		0AEF050CD29A75314F038827 /* BiziSurfaceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1208E0C34C3A4ABB20ACC36 /* BiziSurfaceStore.swift */; };
@@ -46,6 +47,7 @@
 		59C68CDEF53169D19614CEA3 /* GoogleMapsBootstrap.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF381A1EDBC82B7C77CFA601 /* GoogleMapsBootstrap.swift */; };
 		5A0850BAC1A946CA0B672A68 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 65EA7DFF87DE12F9A74AA3EA /* UIKit.framework */; };
 		5B303C578B3FE302673AC5EC /* BiziSyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60ED889F69B12E0E79E964DC /* BiziSyncModels.swift */; };
+		10D8D85223E1047303204031 /* AppleGraphSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0027D3F43795303129433568 /* AppleGraphSupport.swift */; };
 		62BA8C4991C290FE15261B0D /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BCDCF1E6F1ACC52F35C8808C /* WidgetKit.framework */; };
 		6811DBE89B7709AFAC31B892 /* BiziSurfaceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1208E0C34C3A4ABB20ACC36 /* BiziSurfaceStore.swift */; };
 		6FDB23AB12353BF6E3AD8545 /* AppleDeepLinkParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20A562478B548CD00B2A3A54 /* AppleDeepLinkParser.swift */; };
@@ -66,6 +68,7 @@
 		8BAFF5DCEE0BDA01CA19F0A3 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 2C2B77CE801F89004E157228 /* FirebaseCrashlytics */; };
 		8C771CA41A7323BBAA676B4D /* ActivityKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8A8B8674DDF38542D150F2EB /* ActivityKit.framework */; };
 		8D1431B99B722808EAD43AD9 /* BiziSyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60ED889F69B12E0E79E964DC /* BiziSyncModels.swift */; };
+		0F828757EC6211B8EFFB7315 /* AppleGraphSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0027D3F43795303129433568 /* AppleGraphSupport.swift */; };
 		91A14CBB28205DABB4AEF6B5 /* BiziSharedStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57A65C7005EFB08EB86AF018 /* BiziSharedStorage.swift */; };
 		931E71807426F78A8AE768E8 /* AppleDeepLinkParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02F1F0034A89949DC590379A /* AppleDeepLinkParserTests.swift */; };
 		9BAEC7333252F521025582E1 /* SurfaceMonitoringActivityControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28FE3CE8E7F903FD961C2C1F /* SurfaceMonitoringActivityControllerTests.swift */; };
@@ -212,6 +215,7 @@
 		5EDCECB0B6CE52C095B88E35 /* ApplePushBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplePushBridge.swift; sourceTree = "<group>"; };
 		5FA81CAFF45F72A3F9E798C6 /* WatchDashboardModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchDashboardModelTests.swift; sourceTree = "<group>"; };
 		60ED889F69B12E0E79E964DC /* BiziSyncModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BiziSyncModels.swift; sourceTree = "<group>"; };
+		0027D3F43795303129433568 /* AppleGraphSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleGraphSupport.swift; sourceTree = "<group>"; };
 		637FA5361E656C90A9462F62 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		65EA7DFF87DE12F9A74AA3EA /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
 		6BF902119A13611BE50A2CD9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -443,6 +447,7 @@
 				9F2F914614DF298F08D32FB9 /* BiziStationShortcutEntity.swift */,
 				C1208E0C34C3A4ABB20ACC36 /* BiziSurfaceStore.swift */,
 				60ED889F69B12E0E79E964DC /* BiziSyncModels.swift */,
+				0027D3F43795303129433568 /* AppleGraphSupport.swift */,
 			);
 			path = sharedApple;
 			sourceTree = "<group>";
@@ -861,6 +866,7 @@
 				C2B84011CB8B6AD17413F065 /* BiziStationShortcutEntity.swift in Sources */,
 				0AEF050CD29A75314F038827 /* BiziSurfaceStore.swift in Sources */,
 				8D1431B99B722808EAD43AD9 /* BiziSyncModels.swift in Sources */,
+				0F828757EC6211B8EFFB7315 /* AppleGraphSupport.swift in Sources */,
 				2DD134646E2E5F04FAD12A72 /* ComposeRootView.swift in Sources */,
 				098CED8AD0CF8061D6B25219 /* FavoritesSyncBridge.swift in Sources */,
 				000628DE335819350E92E9F4 /* FirebaseBootstrap.swift in Sources */,
@@ -879,6 +885,7 @@
 				36336293276C532E7E55729E /* BiciRadarWatchApp.swift in Sources */,
 				DBD2F44F4A7808C3EC1FF65D /* BiziShortcutDialogHelpers.swift in Sources */,
 				094F33A9590778EE38A1991B /* BiziSyncModels.swift in Sources */,
+				9D751AFF915F8FE9619A9484 /* AppleGraphSupport.swift in Sources */,
 				820C221928C2861F1170BF3E /* BiziWatchGraph.swift in Sources */,
 				78A02D7CA5A442669E153C73 /* BiziWatchShortcuts.swift in Sources */,
 				3556ADEA6795351F69D284A4 /* WatchDashboardModel.swift in Sources */,
@@ -929,6 +936,7 @@
 			files = (
 				1143BD47EF1E8B5029316D44 /* BiziShortcutDialogHelpers.swift in Sources */,
 				5B303C578B3FE302673AC5EC /* BiziSyncModels.swift in Sources */,
+				10D8D85223E1047303204031 /* AppleGraphSupport.swift in Sources */,
 				B4C42592FA9D4C4F40F6D11A /* BiziWatchGraph.swift in Sources */,
 				7FC3AE856AF7139EA6AD5B2C /* WatchDashboardModel.swift in Sources */,
 				14AB29D4AA54154DC9CB0606 /* WatchDashboardModelTests.swift in Sources */,
