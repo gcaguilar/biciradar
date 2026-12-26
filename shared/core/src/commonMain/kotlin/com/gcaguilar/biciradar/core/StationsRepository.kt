@@ -9,7 +9,9 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +19,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -30,6 +34,8 @@ interface StationsRepository {
   suspend fun loadIfNeeded()
 
   suspend fun forceRefresh()
+
+  suspend fun resetForCityChange(change: suspend () -> Unit) = change()
 
   suspend fun refreshAvailability(stationIds: List<String>)
 
@@ -73,6 +79,36 @@ class StationsRepositoryImpl(
 
   private var lastLoadedCityId: String? = null
   private val loadMutex = Mutex()
+  private val cityRequests = mutableSetOf<Job>()
+  private val cityGate = Mutex()
+
+  private suspend fun cityRequest(block: suspend () -> Unit) =
+    coroutineScope {
+      val request = coroutineContext.job
+      cityGate.withLock { loadMutex.withLock { cityRequests.add(request) } }
+      try {
+        block()
+      } finally {
+        withContext(NonCancellable) {
+          loadMutex.withLock { cityRequests.remove(request) }
+        }
+      }
+    }
+
+  override suspend fun resetForCityChange(change: suspend () -> Unit) {
+    cityGate.withLock {
+      val pending = loadMutex.withLock { cityRequests.toList() }
+      pending.forEach { it.cancel() }
+      pending.joinAll()
+      lastLoadedCityId = null
+      lastGoodLocation = null
+      sessionState.value = StationsSession()
+      mutableState.value = StationsState(isLoading = false)
+      cacheManager.clear()
+      change()
+    }
+  }
+
   private var initialLoad: InitialLoad? = null
   private var nextGeneration = 0
 
@@ -109,7 +145,9 @@ class StationsRepositoryImpl(
     return GeoPoint(city.defaultLatitude, city.defaultLongitude)
   }
 
-  override suspend fun forceRefresh() {
+  override suspend fun forceRefresh() = cityRequest { refreshCurrentCity() }
+
+  private suspend fun refreshCurrentCity() {
     val attemptAt = currentTimeMs()
     val generation =
       loadMutex.withLock {
@@ -154,7 +192,9 @@ class StationsRepositoryImpl(
     }
   }
 
-  override suspend fun loadIfNeeded() {
+  override suspend fun loadIfNeeded() = cityRequest { loadCurrentCity() }
+
+  private suspend fun loadCurrentCity() {
     val city = settingsRepository.currentSelectedCity()
     var owner = false
     val load =
@@ -214,7 +254,9 @@ class StationsRepositoryImpl(
     refreshStations(origin = origin, currentLocation = currentLocation, city = city, generation = load.generation)
   }
 
-  override suspend fun refreshAvailability(stationIds: List<String>) {
+  override suspend fun refreshAvailability(stationIds: List<String>) = cityRequest { updateAvailability(stationIds) }
+
+  private suspend fun updateAvailability(stationIds: List<String>) {
     if (stationIds.isEmpty()) return
 
     val availability =

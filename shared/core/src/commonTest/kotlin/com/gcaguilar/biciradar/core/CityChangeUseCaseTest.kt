@@ -1,6 +1,9 @@
 package com.gcaguilar.biciradar.core
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,7 +39,7 @@ class CityChangeUseCaseTest {
     }
 
   @Test
-  fun `change city can preserve favorites and still confirms city`() =
+  fun `a newer selection cancels the previous refresh and resets both cities`() =
     runTest {
       val settingsRepository =
         FakeCityChangeSettingsRepository(
@@ -51,15 +54,20 @@ class CityChangeUseCaseTest {
           stationsRepository = stationsRepository,
         )
 
-      useCase.execute(
-        city = City.MADRID,
-        clearFavorites = false,
-      )
+      val started = CompletableDeferred<Unit>()
+      stationsRepository.beforeRefresh = {
+        if (started.complete(Unit)) awaitCancellation()
+      }
+      val previous = launch { useCase.execute(City.BARCELONA) }
+      started.await()
+      useCase.execute(City.MADRID)
+      previous.join()
+      assertTrue(previous.isCancelled)
 
       assertEquals(City.MADRID, settingsRepository.selectedCity.value)
-      assertEquals(0, favoritesRepository.clearAllCount)
+      assertEquals(2, favoritesRepository.clearAllCount)
       assertEquals(true, settingsRepository.onboardingChecklist.value.cityConfirmed)
-      assertEquals(1, stationsRepository.forceRefreshCount)
+      assertEquals(2, stationsRepository.forceRefreshCount)
     }
 }
 
@@ -155,11 +163,13 @@ private class FakeCityChangeFavoritesRepository : FavoritesRepository {
 private class FakeCityChangeStationsRepository : StationsRepository {
   override val state = MutableStateFlow(StationsState())
   var forceRefreshCount = 0
+  var beforeRefresh: suspend () -> Unit = {}
 
   override suspend fun loadIfNeeded() = Unit
 
   override suspend fun forceRefresh() {
     forceRefreshCount++
+    beforeRefresh()
   }
 
   override suspend fun refreshAvailability(stationIds: List<String>) = Unit

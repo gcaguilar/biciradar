@@ -9,20 +9,15 @@ import dev.zacsweers.metro.SingleIn
  *
  * If [city] is already selected, selected city, favorites, and station data are
  * left untouched, but onboarding still records that the city was confirmed.
- * Does NOT clear favorites — use [ChangeCityUseCase] for the onboarding
- * flow that also clears user data.
+ * Uses the same reset as the phone and updates the Apple surface snapshot.
  */
 @SingleIn(AppScope::class)
 @Inject
 class UpdateSelectedCity(
-  private val settingsRepository: SettingsRepository,
-  private val refreshStationDataIfNeeded: RefreshStationDataIfNeeded,
+  private val changeCityUseCase: ChangeCityUseCase,
+  private val snapshot: SurfaceSnapshotRepository,
 ) {
   suspend fun execute(city: City) {
-    val sameCity = settingsRepository.currentSelectedCity().id == city.id
-    settingsRepository.updateOnboardingChecklist(OnboardingChecklistSnapshot::confirmCity)
-    if (sameCity) return
-    settingsRepository.setSelectedCity(city)
-    refreshStationDataIfNeeded.execute(forceRefresh = true)
+    changeCityUseCase.select(city, snapshot = snapshot)
   }
 }

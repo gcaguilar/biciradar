@@ -1,7 +1,18 @@
 package com.gcaguilar.biciradar.core
 
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
+@SingleIn(AppScope::class)
 @Inject
 class ChangeCityUseCase(
   private val settingsRepository: SettingsRepository,
@@ -9,19 +20,49 @@ class ChangeCityUseCase(
   private val stationsRepository: StationsRepository,
   private val savedPlaceAlertsRepository: SavedPlaceAlertsRepository? = null,
 ) {
-  suspend fun execute(
+  private val requests = Mutex()
+  private val transition = Mutex()
+  private var active: Job? = null
+
+  suspend fun execute(city: City) = select(city)
+
+  internal suspend fun select(
     city: City,
-    clearFavorites: Boolean = true,
-  ) {
-    val previousCityId = settingsRepository.currentSelectedCity().id
-    settingsRepository.updateOnboardingChecklist(OnboardingChecklistSnapshot::confirmCity)
-    if (previousCityId != city.id) {
-      settingsRepository.setSelectedCity(city)
-      if (clearFavorites) {
-        favoritesRepository.clearAll()
-        savedPlaceAlertsRepository?.removeRulesForCity(previousCityId)
+    fromPeer: Boolean = false,
+    snapshot: SurfaceSnapshotRepository? = null,
+  ): Unit =
+    coroutineScope {
+      val request = coroutineContext.job
+      requests.withLock {
+        active?.cancel()
+        active = request
+      }
+      try {
+        transition.withLock {
+          ensureActive()
+          val previous = settingsRepository.currentSelectedCity()
+          settingsRepository.updateOnboardingChecklist(OnboardingChecklistSnapshot::confirmCity)
+          if (previous.id != city.id) {
+            // A replacement may cancel the refresh, but must not interrupt the reset.
+            withContext(NonCancellable) {
+              stationsRepository.resetForCityChange {
+                if (fromPeer) favoritesRepository.clearForPeerCity() else favoritesRepository.clearAll()
+                savedPlaceAlertsRepository?.removeRulesForCity(previous.id)
+                settingsRepository.setSelectedCity(city)
+              }
+            }
+          } else if (snapshot != null) {
+            return@withLock
+          }
+          ensureActive()
+          snapshot?.bootstrap()
+          stationsRepository.forceRefresh()
+          snapshot?.refreshSnapshot()
+        }
+      } finally {
+        withContext(NonCancellable) {
+          requests.withLock { if (active === request) active = null }
+        }
       }
     }
-    stationsRepository.forceRefresh()
-  }
 }

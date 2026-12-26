@@ -12,7 +12,7 @@ This page helps you start using BiciRadar quickly.
 
 First launch is short:
 
-1. Pick your city bike network. Selecting your current city again confirms your choice and keeps your favorites and saved place alerts.
+1. Pick your city bike network. Switching cities clears your favorites (including Home and Work) and alerts for the previous city. Selecting your current city again keeps them.
 2. Allow location (only while the app is open; on Android the app asks for approximate location only) so stations are sorted by distance. You can choose "Later" and enable it from Nearby or the map.
 
 Notifications are not requested at first launch. BiciRadar asks for them the first time you save an alert or a routine, or start watching a trip, because those are the only features that need them (and they require an account). If you decline, the alert or routine stays saved but paused; you can enable notifications later from Profile.

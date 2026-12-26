@@ -4,6 +4,7 @@ import com.gcaguilar.biciradar.testutils.FakeSettingsRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -13,6 +14,27 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class StationsRepositoryCityChangeTest {
+  @Test
+  fun `city reset cancels old network work before publishing the new city`() =
+    runTest {
+      val settings = FakeSettingsRepository(selectedCityValue = City.BARCELONA)
+      val entered = CompletableDeferred<Unit>()
+      val stations =
+        repository(settings, { null }) { origin ->
+          if (entered.complete(Unit)) awaitCancellation()
+          listOf(station("madrid", origin))
+        }
+      val old = async { stations.loadIfNeeded() }
+      entered.await()
+      stations.resetForCityChange {
+        assertTrue(old.isCancelled)
+        settings.setSelectedCity(City.MADRID)
+      }
+      stations.forceRefresh()
+      val loaded = stations.state.value.stations
+      assertEquals("madrid", loaded.single().id)
+    }
+
   private fun TestScope.repository(
     settingsRepository: SettingsRepository,
     currentLocation: suspend () -> GeoPoint?,

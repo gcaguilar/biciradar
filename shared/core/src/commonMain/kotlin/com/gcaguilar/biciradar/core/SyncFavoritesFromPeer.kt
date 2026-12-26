@@ -32,7 +32,6 @@ class SyncFavoritesFromPeer(
     // Las implementaciones del puente ya capturan sus errores y devuelven null.
     val peerCity = watchSyncBridge.latestSelectedCityId()?.let(City::fromId) ?: return
     if (peerCity.id == settingsRepository.currentSelectedCity().id) return
-    // Las favoritas llegan del teléfono justo después: no se borran aquí.
-    changeCityUseCase.execute(peerCity, clearFavorites = false)
+    changeCityUseCase.select(peerCity, fromPeer = true)
   }
 }

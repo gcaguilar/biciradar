@@ -12,6 +12,25 @@ import kotlin.test.assertTrue
 
 class CityChangeSameCityTest {
   @Test
+  fun `Apple and peer changes both reset the previous city`() =
+    runTest {
+      val settings = FakeSettingsRepository(selectedCityValue = City.ZARAGOZA)
+      val favorites = CountingFavoritesRepository()
+      val alerts = CountingAlertsRepository()
+      val stations = FakeStationsRepository()
+      val snapshot = FakeSurfaceSnapshotRepository()
+      val change = ChangeCityUseCase(settings, favorites, stations, alerts)
+
+      UpdateSelectedCity(change, snapshot).execute(City.MADRID)
+      assertEquals(1, snapshot.refreshCount)
+      change.select(City.BARCELONA, fromPeer = true)
+
+      assertEquals(2, favorites.clearAllCount)
+      assertEquals(listOf(City.ZARAGOZA.id, City.MADRID.id), alerts.removedCities)
+      assertEquals(2, stations.forceRefreshCount)
+    }
+
+  @Test
   fun `re-selecting current city keeps favorites and rules but confirms onboarding and refreshes`() =
     runTest {
       val settings =
@@ -30,7 +49,7 @@ class CityChangeSameCityTest {
           savedPlaceAlertsRepository = alerts,
         )
 
-      useCase.execute(city = City.ZARAGOZA, clearFavorites = true)
+      useCase.execute(city = City.ZARAGOZA)
 
       assertEquals(City.ZARAGOZA, settings.selectedCity.value)
       assertEquals(0, favorites.clearAllCount)
@@ -51,8 +70,8 @@ class CityChangeSameCityTest {
       val snapshot = FakeSurfaceSnapshotRepository()
       val useCase =
         UpdateSelectedCity(
-          settingsRepository = settings,
-          refreshStationDataIfNeeded = RefreshStationDataIfNeeded(stations, snapshot),
+          ChangeCityUseCase(settings, CountingFavoritesRepository(), stations),
+          snapshot,
         )
 
       useCase.execute(City.ZARAGOZA)
@@ -80,7 +99,7 @@ class CityChangeSameCityTest {
           savedPlaceAlertsRepository = alerts,
         )
 
-      useCase.execute(city = City.BARCELONA, clearFavorites = true)
+      useCase.execute(city = City.BARCELONA)
 
       assertEquals(City.BARCELONA, settings.selectedCity.value)
       assertEquals(1, favorites.clearAllCount)

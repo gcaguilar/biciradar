@@ -87,6 +87,8 @@ interface FavoritesRepository {
 
   suspend fun clearAll()
 
+  suspend fun clearForPeerCity() = clearAll()
+
   fun isFavorite(stationId: String): Boolean
 
   fun currentHomeStationId(): String?
@@ -402,6 +404,17 @@ class FavoritesRepositoryImpl(
       snapshotFromStationCategory(updatedAssignments)
         .normalized()
         .copy(updatedAt = epochMillisForUi())
+    }
+  }
+
+  override suspend fun clearForPeerCity() {
+    ensureBootstrapped()
+    // The phone owns the new city. Never send the temporary empty list back to it.
+    peerSyncMutex.withLock {
+      stateMutex.withLock {
+        persistLocked(FavoritesSyncSnapshot(), resetClock = true)
+        peerSyncCompleted = false
+      }
     }
   }
 
@@ -802,7 +815,10 @@ class FavoritesRepositoryImpl(
         ?.key
   }
 
-  private suspend fun persistLocked(snapshot: FavoritesSyncSnapshot): Long =
+  private suspend fun persistLocked(
+    snapshot: FavoritesSyncSnapshot,
+    resetClock: Boolean = false,
+  ): Long =
     withContext(Dispatchers.Default + NonCancellable) {
       val result =
         if (database != null) {
@@ -811,7 +827,8 @@ class FavoritesRepositoryImpl(
           runCatchingCancellable { persistToLocalFile(snapshot) }
         }
       result.exceptionOrNull()?.let { throw FavoritesPersistenceException("Failed to persist favorites", it) }
-      localUpdatedAt = maxOf(localUpdatedAt, snapshot.updatedAt)
+      if (resetClock) lastPushedUpdatedAt = 0
+      localUpdatedAt = if (resetClock) snapshot.updatedAt else maxOf(localUpdatedAt, snapshot.updatedAt)
       localRevision += 1
       pendingLegacySnapshot = null
       persistSyncMetaBlocking()
