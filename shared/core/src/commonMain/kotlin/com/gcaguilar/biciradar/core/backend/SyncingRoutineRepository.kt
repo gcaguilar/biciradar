@@ -20,6 +20,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -68,13 +69,14 @@ class SyncingRoutineRepository(
         local.bootstrap()
         bootstrapped = true
         logger.debug(TAG, "bootstrap: syncable=${isSyncable()} backend=${apiClient.isConfigured}")
+        val initial = authProvider.credentialsState.value
         scope.launch {
-          authProvider.credentialsState.collect { state ->
+          authProvider.credentialsState.dropWhile { it == initial }.collect { state ->
             logger.debug(TAG, "auth state=$state")
             if (state == AuthState.Authenticated) runCatchingCancellable { sync() }
           }
         }
-        isSyncable()
+        apiClient.isConfigured && initial == AuthState.Authenticated
       }
     if (shouldSync) runCatchingCancellable { sync() }
   }
@@ -85,8 +87,7 @@ class SyncingRoutineRepository(
     val normalized =
       localMutex.withLock {
         val normalized = routine.withCity(settingsRepository.currentSelectedCity().id)
-        local.upsertRoutine(normalized)
-        syncStore.markDirty(normalized.id)
+        local.upsertAndQueue(normalized) { syncStore.markDirty(normalized.id) }
         normalized
       }
     logQueued(normalized)
@@ -95,8 +96,7 @@ class SyncingRoutineRepository(
 
   override suspend fun deleteRoutine(id: String) {
     localMutex.withLock {
-      local.deleteRoutine(id)
-      syncStore.markPendingDelete(id)
+      local.deleteAndQueue(id) { syncStore.markPendingDelete(id) }
     }
     logger.info(TAG, "routine $id deleted locally, queued for backend")
     scheduleSync()
@@ -113,8 +113,7 @@ class SyncingRoutineRepository(
           routine
             .copy(isEnabled = enabled)
             .withCity(settingsRepository.currentSelectedCity().id)
-        local.upsertRoutine(updated)
-        syncStore.markDirty(updated.id)
+        local.upsertAndQueue(updated) { syncStore.markDirty(updated.id) }
         updated
       } ?: return
     logQueued(normalized)

@@ -50,7 +50,9 @@ class SyncingRoutineRepositoryConcurrencyTest {
       first.await()
       second.await()
 
+      runCurrent()
       assertEquals(1, local.bootstrapCount)
+      assertEquals(1, backend.listCalls)
     }
 
   @Test
