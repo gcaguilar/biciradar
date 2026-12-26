@@ -79,11 +79,6 @@ const val LIVE_ACTIVITY_TOKEN_PERMANENT_FAILURE: Int = 2
 
 private const val MAX_LIVE_ACTIVITY_LOCALE_LENGTH = 64
 
-private data class RegisteredDevice(
-  val request: RegisterDeviceRequest,
-  val authSession: String?,
-)
-
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 @Inject
@@ -94,7 +89,6 @@ class MonitoringWindowServiceImpl(
   private val deviceTokenProvider: DeviceTokenProvider,
 ) : MonitoringWindowService {
   private val startMutex = Mutex()
-  private var lastRegisteredDevice: RegisteredDevice? = null
 
   override suspend fun start(
     stationId: String,
@@ -104,36 +98,20 @@ class MonitoringWindowServiceImpl(
   ): MonitoringWindowStart =
     startMutex.withLock {
       if (authProvider.credentialsState.value != AuthState.Authenticated) {
-        lastRegisteredDevice = null
         return@withLock MonitoringWindowStart.Failed(TripMonitoringFailure.SignInRequired)
       }
       // The backend drops alerts for users without a registered device, so bind
       // this device right before opening the window instead of trusting that an
-      // earlier subscription sync managed to do it. Repeated starts with the
-      // same full registration body and auth session reuse the successful
-      // registration while this service lives.
+      // earlier subscription sync managed to do it.
       val pushToken =
         deviceTokenProvider.currentToken()?.takeIf { it.isNotBlank() }
-      if (pushToken == null) {
-        lastRegisteredDevice = null
-        return@withLock MonitoringWindowStart.Failed(TripMonitoringFailure.NotificationsUnavailable)
-      }
+          ?: return@withLock MonitoringWindowStart.Failed(TripMonitoringFailure.NotificationsUnavailable)
       if (!apiClient.isConfigured) {
-        lastRegisteredDevice = null
         return@withLock MonitoringWindowStart.Failed(TripMonitoringFailure.BackendUnavailable)
       }
-      val registrationRequest = deviceTokenProvider.deviceRegistrationRequest(pushToken)
       val windowId =
         runCatching {
-          val registered =
-            RegisteredDevice(
-              request = registrationRequest,
-              authSession = authProvider.accessToken(),
-            )
-          if (lastRegisteredDevice != registered) {
-            apiClient.registerDevice(registrationRequest)
-            lastRegisteredDevice = registered
-          }
+          apiClient.registerDevice(deviceTokenProvider.deviceRegistrationRequest(pushToken))
           apiClient.startMonitoringWindow(
             StartMonitoringWindowRequest(
               cityId = settingsRepository.currentSelectedCity().id,

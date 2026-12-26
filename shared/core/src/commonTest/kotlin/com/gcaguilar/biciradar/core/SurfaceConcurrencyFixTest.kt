@@ -48,7 +48,7 @@ class SurfaceConcurrencyFixTest {
     }
 
   @Test
-  fun `concurrent station monitoring starts serialize and cancel the orphaned window`() =
+  fun `concurrent station monitoring starts share one window`() =
     runTest {
       val monitoringRepository = WindowRecordingMonitoringRepository()
       val windowService = DelayedWindowService()
@@ -63,10 +63,10 @@ class SurfaceConcurrencyFixTest {
         }
 
       assertTrue(results.all { it })
-      assertEquals(2, windowService.startCount)
-      assertEquals(listOf("window-1"), windowService.cancelledWindowIds)
-      assertEquals("window-2", monitoringRepository.lastStartedWindowId)
-      assertEquals("window-2", monitoringRepository.sessionFor("station-42")?.windowId)
+      assertEquals(1, windowService.startCount)
+      assertTrue(windowService.cancelledWindowIds.isEmpty())
+      assertEquals("window-1", monitoringRepository.lastStartedWindowId)
+      assertEquals("window-1", monitoringRepository.sessionFor("station-42")?.windowId)
       assertEquals(1, monitoringRepository.activeSessions().size)
     }
 
@@ -98,7 +98,7 @@ class SurfaceConcurrencyFixTest {
     }
 
   @Test
-  fun `window service registers device once per token and resets after sign out`() =
+  fun `window service registers before each window and rejects signed out starts`() =
     runTest {
       val requests = mutableListOf<String>()
       var windows = 0
@@ -134,12 +134,12 @@ class SurfaceConcurrencyFixTest {
 
       assertIs<MonitoringWindowStart.Started>(service.start("station-1", 600, SurfaceMonitoringKind.Docks))
       assertIs<MonitoringWindowStart.Started>(service.start("station-1", 600, SurfaceMonitoringKind.Docks))
-      assertEquals(1, requests.count { it == "POST /v1/devices" })
+      assertEquals(2, requests.count { it == "POST /v1/devices" })
       assertEquals(2, requests.count { it == "POST /v1/monitoring-windows" })
 
       tokens.token = "token-2"
       assertIs<MonitoringWindowStart.Started>(service.start("station-1", 600, SurfaceMonitoringKind.Docks))
-      assertEquals(2, requests.count { it == "POST /v1/devices" })
+      assertEquals(3, requests.count { it == "POST /v1/devices" })
 
       auth.credentialsState.value = AuthState.Anonymous
       val signedOut =
@@ -150,7 +150,7 @@ class SurfaceConcurrencyFixTest {
 
       auth.credentialsState.value = AuthState.Authenticated
       assertIs<MonitoringWindowStart.Started>(service.start("station-1", 600, SurfaceMonitoringKind.Docks))
-      assertEquals(3, requests.count { it == "POST /v1/devices" })
+      assertEquals(4, requests.count { it == "POST /v1/devices" })
     }
 
   @Test
@@ -189,22 +189,22 @@ class SurfaceConcurrencyFixTest {
 
       assertIs<MonitoringWindowStart.Started>(service.start("station-1", 600, SurfaceMonitoringKind.Docks))
       assertIs<MonitoringWindowStart.Started>(service.start("station-1", 600, SurfaceMonitoringKind.Docks))
-      assertEquals(1, deviceCalls)
+      assertEquals(2, deviceCalls)
 
       tokens.localeValue = "ca"
       assertIs<MonitoringWindowStart.Started>(service.start("station-1", 600, SurfaceMonitoringKind.Docks))
-      assertEquals(2, deviceCalls)
+      assertEquals(3, deviceCalls)
 
       tokens.widgetToken = "widget-1"
       assertIs<MonitoringWindowStart.Started>(service.start("station-1", 600, SurfaceMonitoringKind.Docks))
-      assertEquals(3, deviceCalls)
+      assertEquals(4, deviceCalls)
 
       auth.accessTokenValue = "account-b"
       assertIs<MonitoringWindowStart.Started>(service.start("station-1", 600, SurfaceMonitoringKind.Docks))
-      assertEquals(4, deviceCalls)
+      assertEquals(5, deviceCalls)
 
       assertIs<MonitoringWindowStart.Started>(service.start("station-1", 600, SurfaceMonitoringKind.Docks))
-      assertEquals(4, deviceCalls)
+      assertEquals(6, deviceCalls)
     }
 
   @Test

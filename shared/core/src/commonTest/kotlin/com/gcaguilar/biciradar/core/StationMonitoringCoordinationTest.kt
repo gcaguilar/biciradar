@@ -4,10 +4,12 @@ import com.gcaguilar.biciradar.core.backend.MonitoringWindowService
 import com.gcaguilar.biciradar.core.backend.MonitoringWindowStart
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -42,6 +44,23 @@ class StationMonitoringCoordinationTest {
       assertEquals(listOf("window-1"), windowService.cancelledWindowIds)
       assertTrue(repository.stopCalled)
       assertFalse(repository.sessionFor("station-42")?.isActive == true)
+    }
+
+  @Test
+  fun `cancel during local start releases only the uncommitted window`() =
+    runTest {
+      val repository = CoordinatedMonitoringRepository()
+      val service = CoordinatedWindowService()
+      val start = StartStationMonitoring(repository, service)
+      assertTrue(start.execute("station-42"))
+      repository.startGate = CompletableDeferred()
+      val replacement = async { start.execute("station-42") }
+      runCurrent()
+      assertEquals(2, repository.startCalls)
+      replacement.cancelAndJoin()
+
+      assertEquals(listOf("window-2"), service.cancelledWindowIds)
+      assertEquals("window-1", repository.sessionFor("station-42")?.windowId)
     }
 
   @Test
@@ -106,6 +125,7 @@ private class CoordinatedWindowService : MonitoringWindowService {
   }
 
   override suspend fun cancel(windowId: String) {
+    yield()
     cancelledWindowIds += windowId
   }
 }
@@ -113,6 +133,7 @@ private class CoordinatedWindowService : MonitoringWindowService {
 private class CoordinatedMonitoringRepository : SurfaceMonitoringRepository {
   private val mutableState = MutableStateFlow<Map<String, SurfaceMonitoringSession>>(emptyMap())
   private var sessionCounter = 0L
+  var startGate: CompletableDeferred<Unit>? = null
   var startCalls = 0
   var stopCalled = false
   val startResults = mutableListOf<Boolean>()
@@ -128,6 +149,7 @@ private class CoordinatedMonitoringRepository : SurfaceMonitoringRepository {
     windowId: String?,
   ): Boolean {
     startCalls += 1
+    startGate?.await()
     if (startResults.isNotEmpty() && !startResults.removeFirst()) return false
     sessionCounter += 1L
     val session =

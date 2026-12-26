@@ -21,8 +21,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 val MONITORING_DURATION_OPTIONS_SECONDS = listOf(5 * 60, 10 * 60, 15 * 60, 20 * 60)
 
@@ -162,7 +160,7 @@ class TripRepositoryImpl(
   override val state: StateFlow<TripState> = TripStateFlow(internalState)
 
   private val countdownJobs = MutableStateFlow<Map<Long, Job>>(emptyMap())
-  private val startMutex = Mutex()
+  private val startGate = MonitoringGate<Pair<Long, Int>, Unit>()
 
   init {
     // A trip does not survive process death: any persisted window is orphaned.
@@ -322,7 +320,7 @@ class TripRepositoryImpl(
 
   override suspend fun startMonitoring(durationSeconds: Int) {
     val requestGeneration = internalState.value.stopGeneration
-    startMutex.withLock {
+    startGate.withLock(requestGeneration to durationSeconds) {
       if (internalState.value.stopGeneration != requestGeneration) return@withLock
       val station = internalState.value.trip.nearestStationWithSlots ?: return@withLock
 
