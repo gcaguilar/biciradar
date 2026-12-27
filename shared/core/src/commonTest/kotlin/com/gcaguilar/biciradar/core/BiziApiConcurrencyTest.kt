@@ -15,6 +15,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
@@ -283,9 +284,10 @@ class BiziApiConcurrencyTest {
           city = City.ZARAGOZA,
           stationsApiUrl = "https://example.test/zaragoza",
         )
-      val client =
-        HttpClient(
-          MockEngine { request ->
+      val engine =
+        MockEngine.create {
+          dispatcher = StandardTestDispatcher(testScheduler)
+          addHandler { request ->
             val id =
               request.url.encodedPath
                 .substringAfterLast('/')
@@ -319,8 +321,10 @@ class BiziApiConcurrencyTest {
                 headers = jsonHeaders,
               )
             }
-          },
-        ) {
+          }
+        }
+      val client =
+        HttpClient(engine) {
           install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
         }
       val api = ZaragozaBiziApi(client, configuration, fallbackBiziApi)
