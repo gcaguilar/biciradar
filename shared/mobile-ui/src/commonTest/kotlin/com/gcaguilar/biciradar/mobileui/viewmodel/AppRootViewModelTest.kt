@@ -1,5 +1,7 @@
 package com.gcaguilar.biciradar.mobileui.viewmodel
 
+import com.gcaguilar.biciradar.core.AppUpdateEvent
+import com.gcaguilar.biciradar.core.AppUpdateFlowOutcome
 import com.gcaguilar.biciradar.core.AppUpdatePrompter
 import com.gcaguilar.biciradar.core.OnboardingChecklistSnapshot
 import com.gcaguilar.biciradar.core.ReviewPrompter
@@ -9,6 +11,8 @@ import com.gcaguilar.biciradar.core.SurfaceMonitoringSession
 import com.gcaguilar.biciradar.core.SurfaceSnapshotBundle
 import com.gcaguilar.biciradar.core.SurfaceSnapshotRepository
 import com.gcaguilar.biciradar.core.UpdateAvailabilityState
+import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
+import com.gcaguilar.biciradar.mobileui.TopUpdateBanner
 import com.gcaguilar.biciradar.mobileui.initialization.AppInitializer
 import com.gcaguilar.biciradar.mobileui.usecases.ChangelogUseCase
 import com.gcaguilar.biciradar.mobileui.usecases.FeedbackUseCase
@@ -21,8 +25,11 @@ import com.gcaguilar.biciradar.testutils.FakeStationsRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -850,6 +857,303 @@ class AppRootViewModelTest {
       assertTrue(viewModel.uiState.value.initialLoadAttemptFinished)
       assertTrue(viewModel.uiState.value.startupLaunchReady)
     }
+
+  @Test
+  fun `start update failure falls back to store listing`() =
+    runTest(dispatcher) {
+      val updatePrompter =
+        AppRootFakeAppUpdatePrompter(
+          availability = UpdateAvailabilityState.Available("1.2.0", null, isFlexibleAllowed = true),
+          startResult = false,
+        )
+      val viewModel = createUpdateTestViewModel(updatePrompter)
+      advanceUntilIdle()
+
+      assertEquals(
+        TopUpdateBanner.Available("1.2.0", true, null),
+        viewModel.uiState.value.topUpdateBanner,
+      )
+
+      viewModel.onStartUpdateRequested()
+      advanceUntilIdle()
+
+      assertEquals(1, updatePrompter.startCount)
+      assertEquals(1, updatePrompter.openStoreCount)
+    }
+
+  @Test
+  fun `successful start waits for download event and does not launch twice`() =
+    runTest(dispatcher) {
+      val updatePrompter =
+        AppRootFakeAppUpdatePrompter(
+          availability = UpdateAvailabilityState.Available("1.2.0", null, isFlexibleAllowed = true),
+          startResult = true,
+        )
+      val viewModel = createUpdateTestViewModel(updatePrompter)
+      advanceUntilIdle()
+
+      viewModel.onStartUpdateRequested()
+      advanceUntilIdle()
+      viewModel.onStartUpdateRequested()
+      advanceUntilIdle()
+
+      assertEquals(1, updatePrompter.startCount)
+
+      updatePrompter.emit(AppUpdateEvent.Downloaded("1.2.0"))
+      advanceUntilIdle()
+
+      assertEquals(
+        TopUpdateBanner.Downloaded("1.2.0"),
+        viewModel.uiState.value.topUpdateBanner,
+      )
+    }
+
+  @Test
+  fun `slow download longer than five minutes still shows downloaded banner`() =
+    runTest(dispatcher) {
+      val updatePrompter =
+        AppRootFakeAppUpdatePrompter(
+          availability = UpdateAvailabilityState.Available("1.2.0", null, isFlexibleAllowed = true),
+          startResult = true,
+        )
+      val viewModel = createUpdateTestViewModel(updatePrompter)
+      advanceUntilIdle()
+
+      viewModel.onStartUpdateRequested()
+      advanceUntilIdle()
+      advanceTimeBy(10 * 60 * 1000L)
+      runCurrent()
+
+      updatePrompter.emit(AppUpdateEvent.Downloaded("1.2.0"))
+      advanceUntilIdle()
+
+      assertEquals(
+        TopUpdateBanner.Downloaded("1.2.0"),
+        viewModel.uiState.value.topUpdateBanner,
+      )
+    }
+
+  @Test
+  fun `android resume refreshes discovered downloaded update`() =
+    runTest(dispatcher) {
+      val updatePrompter =
+        AppRootFakeAppUpdatePrompter(
+          availability = UpdateAvailabilityState.Available("1.2.0", null, isFlexibleAllowed = true),
+        )
+      val viewModel = createUpdateTestViewModel(updatePrompter)
+      advanceUntilIdle()
+
+      updatePrompter.availability = UpdateAvailabilityState.Downloaded("1.2.0")
+      viewModel.onAppResumed(MobileUiPlatform.Android)
+      advanceUntilIdle()
+
+      assertEquals(
+        TopUpdateBanner.Downloaded("1.2.0"),
+        viewModel.uiState.value.topUpdateBanner,
+      )
+    }
+
+  @Test
+  fun `ios resume does not re-query update lookup`() =
+    runTest(dispatcher) {
+      val updatePrompter =
+        AppRootFakeAppUpdatePrompter(
+          availability = UpdateAvailabilityState.Available("1.2.0", null, isFlexibleAllowed = true),
+        )
+      val viewModel = createUpdateTestViewModel(updatePrompter)
+      advanceUntilIdle()
+      val checksBeforeResume = updatePrompter.checkCount
+
+      viewModel.onAppResumed(MobileUiPlatform.IOS)
+      advanceUntilIdle()
+
+      assertEquals(checksBeforeResume, updatePrompter.checkCount)
+      assertEquals(
+        TopUpdateBanner.Available("1.2.0", true, null),
+        viewModel.uiState.value.topUpdateBanner,
+      )
+    }
+
+  @Test
+  fun `dismissed available update does not reappear on resume but future version does`() =
+    runTest(dispatcher) {
+      val updatePrompter =
+        AppRootFakeAppUpdatePrompter(
+          availability = UpdateAvailabilityState.Available("1.2.0", null, isFlexibleAllowed = true),
+        )
+      val viewModel = createUpdateTestViewModel(updatePrompter)
+      advanceUntilIdle()
+
+      viewModel.dismissAvailableUpdate("1.2.0")
+      advanceUntilIdle()
+      assertEquals(TopUpdateBanner.Hidden, viewModel.uiState.value.topUpdateBanner)
+
+      viewModel.onAppResumed(MobileUiPlatform.Android)
+      advanceUntilIdle()
+      assertEquals(TopUpdateBanner.Hidden, viewModel.uiState.value.topUpdateBanner)
+
+      updatePrompter.availability =
+        UpdateAvailabilityState.Available("1.3.0", null, isFlexibleAllowed = true)
+      viewModel.onAppResumed(MobileUiPlatform.Android)
+      advanceUntilIdle()
+      assertEquals(
+        TopUpdateBanner.Available("1.3.0", true, null),
+        viewModel.uiState.value.topUpdateBanner,
+      )
+    }
+
+  @Test
+  fun `dismissed downloaded update does not reappear on resume`() =
+    runTest(dispatcher) {
+      val updatePrompter =
+        AppRootFakeAppUpdatePrompter(
+          availability = UpdateAvailabilityState.Available("1.2.0", null, isFlexibleAllowed = true),
+          startResult = true,
+        )
+      val viewModel = createUpdateTestViewModel(updatePrompter)
+      advanceUntilIdle()
+
+      viewModel.onStartUpdateRequested()
+      advanceUntilIdle()
+      updatePrompter.emit(AppUpdateEvent.Downloaded("1.2.0"))
+      advanceUntilIdle()
+      assertEquals(
+        TopUpdateBanner.Downloaded("1.2.0"),
+        viewModel.uiState.value.topUpdateBanner,
+      )
+
+      viewModel.dismissDownloadedUpdate()
+      updatePrompter.availability = UpdateAvailabilityState.Downloaded("1.2.0")
+      viewModel.onAppResumed(MobileUiPlatform.Android)
+      advanceUntilIdle()
+
+      assertEquals(TopUpdateBanner.Hidden, viewModel.uiState.value.topUpdateBanner)
+    }
+
+  @Test
+  fun `rejected update flow allows retry and future versions`() =
+    runTest(dispatcher) {
+      val updatePrompter =
+        AppRootFakeAppUpdatePrompter(
+          availability = UpdateAvailabilityState.Available("1.2.0", null, isFlexibleAllowed = true),
+          startResult = true,
+        )
+      val viewModel = createUpdateTestViewModel(updatePrompter)
+      advanceUntilIdle()
+
+      viewModel.onStartUpdateRequested()
+      advanceUntilIdle()
+      assertEquals(1, updatePrompter.startCount)
+
+      updatePrompter.emit(AppUpdateEvent.FlowFinished(AppUpdateFlowOutcome.Rejected))
+      advanceUntilIdle()
+
+      updatePrompter.availability =
+        UpdateAvailabilityState.Available("1.3.0", null, isFlexibleAllowed = true)
+      viewModel.onAppResumed(MobileUiPlatform.Android)
+      advanceUntilIdle()
+      assertEquals(
+        TopUpdateBanner.Available("1.3.0", true, null),
+        viewModel.uiState.value.topUpdateBanner,
+      )
+
+      viewModel.onStartUpdateRequested()
+      advanceUntilIdle()
+      assertEquals(2, updatePrompter.startCount)
+    }
+
+  @Test
+  fun `failed update flow resets pending and allows retry`() =
+    runTest(dispatcher) {
+      val updatePrompter =
+        AppRootFakeAppUpdatePrompter(
+          availability = UpdateAvailabilityState.Available("1.2.0", null, isFlexibleAllowed = true),
+          startResult = true,
+        )
+      val viewModel = createUpdateTestViewModel(updatePrompter)
+      advanceUntilIdle()
+
+      viewModel.onStartUpdateRequested()
+      advanceUntilIdle()
+      updatePrompter.emit(AppUpdateEvent.FlowFinished(AppUpdateFlowOutcome.Failed))
+      advanceUntilIdle()
+
+      viewModel.onStartUpdateRequested()
+      advanceUntilIdle()
+      assertEquals(2, updatePrompter.startCount)
+    }
+
+  @Test
+  fun `update check errors are handled and resume recovers`() =
+    runTest(dispatcher) {
+      val updatePrompter = AppRootFakeAppUpdatePrompter()
+      val viewModel = createUpdateTestViewModel(updatePrompter)
+      advanceUntilIdle()
+      assertEquals(TopUpdateBanner.Hidden, viewModel.uiState.value.topUpdateBanner)
+
+      updatePrompter.checkError = IllegalStateException("Play unavailable")
+      viewModel.onAppResumed(MobileUiPlatform.Android)
+      advanceUntilIdle()
+      assertEquals(TopUpdateBanner.Hidden, viewModel.uiState.value.topUpdateBanner)
+
+      updatePrompter.checkError = null
+      updatePrompter.availability =
+        UpdateAvailabilityState.Available("1.2.0", null, isFlexibleAllowed = true)
+      viewModel.onAppResumed(MobileUiPlatform.Android)
+      advanceUntilIdle()
+      assertEquals(
+        TopUpdateBanner.Available("1.2.0", true, null),
+        viewModel.uiState.value.topUpdateBanner,
+      )
+    }
+
+  private fun createUpdateTestViewModel(updatePrompter: AppRootFakeAppUpdatePrompter): AppRootViewModel {
+    val settingsRepository =
+      FakeAppRootSettingsRepository(
+        onboardingChecklist = OnboardingChecklistSnapshot(cityConfirmed = true, completedAtEpoch = 1L),
+      )
+    val favoritesRepository = FakeAppRootFavoritesRepository()
+    val stationsRepository = FakeAppRootStationsRepository()
+    val engagementRepository = FakeEngagementRepository()
+    val startupUseCase =
+      StartupUseCase(
+        settingsRepository = settingsRepository,
+        favoritesRepository = favoritesRepository,
+        favoritesPeerSync = favoritesRepository,
+        stationsRepository = stationsRepository,
+      )
+    val feedbackUseCase =
+      FeedbackUseCase(
+        appUpdatePrompter = updatePrompter,
+        reviewPrompter = AppRootFakeReviewPrompter(),
+        engagementRepository = engagementRepository,
+      )
+    val changelogUseCase =
+      ChangelogUseCase(
+        settingsRepository = settingsRepository,
+        appVersion = "0.21.0",
+      )
+    val appInitializer =
+      AppInitializer(
+        startupUseCase = startupUseCase,
+        surfaceSnapshotRepository = AppRootFakeSurfaceSnapshotRepository(),
+        sessionBootstrap = AppRootSessionBootstrap,
+      )
+    return AppRootViewModel(
+      startupUseCase = startupUseCase,
+      feedbackUseCase = feedbackUseCase,
+      changelogUseCase = changelogUseCase,
+      appInitializer = appInitializer,
+      onboardingCoordinator =
+        OnboardingCoordinator(
+          startupUseCase = startupUseCase,
+          resolveOnboardingPresentationUseCase = ResolveOnboardingPresentationUseCase(),
+        ),
+      engagementCoordinator = EngagementCoordinator(feedbackUseCase),
+      refreshOrchestrator = RefreshOrchestrator(startupUseCase, appInitializer),
+      appVersion = "0.21.0",
+    )
+  }
 }
 
 private typealias FakeAppRootSettingsRepository = FakeSettingsRepository
@@ -875,15 +1179,41 @@ private class AppRootFakeSurfaceSnapshotRepository : SurfaceSnapshotRepository {
 }
 
 private class AppRootFakeAppUpdatePrompter(
-  private val availability: UpdateAvailabilityState = UpdateAvailabilityState.Unknown,
+  var availability: UpdateAvailabilityState = UpdateAvailabilityState.Unknown,
+  private val startResult: Boolean = false,
+  private val completeResult: Boolean = false,
 ) : AppUpdatePrompter {
-  override suspend fun checkForUpdate(): UpdateAvailabilityState = availability
+  private val updateEvents = MutableSharedFlow<AppUpdateEvent>(extraBufferCapacity = 8)
+  override val events = updateEvents.asSharedFlow()
+  var checkCount = 0
+  var startCount = 0
+  var completeCount = 0
+  var openStoreCount = 0
+  var checkError: Throwable? = null
 
-  override suspend fun startFlexibleUpdate(): Boolean = false
+  suspend fun emit(event: AppUpdateEvent) {
+    updateEvents.emit(event)
+  }
 
-  override suspend fun completeFlexibleUpdateIfReady(): Boolean = false
+  override suspend fun checkForUpdate(): UpdateAvailabilityState {
+    checkCount++
+    checkError?.let { throw it }
+    return availability
+  }
 
-  override fun openStoreListing() = Unit
+  override suspend fun startFlexibleUpdate(): Boolean {
+    startCount++
+    return startResult
+  }
+
+  override suspend fun completeFlexibleUpdateIfReady(): Boolean {
+    completeCount++
+    return completeResult
+  }
+
+  override fun openStoreListing() {
+    openStoreCount++
+  }
 }
 
 private class AppRootFakeReviewPrompter : ReviewPrompter {

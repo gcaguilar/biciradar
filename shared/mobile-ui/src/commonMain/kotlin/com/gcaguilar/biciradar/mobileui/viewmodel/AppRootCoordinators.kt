@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlin.coroutines.cancellation.CancellationException
 
 internal data class OnboardingPresentationState(
   val onboardingChecklist: OnboardingChecklistSnapshot,
@@ -142,7 +143,15 @@ internal class EngagementCoordinator(
     runtimeState.update { it.copy(updateCheckInFlight = true) }
     try {
       feedbackUseCase.markUpdateChecked(clock())
-      when (val update = feedbackUseCase.checkForUpdate()) {
+      val update =
+        try {
+          feedbackUseCase.checkForUpdate()
+        } catch (cancellation: CancellationException) {
+          throw cancellation
+        } catch (_: Throwable) {
+          UpdateAvailabilityState.Unknown
+        }
+      when (update) {
         is UpdateAvailabilityState.Available -> {
           updateUiState(
             TopUpdateBanner.Available(
@@ -161,6 +170,10 @@ internal class EngagementCoordinator(
           Unit
         }
       }
+    } catch (cancellation: CancellationException) {
+      throw cancellation
+    } catch (_: Throwable) {
+      // Update checks are best-effort; keep the app usable if the store service fails.
     } finally {
       runtimeState.update { it.copy(updateCheckInFlight = false) }
     }
@@ -200,27 +213,6 @@ internal class EngagementCoordinator(
       reviewRequestMutex.unlock()
     }
   }
-
-  /**
-   * Inicia el polling de actualizaciones descargadas.
-   *
-   * Devuelve el [Job] para que el llamador (AppRootViewModel) lo gestione
-   * en su propio ciclo de vida en lugar de almacenarlo en el estado.
-   */
-  fun startUpdatePolling(
-    scope: CoroutineScope,
-    updateUiState: (TopUpdateBanner) -> Unit,
-  ): Job =
-    scope.launch {
-      while (true) {
-        delay(3_000)
-        val status = feedbackUseCase.checkForUpdate()
-        if (status is UpdateAvailabilityState.Downloaded) {
-          updateUiState(TopUpdateBanner.Downloaded(status.versionName))
-          break
-        }
-      }
-    }
 }
 
 @Inject

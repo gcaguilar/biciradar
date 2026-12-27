@@ -1,5 +1,8 @@
 package com.gcaguilar.biciradar.core
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+
 /** Opens external URLs (feedback form, store listings, etc.). */
 interface ExternalLinks {
   fun openFeedbackForm()
@@ -47,6 +50,22 @@ interface ReviewPrompter {
   fun openStoreWriteReview()
 }
 
+enum class AppUpdateFlowOutcome {
+  Accepted,
+  Rejected,
+  Failed,
+}
+
+sealed interface AppUpdateEvent {
+  data class Downloaded(
+    val versionName: String,
+  ) : AppUpdateEvent
+
+  data class FlowFinished(
+    val outcome: AppUpdateFlowOutcome,
+  ) : AppUpdateEvent
+}
+
 /** Play In-App Updates on Android; no-op or store listing on other platforms. */
 interface AppUpdatePrompter {
   suspend fun checkForUpdate(): UpdateAvailabilityState
@@ -56,6 +75,9 @@ interface AppUpdatePrompter {
   suspend fun completeFlexibleUpdateIfReady(): Boolean
 
   fun openStoreListing()
+
+  /** Platform-pushed update events (download completion / flow result). */
+  val events: Flow<AppUpdateEvent> get() = emptyFlow()
 }
 
 object NoOpPermissionPrompter : PermissionPrompter {

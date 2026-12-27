@@ -21,6 +21,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.gcaguilar.biciradar.core.AppConfiguration
+import com.gcaguilar.biciradar.core.AppUpdateEvent
+import com.gcaguilar.biciradar.core.AppUpdateFlowOutcome
 import com.gcaguilar.biciradar.core.AppUpdatePrompter
 import com.gcaguilar.biciradar.core.AssistantIntentResolver
 import com.gcaguilar.biciradar.core.BiziHttpClientFactory
@@ -87,6 +89,11 @@ private val OPTIONAL_SERVICE_FACTORY_CLASSES =
     "com.gcaguilar.biciradar.wear.AndroidOptionalServicesFactory",
   )
 
+/** Android-only hook so the Play update prompter can react to the Activity result immediately. */
+interface AppUpdateFlowResultListener {
+  fun onAppUpdateFlowResult(result: AppUpdateFlowOutcome)
+}
+
 interface AndroidOptionalServices {
   val crashlyticsReporter: CrashlyticsReporter?
   val remoteConfigProvider: RemoteConfigProvider?
@@ -95,7 +102,7 @@ interface AndroidOptionalServices {
 
   fun createAppUpdatePrompter(
     activityProvider: () -> Activity?,
-    launcher: ActivityResultLauncher<IntentSenderRequest>?,
+    launcherProvider: () -> ActivityResultLauncher<IntentSenderRequest>?,
   ): AppUpdatePrompter?
 
   fun createWatchSyncBridge(): WatchSyncBridge?
@@ -118,7 +125,7 @@ class AndroidPlatformBindings(
   var experienceActivity: Activity? = null
 
   /** Injected by [MainActivity] after registering its [ActivityResultLauncher]. */
-  var appUpdateLauncher: ActivityResultLauncher<IntentSenderRequest>? = null
+  @Volatile var appUpdateLauncher: ActivityResultLauncher<IntentSenderRequest>? = null
 
   /**
    * Platform OIDC session, set by the app shell when Auth0 is configured.
@@ -162,13 +169,14 @@ class AndroidPlatformBindings(
         ?: AndroidReviewPrompter(context)
     }
 
-  override val appUpdatePrompter: AppUpdatePrompter =
+  private val appUpdatePrompterDelegate: LazyAppUpdatePrompter =
     LazyAppUpdatePrompter {
       optionalServices?.createAppUpdatePrompter(
         { experienceActivity },
-        appUpdateLauncher,
+        { appUpdateLauncher },
       ) ?: AndroidAppUpdatePrompter(context) { experienceActivity }
     }
+  override val appUpdatePrompter: AppUpdatePrompter get() = appUpdatePrompterDelegate
 
   override val permissionPrompter: PermissionPrompter get() = permissionPrompterDelegate
   override val externalLinks: ExternalLinks get() = externalLinksDelegate
@@ -268,6 +276,19 @@ class AndroidPlatformBindings(
     experienceActivity = activity
   }
 
+  fun reportAppUpdateFlowResult(result: AppUpdateFlowOutcome) {
+    appUpdatePrompterDelegate.onAppUpdateFlowResult(result)
+    if (result == AppUpdateFlowOutcome.Failed) {
+      appUpdatePrompterDelegate.openStoreListing()
+    }
+  }
+
+  fun clearAppUpdateLauncher(launcher: ActivityResultLauncher<IntentSenderRequest>) {
+    if (appUpdateLauncher === launcher) {
+      appUpdateLauncher = null
+    }
+  }
+
   private val graphCreated = AtomicBoolean(false)
 
   override fun onGraphCreated(graph: SharedGraph) {
@@ -365,6 +386,8 @@ private class LazyAppUpdatePrompter(
 ) : AppUpdatePrompter {
   private val delegate by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { provider() }
 
+  override val events: Flow<AppUpdateEvent> get() = delegate.events
+
   override suspend fun checkForUpdate(): com.gcaguilar.biciradar.core.UpdateAvailabilityState =
     delegate.checkForUpdate()
 
@@ -373,6 +396,10 @@ private class LazyAppUpdatePrompter(
   override suspend fun completeFlexibleUpdateIfReady(): Boolean = delegate.completeFlexibleUpdateIfReady()
 
   override fun openStoreListing() = delegate.openStoreListing()
+
+  fun onAppUpdateFlowResult(result: AppUpdateFlowOutcome) {
+    (delegate as? AppUpdateFlowResultListener)?.onAppUpdateFlowResult(result)
+  }
 }
 
 private class LazyRemoteConfigProvider(

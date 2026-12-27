@@ -2,11 +2,14 @@ package com.gcaguilar.biciradar.mobileui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gcaguilar.biciradar.core.AppUpdateEvent
+import com.gcaguilar.biciradar.core.AppUpdateFlowOutcome
 import com.gcaguilar.biciradar.core.AppVersion
 import com.gcaguilar.biciradar.core.DataFreshness
 import com.gcaguilar.biciradar.core.OnboardingChecklistSnapshot
 import com.gcaguilar.biciradar.core.StationsState
 import com.gcaguilar.biciradar.core.epochMillisForUi
+import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import com.gcaguilar.biciradar.mobileui.TopUpdateBanner
 import com.gcaguilar.biciradar.mobileui.experience.ChangelogVersionSection
 import com.gcaguilar.biciradar.mobileui.initialization.AppInitializer
@@ -23,6 +26,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -108,7 +112,11 @@ internal class AppRootViewModel(
   private val refreshJob = MutableStateFlow<Job?>(null)
   private val emptyStateRetryJob = MutableStateFlow<Job?>(null)
 
-  private var updatePollJob: Job? = null
+  private var updateStartInFlight = false
+  private var updateFlowPending = false
+  private var updateEventsObserved = false
+  private val dismissedAvailableVersions = mutableSetOf<String>()
+  private val dismissedDownloadedVersions = mutableSetOf<String>()
 
   init {
     observeRepositories()
@@ -117,7 +125,6 @@ internal class AppRootViewModel(
   }
 
   override fun onCleared() {
-    updatePollJob?.cancel()
     refreshJob.value?.cancel()
     emptyStateRetryJob.value?.cancel()
     super.onCleared()
@@ -179,6 +186,7 @@ internal class AppRootViewModel(
   }
 
   fun dismissAvailableUpdate(version: String) {
+    dismissedAvailableVersions += version
     _uiState.update { it.copy(topUpdateBanner = TopUpdateBanner.Hidden) }
     viewModelScope.launch {
       feedbackUseCase.markUpdateBannerDismissed(version, clock())
@@ -186,18 +194,45 @@ internal class AppRootViewModel(
   }
 
   fun dismissDownloadedUpdate() {
+    val banner = _uiState.value.topUpdateBanner as? TopUpdateBanner.Downloaded
+    if (banner != null) {
+      dismissedDownloadedVersions += banner.version
+    }
     _uiState.update { it.copy(topUpdateBanner = TopUpdateBanner.Hidden) }
+  }
+
+  fun onAppResumed(platform: MobileUiPlatform) {
+    if (platform != MobileUiPlatform.Android) return
+    if (!_uiState.value.startupLaunchReady) return
+    maybeCheckForUpdates()
   }
 
   fun onStartUpdateRequested() {
     val banner = _uiState.value.topUpdateBanner as? TopUpdateBanner.Available ?: return
+    if (updateStartInFlight || updateFlowPending) return
+    updateStartInFlight = true
     viewModelScope.launch {
-      if (banner.flexible) {
-        if (feedbackUseCase.startFlexibleUpdate()) {
-          startUpdatePolling()
+      try {
+        if (banner.flexible) {
+          val started =
+            try {
+              feedbackUseCase.startFlexibleUpdate()
+            } catch (cancellation: CancellationException) {
+              throw cancellation
+            } catch (_: Throwable) {
+              false
+            }
+          if (started) {
+            updateFlowPending = true
+          } else {
+            updateFlowPending = false
+            feedbackUseCase.openStoreListing()
+          }
+        } else {
+          feedbackUseCase.openStoreListing()
         }
-      } else {
-        feedbackUseCase.openStoreListing()
+      } finally {
+        updateStartInFlight = false
       }
     }
   }
@@ -388,19 +423,62 @@ internal class AppRootViewModel(
     maybeRequestInAppReview(isOnboardingCompleted, dataFreshness)
   }
 
-  private fun maybeCheckForUpdates() {
+  private fun observeUpdateEvents() {
+    if (updateEventsObserved) return
+    updateEventsObserved = true
     viewModelScope.launch {
-      engagementCoordinator.maybeCheckForUpdates(runtimeState, { banner ->
-        _uiState.update { it.copy(topUpdateBanner = banner) }
-      }, clock)
+      feedbackUseCase.updateEvents.collect { event ->
+        when (event) {
+          is AppUpdateEvent.Downloaded -> {
+            updateFlowPending = false
+            showUpdateBanner(TopUpdateBanner.Downloaded(event.versionName))
+          }
+
+          is AppUpdateEvent.FlowFinished -> {
+            when (event.outcome) {
+              AppUpdateFlowOutcome.Accepted -> {
+                Unit
+              }
+
+              AppUpdateFlowOutcome.Rejected -> {
+                updateFlowPending = false
+              }
+
+              AppUpdateFlowOutcome.Failed -> {
+                updateFlowPending = false
+              }
+            }
+          }
+        }
+      }
     }
   }
 
-  private fun startUpdatePolling() {
-    updatePollJob =
-      engagementCoordinator.startUpdatePolling(viewModelScope) { banner ->
-        _uiState.update { it.copy(topUpdateBanner = banner) }
+  private fun showUpdateBanner(banner: TopUpdateBanner) {
+    val suppressed =
+      when (banner) {
+        is TopUpdateBanner.Available -> {
+          banner.version in dismissedAvailableVersions ||
+            feedbackUseCase.isUpdateBannerDismissed(banner.version)
+        }
+
+        is TopUpdateBanner.Downloaded -> {
+          banner.version in dismissedDownloadedVersions
+        }
+
+        TopUpdateBanner.Hidden -> {
+          false
+        }
       }
+    if (suppressed) return
+    _uiState.update { it.copy(topUpdateBanner = banner) }
+  }
+
+  private fun maybeCheckForUpdates() {
+    observeUpdateEvents()
+    viewModelScope.launch {
+      engagementCoordinator.maybeCheckForUpdates(runtimeState, ::showUpdateBanner, clock)
+    }
   }
 
   private fun maybeShowFeedbackNudge(isOnboardingCompleted: Boolean) {

@@ -1,6 +1,7 @@
 package com.gcaguilar.biciradar
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -19,6 +20,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.auth0.android.provider.WebAuthProvider
+import com.gcaguilar.biciradar.core.AppUpdateFlowOutcome
 import com.gcaguilar.biciradar.core.SharedGraph
 import com.gcaguilar.biciradar.mobileui.BiziMobileApp
 import com.gcaguilar.biciradar.mobileui.LocalAndroidStationMapRenderer
@@ -76,8 +78,13 @@ class MainActivity : ComponentActivity() {
     registerForActivityResult(
       ActivityResultContracts.StartIntentSenderForResult(),
     ) { result ->
-      // Play Core Library manages the result internally for FLEXIBLE updates.
-      // The system downloads in background automatically.
+      val outcome =
+        when (result.resultCode) {
+          Activity.RESULT_OK -> AppUpdateFlowOutcome.Accepted
+          Activity.RESULT_CANCELED -> AppUpdateFlowOutcome.Rejected
+          else -> AppUpdateFlowOutcome.Failed
+        }
+      platformBindings.reportAppUpdateFlowResult(outcome)
     }
 
   /** Tracks whether the Activity has been stopped at least once, so we only
@@ -95,6 +102,7 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     installSplashScreen().setKeepOnScreenCondition { !startupReady }
     super.onCreate(savedInstanceState)
+    platformBindings.appUpdateLauncher = appUpdateLauncher
 
     platformBindings.bindLocationPermissionRequester {
       if (hasLocationPermission()) {
@@ -159,8 +167,6 @@ class MainActivity : ComponentActivity() {
         )
       }
     }
-
-    platformBindings.appUpdateLauncher = appUpdateLauncher
   }
 
   override fun onStart() {
@@ -181,6 +187,7 @@ class MainActivity : ComponentActivity() {
   }
 
   override fun onDestroy() {
+    platformBindings.clearAppUpdateLauncher(appUpdateLauncher)
     appSurfaceScope?.cancel()
     appSurfaceScope = null
     super.onDestroy()

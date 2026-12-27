@@ -65,7 +65,7 @@ private class WearAndroidOptionalServices(
 
   override fun createAppUpdatePrompter(
     activityProvider: () -> android.app.Activity?,
-    launcher: ActivityResultLauncher<IntentSenderRequest>?,
+    launcherProvider: () -> ActivityResultLauncher<IntentSenderRequest>?,
   ): AppUpdatePrompter? = null
 
   override fun createWatchSyncBridge(): WatchSyncBridge = WearPlaystoreWatchSyncBridge(context)

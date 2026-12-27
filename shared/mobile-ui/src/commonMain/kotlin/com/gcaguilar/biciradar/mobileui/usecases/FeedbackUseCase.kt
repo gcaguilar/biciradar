@@ -1,5 +1,6 @@
 package com.gcaguilar.biciradar.mobileui.usecases
 
+import com.gcaguilar.biciradar.core.AppUpdateEvent
 import com.gcaguilar.biciradar.core.AppUpdatePrompter
 import com.gcaguilar.biciradar.core.DataFreshness
 import com.gcaguilar.biciradar.core.EngagementRepository
@@ -7,6 +8,8 @@ import com.gcaguilar.biciradar.core.ReviewEligibility
 import com.gcaguilar.biciradar.core.ReviewPrompter
 import com.gcaguilar.biciradar.core.UpdateAvailabilityState
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Use case that handles user feedback prompts including app updates and reviews.
@@ -23,6 +26,12 @@ internal class FeedbackUseCase(
    */
   suspend fun checkForUpdate(): UpdateAvailabilityState = appUpdatePrompter.checkForUpdate()
 
+  val updateEvents: Flow<AppUpdateEvent>
+    get() = appUpdatePrompter.events
+
+  fun isUpdateBannerDismissed(version: String): Boolean =
+    engagementRepository.engagementSnapshot.value.dismissedUpdateVersion == version
+
   /**
    * Starts a flexible update if available.
    * @return true if the update was started successfully
@@ -33,7 +42,17 @@ internal class FeedbackUseCase(
    * Completes a flexible update if it's ready to install.
    */
   suspend fun completeFlexibleUpdateIfReady() {
-    appUpdatePrompter.completeFlexibleUpdateIfReady()
+    val completed =
+      try {
+        appUpdatePrompter.completeFlexibleUpdateIfReady()
+      } catch (cancellation: CancellationException) {
+        throw cancellation
+      } catch (_: Throwable) {
+        false
+      }
+    if (!completed) {
+      appUpdatePrompter.openStoreListing()
+    }
   }
 
   /**

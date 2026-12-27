@@ -24,6 +24,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.gcaguilar.biciradar.core.EmbeddedMapProvider
@@ -225,6 +227,9 @@ fun BiziMobileApp(
 
   CompositionLocalProvider(LocalMetroViewModelFactory provides resolvedGraph.metroViewModelFactory) {
     val appRootViewModel = metroViewModel<AppRootViewModel>(key = "app-root")
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+      appRootViewModel.onAppResumed(mobilePlatform)
+    }
     val appRootUiState by appRootViewModel.uiState.collectAsState()
     val onboardingChecklist = appRootUiState.onboardingChecklist
     val isCityConfigured = !(appRootUiState.isCitySelectionRequired)
