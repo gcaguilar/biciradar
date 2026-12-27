@@ -34,11 +34,13 @@ class StationCacheStore(
 ) : StationCacheStorage {
   override fun loadStations(cityId: String): List<StationEntity>? =
     try {
-      val metadata = database.biciradarQueries.getCacheMetadata().executeAsOneOrNull()
-      if (metadata?.city_id == cityId) {
-        database.stationEntities().executeAsList()
-      } else {
-        null
+      database.transactionWithResult {
+        val metadata = database.biciradarQueries.getCacheMetadata().executeAsOneOrNull()
+        if (metadata?.city_id == cityId) {
+          database.stationEntities().executeAsList().takeIf { it.isNotEmpty() }
+        } else {
+          null
+        }
       }
     } catch (_: Exception) {
       null
@@ -46,12 +48,14 @@ class StationCacheStore(
 
   override fun isFresh(cityId: String): Boolean =
     try {
-      val metadata = database.biciradarQueries.getCacheMetadata().executeAsOneOrNull()
-      if (metadata?.city_id == cityId) {
-        val elapsed = currentTimeMs() - metadata.last_updated
-        elapsed < STATION_CACHE_REFRESH_INTERVAL_MS && hasStations()
-      } else {
-        false
+      database.transactionWithResult {
+        val metadata = database.biciradarQueries.getCacheMetadata().executeAsOneOrNull()
+        if (metadata?.city_id == cityId) {
+          val elapsed = currentTimeMs() - metadata.last_updated
+          elapsed in 0 until STATION_CACHE_REFRESH_INTERVAL_MS && hasStations()
+        } else {
+          false
+        }
       }
     } catch (_: Exception) {
       false
@@ -66,11 +70,13 @@ class StationCacheStore(
 
   override fun lastUpdated(cityId: String): Long? =
     try {
-      database.biciradarQueries
-        .getCacheMetadata()
-        .executeAsOneOrNull()
-        ?.takeIf { it.city_id == cityId }
-        ?.last_updated
+      database.transactionWithResult {
+        database.biciradarQueries
+          .getCacheMetadata()
+          .executeAsOneOrNull()
+          ?.takeIf { it.city_id == cityId && hasStations() }
+          ?.last_updated
+      }
     } catch (_: Exception) {
       null
     }
@@ -107,27 +113,30 @@ class StationCacheStore(
     withContext(Dispatchers.Default) {
       try {
         val now = currentTimeMs()
+        val uniqueStations = stations.distinctBy { station -> station.id }
         database.transaction {
           database.biciradarQueries.deleteAllStations()
           database.biciradarQueries.deleteAllCacheMetadata()
-          stations.distinctBy { station -> station.id }.forEach { station ->
-            database.biciradarQueries.insertStation(
-              id = station.id,
-              name = station.name,
-              address = station.address,
-              latitude = station.location.latitude,
-              longitude = station.location.longitude,
-              bikesAvailable = station.bikesAvailable.toLong(),
-              slotsFree = station.slotsFree.toLong(),
-              ebikesAvailable = station.ebikesAvailable.toLong(),
-              regularBikesAvailable = station.regularBikesAvailable.toLong(),
-              updatedAt = station.updatedAtEpoch?.takeIf { it > 0L } ?: now,
+          if (uniqueStations.isNotEmpty()) {
+            uniqueStations.forEach { station ->
+              database.biciradarQueries.insertStation(
+                id = station.id,
+                name = station.name,
+                address = station.address,
+                latitude = station.location.latitude,
+                longitude = station.location.longitude,
+                bikesAvailable = station.bikesAvailable.toLong(),
+                slotsFree = station.slotsFree.toLong(),
+                ebikesAvailable = station.ebikesAvailable.toLong(),
+                regularBikesAvailable = station.regularBikesAvailable.toLong(),
+                updatedAt = station.updatedAtEpoch?.takeIf { it > 0L } ?: now,
+              )
+            }
+            database.biciradarQueries.upsertCacheMetadata(
+              cityId = cityId,
+              lastUpdated = now,
             )
           }
-          database.biciradarQueries.upsertCacheMetadata(
-            cityId = cityId,
-            lastUpdated = now,
-          )
         }
       } catch (_: Exception) {
         // Silently fail - cache is optional
@@ -154,9 +163,9 @@ class StationCacheStore(
       newCityId: String,
     ) {
       try {
-        val metadata = database.biciradarQueries.getCacheMetadata().executeAsOneOrNull()
-        if (metadata?.city_id != newCityId) {
-          database.transaction {
+        database.transaction {
+          val metadata = database.biciradarQueries.getCacheMetadata().executeAsOneOrNull()
+          if (metadata?.city_id != newCityId) {
             database.biciradarQueries.deleteAllStations()
             database.biciradarQueries.deleteAllCacheMetadata()
           }

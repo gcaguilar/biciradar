@@ -1,13 +1,15 @@
 package com.gcaguilar.biciradar.core
 
 import app.cash.sqldelight.coroutines.asFlow
-import app.cash.sqldelight.coroutines.mapToList
-import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.gcaguilar.biciradar.core.local.BiciRadarDatabase
 import com.gcaguilar.biciradar.core.local.StationEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlin.experimental.ExperimentalObjCRefinement
 import kotlin.native.HiddenFromObjC
 
@@ -17,6 +19,11 @@ import kotlin.native.HiddenFromObjC
 data class CacheMetadata(
   val cityId: String,
   val lastUpdated: Long,
+)
+
+internal data class StationsCacheSnapshot(
+  val stations: List<StationEntity>,
+  val metadata: CacheMetadata?,
 )
 
 /**
@@ -90,25 +97,44 @@ class StationsCacheManagerImpl(
   private val database: BiciRadarDatabase,
   private val cacheStore: StationCacheStore,
 ) : StationsCacheManager {
+  private val cacheInvalidations: Flow<Unit> =
+    combine(
+      database.stationEntities().asFlow(),
+      database.biciradarQueries.getCacheMetadata().asFlow(),
+    ) { _, _ -> Unit }
+
+  internal val cacheSnapshotFlow: Flow<StationsCacheSnapshot> =
+    cacheInvalidations
+      .conflate()
+      .map { readSnapshotBlocking() }
+      .flowOn(Dispatchers.Default)
+
   override val stationsFlow: Flow<List<StationEntity>>? =
-    database
-      .stationEntities()
-      .asFlow()
-      .mapToList(Dispatchers.Default)
+    cacheSnapshotFlow.map { snapshot -> snapshot.stations }
 
   override val metadataFlow: Flow<CacheMetadata?>? =
-    database.biciradarQueries
-      .getCacheMetadata()
-      .asFlow()
-      .mapToOneOrNull(Dispatchers.Default)
-      .map { meta ->
-        meta?.let {
-          CacheMetadata(
-            cityId = it.city_id,
-            lastUpdated = it.last_updated,
-          )
-        }
-      }
+    cacheSnapshotFlow.map { snapshot -> snapshot.metadata }
+
+  internal suspend fun readSnapshot(): StationsCacheSnapshot =
+    withContext(Dispatchers.Default) {
+      readSnapshotBlocking()
+    }
+
+  private fun readSnapshotBlocking(): StationsCacheSnapshot =
+    database.transactionWithResult {
+      val metadata =
+        database.biciradarQueries
+          .getCacheMetadata()
+          .executeAsOneOrNull()
+          ?.let {
+            CacheMetadata(
+              cityId = it.city_id,
+              lastUpdated = it.last_updated,
+            )
+          }
+      val stations = database.stationEntities().executeAsList()
+      StationsCacheSnapshot(stations = stations, metadata = metadata)
+    }
 
   override fun isFresh(cityId: String): Boolean = cacheStore.isFresh(cityId)
 

@@ -7,6 +7,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -139,15 +140,66 @@ class StationsRepositoryCityChangeTest {
       assertTrue(repository.state.value.isLoading)
 
       initialLocationGate.complete(Unit)
-      initialLoad.await()
+      runCurrent()
+      assertFalse(initialLoad.isCompleted)
       assertEquals(1, networkCalls)
       assertTrue(repository.state.value.isLoading)
 
       networkGate.complete(Unit)
       refresh.await()
+      initialLoad.await()
       val state = repository.state.value
       assertFalse(state.isLoading)
       assertEquals(listOf("station-zaragoza"), state.stations.map(Station::id))
+    }
+
+  @Test
+  fun `older initial load recovers after newer refresh is cancelled while waiting`() =
+    runTest {
+      val settingsRepository = FakeSettingsRepository(selectedCityValue = City.ZARAGOZA)
+      val initialLocationGate = CompletableDeferred<Unit>()
+      val networkGate = CompletableDeferred<Unit>()
+      var locationCalls = 0
+      var networkCalls = 0
+      val origin = GeoPoint(City.ZARAGOZA.defaultLatitude, City.ZARAGOZA.defaultLongitude)
+      val repository =
+        repository(
+          settingsRepository = settingsRepository,
+          currentLocation = {
+            locationCalls++
+            if (locationCalls == 1) initialLocationGate.await()
+            origin
+          },
+          fetchStations = {
+            networkCalls++
+            if (networkCalls == 1) {
+              networkGate.await()
+              listOf(station("stale", it))
+            } else {
+              listOf(station("recovered", it))
+            }
+          },
+        )
+
+      val initialLoad = async(start = CoroutineStart.UNDISPATCHED) { repository.loadIfNeeded() }
+      val refresh = async(start = CoroutineStart.UNDISPATCHED) { repository.forceRefresh() }
+      assertTrue(repository.state.value.isLoading)
+
+      initialLocationGate.complete(Unit)
+      runCurrent()
+      assertFalse(initialLoad.isCompleted)
+      assertEquals(1, networkCalls)
+
+      refresh.cancel()
+      runCurrent()
+      initialLoad.await()
+      refresh.join()
+
+      assertTrue(refresh.isCancelled)
+      assertEquals(2, networkCalls)
+      val state = repository.state.value
+      assertFalse(state.isLoading)
+      assertEquals(listOf("recovered"), state.stations.map(Station::id))
     }
 
   @Test
