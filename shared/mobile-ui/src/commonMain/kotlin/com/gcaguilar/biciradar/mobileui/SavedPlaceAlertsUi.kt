@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -25,7 +26,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -117,6 +117,7 @@ import com.gcaguilar.biciradar.mobileui.biziCardBorder
 import com.gcaguilar.biciradar.mobileui.biziCardColors
 import com.gcaguilar.biciradar.mobileui.biziCardElevation
 import com.gcaguilar.biciradar.mobileui.components.BiziBottomSheet
+import com.gcaguilar.biciradar.mobileui.components.BiziLoadingIndicator
 import com.gcaguilar.biciradar.mobileui.components.BiziSwitch
 import com.gcaguilar.biciradar.mobileui.components.biziTopAppBarColors
 import com.gcaguilar.biciradar.mobileui.screens.TimeDropdown
@@ -358,10 +359,11 @@ internal fun SavedPlaceAlertAccessBanner(
           modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.AlertAccessSignIn),
         ) {
           if (loginState.inProgress) {
-            CircularProgressIndicator(
-              modifier = Modifier.size(18.dp).padding(end = 8.dp),
-              strokeWidth = 2.dp,
+            BiziLoadingIndicator(
+              modifier = Modifier.size(18.dp),
+              color = LocalBiziColors.current.onAccent,
             )
+            Spacer(Modifier.width(8.dp))
           }
           Text(stringResource(Res.string.tripAccountAction))
         }
@@ -392,10 +394,11 @@ internal fun ChoiceGroup(
   options: List<String>,
   selectedIndex: Int,
   onSelect: (Int) -> Unit,
-  testTags: List<String>,
+  testTags: List<String> = emptyList(),
+  modifier: Modifier = Modifier,
 ) {
   Row(
-    modifier = Modifier.fillMaxWidth(),
+    modifier = modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
   ) {
     options.forEachIndexed { index, label ->
@@ -406,7 +409,7 @@ internal fun ChoiceGroup(
           Modifier
             .weight(1f)
             .semantics { role = Role.RadioButton }
-            .testTag(testTags[index]),
+            .then(if (testTags.size == options.size) Modifier.testTag(testTags[index]) else Modifier),
         shapes =
           when (index) {
             0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()

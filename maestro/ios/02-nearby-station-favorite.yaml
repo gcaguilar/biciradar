@@ -16,6 +16,8 @@ tags:
 - tapOn: "${L_tripModeCyclist}"
 - assertVisible: "${L_nearbyStations}"
 - runFlow: shared/save_favorite.yaml
+- assertVisible: "${L_saved}"
+- assertNotVisible: "${L_nearbyCardActionsHint}"
 - tapOn: "${L_favorites}"
 - assertVisible: "${L_favorites}"
 - assertVisible: "${TEST_STATION_NAME}"

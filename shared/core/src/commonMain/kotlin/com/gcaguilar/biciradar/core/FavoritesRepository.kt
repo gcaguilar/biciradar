@@ -478,7 +478,10 @@ class FavoritesRepositoryImpl(
       } else {
         val exists = mutableCategories.value.any { it.id == categoryId }
         if (!exists) return@commitAndPush null
-        if (categoryId != FavoriteCategoryIds.FAVORITE) {
+        if (categoryId == FavoriteCategoryIds.HOME || categoryId == FavoriteCategoryIds.WORK) {
+          // Replacing a pinned place should not delete the previous station.
+          updatedAssignments.entries.firstOrNull { it.value == categoryId }?.setValue(FavoriteCategoryIds.FAVORITE)
+        } else if (categoryId != FavoriteCategoryIds.FAVORITE) {
           updatedAssignments.entries.removeAll { it.value == categoryId }
         }
         updatedAssignments[normalizedStationId] = categoryId

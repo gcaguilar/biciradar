@@ -6,24 +6,23 @@ tags:
 ---
 - runFlow: shared/start_ready.yaml
 - runFlow: shared/save_favorite.yaml
-- tapOn: "${L_trip}"
-- assertVisible: "${L_tripAccountTitle}"
-- runFlow: shared/login.yaml
-- assertVisible: "${L_whereAreYouGoing}"
-- tapOn: "${L_tripMapDestinationTitle}"
-- assertVisible: "${L_destinationPlaceholder}"
-- assertVisible: "${TEST_STATION_NAME}"
-- tapOn: "${TEST_STATION_NAME}"
-- assertVisible: "${L_whereAreYouGoing}"
-- tapOn: "${L_tripMapStationAction}"
-- assertVisible: "${L_tripMapStationTitle}"
-- tapOn: "${L_tripSearchStation}"
-- inputText: "${TEST_STATION_NAME}"
-- hideKeyboard
-- assertVisible: "${TEST_STATION_NAME}"
 - tapOn:
-    id: "station_search_result_.*"
-    text: "${TEST_STATION_NAME}"
-- assertVisible: "${L_tripConfirmStation}"
-- tapOn: "${L_tripConfirmStation}"
-- assertVisible: "${L_whereAreYouGoing}"
+    id: "tab_trip"
+- assertNotVisible: "${L_whereAreYouGoing}"
+- assertNotVisible: "${L_tripMapStationAction}"
+- assertNotVisible: "${L_tripMapDestinationTitle}"
+- assertVisible: "${L_destinationPlaceholder}"
+- assertVisible: "${L_favorites}"
+- assertVisible: "${TEST_STATION_NAME}"
+- tapOn: "${L_map}"
+- assertVisible: "${L_tapMapToPickDestination}"
+- tapOn: "${L_tripList}"
+- tapOn: "${TEST_STATION_NAME}"
+- assertVisible: "${L_tripBikeRouteAction}"
+- scrollUntilVisible:
+    element:
+      text: "${L_tripAccountAction}"
+- runFlow: shared/login.yaml
+- scrollUntilVisible:
+    element:
+      text: "${L_startMonitoring}"

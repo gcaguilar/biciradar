@@ -20,17 +20,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.Station
-import com.gcaguilar.biciradar.core.formatDistance
+import com.gcaguilar.biciradar.core.TripMode
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.bikes
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.clear
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.freeSlots
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripChosenStation
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripStationMetersLabel
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripSuggestedStation
 import com.gcaguilar.biciradar.mobileui.BiziCard
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
-import com.gcaguilar.biciradar.mobileui.components.favorites.AvailabilityStatCell
+import com.gcaguilar.biciradar.mobileui.components.station.StationMetrics
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -41,8 +38,6 @@ internal fun TripStationCard(
   onClear: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
-  // Nota: en este design system `colors.red` es el azul primario de marca (#1D74BD) y
-  // `colors.blue` es un tono neutro/tinta oscura — mismos roles que usa StationRow.
   val c = LocalBiziColors.current
   BiziCard(modifier = modifier) {
     Column(
@@ -85,31 +80,7 @@ internal fun TripStationCard(
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
       )
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        AvailabilityStatCell(
-          modifier = Modifier.weight(1f),
-          value = station.slotsFree.toString(),
-          caption = stringResource(Res.string.freeSlots),
-          tint = c.blue,
-        )
-        AvailabilityStatCell(
-          modifier = Modifier.weight(1f),
-          value = station.bikesAvailable.toString(),
-          caption = stringResource(Res.string.bikes),
-          tint = c.red,
-        )
-        if (distanceMeters != null) {
-          AvailabilityStatCell(
-            modifier = Modifier.weight(1f),
-            value = formatDistance(distanceMeters),
-            caption = stringResource(Res.string.tripStationMetersLabel),
-            tint = c.green,
-          )
-        }
-      }
+      StationMetrics(station, TripMode.Cyclist, distanceMeters)
     }
   }
 }

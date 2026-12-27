@@ -28,7 +28,6 @@ import com.gcaguilar.biciradar.mobileui.screens.RoutineEditorScreen
 import com.gcaguilar.biciradar.mobileui.screens.RoutineListScreen
 import com.gcaguilar.biciradar.mobileui.screens.ShortcutsScreen
 import com.gcaguilar.biciradar.mobileui.screens.StationDetailScreen
-import com.gcaguilar.biciradar.mobileui.screens.TripDestinationSearchScreen
 import com.gcaguilar.biciradar.mobileui.screens.TripMapPickerScreen
 import com.gcaguilar.biciradar.mobileui.screens.TripScreen
 import com.gcaguilar.biciradar.mobileui.screens.rememberAssistantAnswerText
@@ -48,11 +47,22 @@ internal object BiziMobileAppContent {
   fun TripScreenContent(
     viewModel: com.gcaguilar.biciradar.mobileui.viewmodel.TripViewModel,
     mobilePlatform: MobileUiPlatform,
-    onOpenDestinationPicker: () -> Unit,
+    isMapReady: Boolean,
     onOpenStationPicker: () -> Unit,
     paddingValues: PaddingValues,
   ) {
     val state by viewModel.uiState.collectAsState()
+    if (state.showPlanning && state.alert == null) {
+      TripMapPickerScreenContent(
+        viewModel = viewModel,
+        mobilePlatform = mobilePlatform,
+        pickerMode = TripMapPickerMode.Destination,
+        isMapReady = isMapReady,
+        paddingValues = paddingValues,
+        onBack = null,
+      )
+      return
+    }
     TripScreen(
       state = state,
       mobilePlatform = mobilePlatform,
@@ -63,7 +73,6 @@ internal object BiziMobileAppContent {
       onStartMonitoring = viewModel::onStartMonitoringRequested,
       onLogin = viewModel::onLogin,
       onRefreshStations = viewModel::onRefresh,
-      onOpenDestinationPicker = onOpenDestinationPicker,
       onOpenStationPicker = onOpenStationPicker,
       onLaunchBikeRoute = viewModel::onLaunchBikeRoute,
       paddingValues = paddingValues,
@@ -77,7 +86,7 @@ internal object BiziMobileAppContent {
     pickerMode: TripMapPickerMode,
     isMapReady: Boolean,
     paddingValues: PaddingValues,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
   ) {
     val state by viewModel.uiState.collectAsState()
     TripMapPickerScreen(
@@ -89,32 +98,13 @@ internal object BiziMobileAppContent {
       onBack = onBack,
       onCancelMapPicker = viewModel::onCancelMapPicker,
       onEnterMapPicker = viewModel::onEnterMapPicker,
+      onRefresh = viewModel::onRefresh,
+      onStationSelected = viewModel::onStationSelected,
       onStationPickedFromMap = viewModel::onStationPickedFromMap,
       onLocationPicked = viewModel::onLocationPicked,
       onQueryChange = viewModel::onQueryChange,
       onSuggestionSelected = viewModel::onSuggestionSelected,
       onConfirmMapSelection = viewModel::onConfirmMapSelection,
-    )
-  }
-
-  @Composable
-  fun TripDestinationSearchScreenContent(
-    viewModel: com.gcaguilar.biciradar.mobileui.viewmodel.TripViewModel,
-    mobilePlatform: MobileUiPlatform,
-    paddingValues: PaddingValues,
-    onBack: () -> Unit,
-    onOpenMapPicker: () -> Unit,
-  ) {
-    val state by viewModel.uiState.collectAsState()
-    TripDestinationSearchScreen(
-      state = state,
-      mobilePlatform = mobilePlatform,
-      paddingValues = paddingValues,
-      onBack = onBack,
-      onOpenMapPicker = onOpenMapPicker,
-      onQueryChange = viewModel::onQueryChange,
-      onSuggestionSelected = viewModel::onSuggestionSelected,
-      onFavoriteSelected = viewModel::onFavoriteDestinationSelected,
     )
   }
 
@@ -339,10 +329,7 @@ internal object BiziMobileAppContent {
       onOpenAssistant = onOpenAssistant,
       onSearchQueryChange = viewModel::onSearchQueryChange,
       onStationSelected = onStationSelected,
-      onAssignHomeStation = viewModel::onAssignHomeStation,
-      onAssignWorkStation = viewModel::onAssignWorkStation,
-      onClearHomeStation = viewModel::onClearHomeStation,
-      onClearWorkStation = viewModel::onClearWorkStation,
+      onAssignCategory = viewModel::onAssignStationToCategory,
       onRemoveFavorite = viewModel::onRemoveFavorite,
       onQuickRoute = viewModel::onQuickRoute,
       onRefreshStations = viewModel::onRefresh,
@@ -353,7 +340,6 @@ internal object BiziMobileAppContent {
       onNewCategoryNameChange = viewModel::onNewCategoryNameChange,
       onAssignCandidateToCategory = viewModel::onAssignCandidateToCategory,
       onRemoveCustomCategory = viewModel::onRemoveCustomCategory,
-      onClearCategoryAssignment = viewModel::onClearCategoryAssignment,
       onOpenStationAlerts = onOpenStationAlerts,
       onAcceptHomeWorkSuggestion = viewModel::onAcceptHomeWorkSuggestion,
       onDismissHomeWorkSuggestion = viewModel::onDismissHomeWorkSuggestion,
@@ -369,6 +355,7 @@ internal object BiziMobileAppContent {
   ) {
     val uiState by viewModel.uiState.collectAsState()
     FavoritesSearchScreen(
+      mode = uiState.tripMode,
       mobilePlatform = mobilePlatform,
       allStations = uiState.allStations,
       favoriteStationIds = uiState.favoriteIds,
@@ -382,22 +369,7 @@ internal object BiziMobileAppContent {
       onNewCategoryNameChange = viewModel::onNewCategoryNameChange,
       onBack = onBack,
       onOpenStationDetails = onStationSelected,
-      onToggleFavorite = viewModel::onToggleFavorite,
-      onAssignHome = { station ->
-        viewModel.onAssignHomeStation(station)
-        onBack()
-      },
-      onAssignWork = { station ->
-        viewModel.onAssignWorkStation(station)
-        onBack()
-      },
-      onClearAssignment = { station, categoryId ->
-        when (categoryId) {
-          com.gcaguilar.biciradar.core.FavoriteCategoryIds.HOME -> viewModel.onClearHomeStation()
-          com.gcaguilar.biciradar.core.FavoriteCategoryIds.WORK -> viewModel.onClearWorkStation()
-          else -> viewModel.onRemoveFavorite(station)
-        }
-      },
+      onClearAssignment = { station, _ -> viewModel.onRemoveFavorite(station) },
       onAssignStationToCategory = { station, categoryId ->
         viewModel.onAssignStationToCategory(station, categoryId)
         onBack()

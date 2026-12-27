@@ -12,13 +12,17 @@ tags:
 - runFlow: shared/save_favorite.yaml
 - tapOn:
     id: "tab_trip"
-- assertVisible: "${L_whereAreYouGoing}"
-- assertNotVisible: "${L_tripAccountTitle}"
-- tapOn: "${L_tripMapDestinationTitle}"
+- assertNotVisible: "${L_whereAreYouGoing}"
+- assertNotVisible: "${L_tripMapStationAction}"
+- assertNotVisible: "${L_tripMapDestinationTitle}"
 - assertVisible: "${L_destinationPlaceholder}"
+- assertVisible: "${L_favorites}"
 - assertVisible: "${TEST_STATION_NAME}"
+- tapOn: "${L_map}"
+- assertVisible: "${L_tapMapToPickDestination}"
+- tapOn: "${L_tripList}"
 - tapOn: "${TEST_STATION_NAME}"
-- assertVisible: "${L_whereAreYouGoing}"
+- assertVisible: "${L_tripBikeRouteAction}"
 - scrollUntilVisible:
     element:
       text: "${L_tripAccountWhy}"

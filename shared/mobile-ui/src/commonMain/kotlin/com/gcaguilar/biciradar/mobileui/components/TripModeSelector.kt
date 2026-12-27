@@ -1,59 +1,59 @@
 package com.gcaguilar.biciradar.mobileui.components
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.TripMode
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripModeCyclist
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripModePedestrian
-import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
-import com.gcaguilar.biciradar.mobileui.pageBackgroundColor
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Selector global de modo "a pie / en bici" con Material 3.
- *
- * El modo elegido se persiste en `SettingsRepository` y gobierna el orden de las
- * estaciones de la home y los filtros del mapa.
+ * Selector global de modo "a pie / en bici" con botones Expressive que cambian de forma
+ * al seleccionarse. El modo se persiste y gobierna la lista y los filtros del mapa.
  */
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 internal fun TripModeSelector(
   selectedMode: TripMode,
   onModeSelected: (TripMode) -> Unit,
-  mobilePlatform: MobileUiPlatform,
   modifier: Modifier = Modifier,
 ) {
-  val modes = TripMode.entries
-  val colors =
-    SegmentedButtonDefaults.colors(
-      inactiveContainerColor = pageBackgroundColor(mobilePlatform),
-    )
-  SingleChoiceSegmentedButtonRow(modifier = modifier) {
-    modes.forEachIndexed { index, mode ->
-      SegmentedButton(
-        selected = mode == selectedMode,
-        onClick = { onModeSelected(mode) },
-        shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size),
-        colors = colors,
-        icon = {
-          Icon(
-            imageVector = mode.icon(),
-            contentDescription = null,
-          )
-        },
+  Row(
+    modifier = modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+  ) {
+    TripMode.entries.forEachIndexed { index, mode ->
+      val selected = mode == selectedMode
+      ToggleButton(
+        checked = selected,
+        onCheckedChange = { checked -> if (checked) onModeSelected(mode) },
+        modifier = Modifier.weight(1f),
+        shapes =
+          when (index) {
+            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+            TripMode.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+          },
       ) {
+        Icon(imageVector = mode.icon(), contentDescription = null)
+        Spacer(Modifier.width(8.dp))
         Text(stringResource(mode.labelResource()))
       }
     }

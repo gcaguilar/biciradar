@@ -20,7 +20,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -48,7 +47,6 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.gotIt
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.searchingNearbyStation
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.trip
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripBikeRouteAction
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripMapDestinationTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripMapStationAction
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripNoNearbyAlternative
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripStationFull
@@ -65,7 +63,7 @@ import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.DataFreshnessBanner
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
-import com.gcaguilar.biciradar.mobileui.components.cards.BiziSectionCard
+import com.gcaguilar.biciradar.mobileui.components.BiziLoadingIndicator
 import com.gcaguilar.biciradar.mobileui.components.cards.BiziStatusCard
 import com.gcaguilar.biciradar.mobileui.components.trip.TripMonitoringActiveCard
 import com.gcaguilar.biciradar.mobileui.components.trip.TripMonitoringSetupCard
@@ -87,13 +85,11 @@ internal fun TripScreen(
   onStartMonitoring: () -> Unit,
   onLogin: () -> Unit,
   onRefreshStations: () -> Unit,
-  onOpenDestinationPicker: () -> Unit,
   onOpenStationPicker: () -> Unit,
   onLaunchBikeRoute: (Station) -> Unit,
   paddingValues: PaddingValues,
 ) {
   val colors = LocalBiziColors.current
-  val showPlanning = state.showPlanning
 
   Box(
     modifier =
@@ -192,47 +188,6 @@ internal fun TripScreen(
         }
       }
 
-      if (showPlanning) {
-        item("hero") {
-          BiziSectionCard(
-            title = stringResource(Res.string.whereAreYouGoing),
-            contentSpacing = BiziSpacing.xxLarge,
-          ) {
-            Text(
-              text = stringResource(Res.string.tripSubtitle),
-              style = MaterialTheme.typography.bodyMedium,
-              color = colors.muted,
-              maxLines = 2,
-              overflow = TextOverflow.Ellipsis,
-            )
-            Button(
-              onClick = onOpenDestinationPicker,
-              modifier = Modifier.fillMaxWidth(),
-            ) {
-              Icon(
-                imageVector = Icons.Rounded.Search,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-              )
-              Spacer(Modifier.width(8.dp))
-              Text(stringResource(Res.string.tripMapDestinationTitle))
-            }
-            OutlinedButton(
-              onClick = onOpenStationPicker,
-              modifier = Modifier.fillMaxWidth(),
-            ) {
-              Icon(
-                imageVector = Icons.Rounded.Map,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-              )
-              Spacer(Modifier.width(8.dp))
-              Text(stringResource(Res.string.tripMapStationAction))
-            }
-          }
-        }
-      }
-
       state.destination?.let { destination ->
         item("destination-summary") {
           BiziCard {
@@ -315,9 +270,8 @@ internal fun TripScreen(
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(BiziSpacing.xLarge, Alignment.CenterHorizontally),
             ) {
-              androidx.compose.material3.CircularProgressIndicator(
+              BiziLoadingIndicator(
                 modifier = Modifier.size(22.dp),
-                strokeWidth = 2.dp,
                 color = colors.red,
               )
               Text(

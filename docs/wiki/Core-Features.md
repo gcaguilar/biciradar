@@ -9,6 +9,14 @@ With BiciRadar you can:
 - Check station status by name or number.
 - Get directions to a station.
 
+## Saving nearby stations
+
+Swipe left on a station card in **Nearby** to save it. A heart beside the station name marks saved stations. The first time you see a card, it slides left to demonstrate the gesture. Swipe left again to remove a favorite. Tap the card for details.
+
+## Changing a saved station’s category
+
+In **Favorites**, tap the heart next to the station name or the current Home or Work label and choose **Home**, **Work** or **Favorite**. Choosing **Favorite** unpins the station and keeps it in the list. If you replace Home or Work, the previous station stays in your favorites. To delete a saved station, choose **Remove from favorites** in the same menu.
+
 ## Trip mode: on foot or cycling
 
 Use the **On foot / Cycling** selector at the top of Nearby to tell BiciRadar
@@ -18,6 +26,8 @@ what you are about to do:
   distance, and the map recommends the "With bikes" filter.
 - **Cycling**: only stations with free slots are listed, ordered by distance,
   and the map recommends the "With slots" filter.
+
+Nearby cards highlight bike counts on foot and free docks when cycling. A red label indicates three or fewer bikes or free docks.
 
 The mode is saved as a preference. Changing it on Nearby also reorders the map
 filters so the recommended one comes first. Any availability filter you pick
@@ -133,6 +143,10 @@ Because monitoring is server-side:
 - Your **saved places and alerts** are also watched by the server, which is the
   single source of availability notifications. Widgets and watch complications
   are refreshed when you open the app and when a push arrives.
+
+## Choosing a trip destination
+
+Open **Trip** to see your favorites and nearby stations. Select a station, or search for a station, address or place. Switch between **Map** and **List** on the same screen. Selecting a station uses that station directly. Choosing an address or a point on the map lets BiciRadar suggest a nearby station with free docks.
 
 ## Trip monitoring
 

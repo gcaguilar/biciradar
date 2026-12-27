@@ -23,7 +23,6 @@ import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -126,6 +125,7 @@ import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
+import com.gcaguilar.biciradar.mobileui.components.BiziLoadingIndicator
 import com.gcaguilar.biciradar.mobileui.components.SearchRadiusSelector
 import com.gcaguilar.biciradar.mobileui.components.buttons.RadiusSelectionButton
 import com.gcaguilar.biciradar.mobileui.components.cards.BiziSectionCard
@@ -227,9 +227,9 @@ internal fun ProfileScreen(
                 modifier = Modifier.testTag(BiziTestTags.ProfileAccountSignOut),
               ) {
                 if (state.authLogoutInProgress) {
-                  CircularProgressIndicator(
+                  BiziLoadingIndicator(
                     modifier = Modifier.size(16.dp),
-                    strokeWidth = 2.dp,
+                    color = LocalBiziColors.current.red,
                   )
                   Spacer(modifier = Modifier.width(BiziSpacing.medium))
                 }
@@ -264,9 +264,8 @@ internal fun ProfileScreen(
                   ),
               ) {
                 if (state.authLoginInProgress) {
-                  CircularProgressIndicator(
+                  BiziLoadingIndicator(
                     modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
                     color = LocalBiziColors.current.onAccent,
                   )
                   Spacer(modifier = Modifier.width(BiziSpacing.medium))

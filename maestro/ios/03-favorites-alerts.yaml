@@ -14,13 +14,12 @@ tags:
 - assertVisible: "${L_favoritesSearchSubtitle}"
 - tapOn: "${L_favoritesSearchStation}"
 - inputText: "${TEST_STATION_NAME}"
-- assertVisible: "${TEST_STATION_NAME}"
-- tapOn: "${TEST_STATION_NAME}"
-- assertVisible: "${L_favoritesSearchSelectCategory}"
-- tapOn: "${L_favoritesSearchSelectCategory}"
+- scrollUntilVisible:
+    element:
+      text: "${L_favorite}"
+- tapOn: "${L_favorite}"
 - tapOn: "${L_home}"
 - assertVisible: "${L_home}"
-- tapOn: "${L_favorites}"
 - assertVisible: "${TEST_STATION_NAME}"
 - tapOn: "${L_favoritesAlertInactive}"
 - assertVisible: "${L_savedPlaceAlertsConditionTitle}"

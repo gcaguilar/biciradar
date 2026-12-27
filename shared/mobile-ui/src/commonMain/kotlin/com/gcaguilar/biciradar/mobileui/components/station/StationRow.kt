@@ -7,9 +7,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,41 +24,34 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.Station
-import com.gcaguilar.biciradar.core.formatDistance
+import com.gcaguilar.biciradar.core.TripMode
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.bikes
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.distance
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.favorite
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.route
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.save
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.saved
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.slots
 import com.gcaguilar.biciradar.mobileui.BiziCard
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziCardShape
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
-import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun StationRow(
   modifier: Modifier = Modifier,
-  mobilePlatform: MobileUiPlatform,
+  mode: TripMode,
   station: Station,
   isFavorite: Boolean,
   onClick: () -> Unit,
-  onFavoriteToggle: () -> Unit,
+  testTag: String = BiziTestTags.stationRow(station.id),
   onQuickRoute: (() -> Unit)? = null,
   routeIcon: ImageVector = Icons.AutoMirrored.Rounded.DirectionsBike,
   savedPlaceAlertSlot: @Composable (() -> Unit)? = null,
-  extraActions: @Composable (() -> Unit)? = null,
-  showFavoriteCta: Boolean = true,
+  categoryMenu: @Composable (() -> Unit)? = null,
 ) {
   BiziCard(
     modifier =
       modifier
         .fillMaxWidth()
-        .testTag(BiziTestTags.stationRow(station.id))
+        .testTag(testTag)
         .animateContentSize(
           animationSpec =
             androidx.compose.animation.core
@@ -68,23 +64,36 @@ internal fun StationRow(
       modifier =
         Modifier
           .fillMaxWidth()
-          .padding(18.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+          .padding(horizontal = 16.dp, vertical = 10.dp),
+      verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top,
+        verticalAlignment = Alignment.CenterVertically,
       ) {
         Column(
           modifier = Modifier.weight(1f),
           verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-          Text(
-            station.name,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-          )
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+              station.name,
+              modifier = Modifier.weight(1f, fill = false),
+              style = MaterialTheme.typography.titleMedium,
+              fontWeight = FontWeight.SemiBold,
+            )
+            if (categoryMenu != null) {
+              categoryMenu()
+            } else if (isFavorite) {
+              Icon(
+                imageVector = Icons.Rounded.Favorite,
+                contentDescription = stringResource(Res.string.saved),
+                modifier = Modifier.padding(start = 6.dp).size(18.dp),
+                tint = MaterialTheme.colorScheme.primary,
+              )
+            }
+          }
           station.addressSubtitleOrNull()?.let { address ->
             Text(
               address,
@@ -109,58 +118,9 @@ internal fun StationRow(
             )
           }
           savedPlaceAlertSlot?.invoke()
-          if (showFavoriteCta) {
-            FavoritePill(
-              active = isFavorite,
-              onClick = onFavoriteToggle,
-              label =
-                if (isFavorite) {
-                  stringResource(
-                    Res.string.saved,
-                  )
-                } else {
-                  stringResource(Res.string.save)
-                },
-              modifier = Modifier.testTag(BiziTestTags.stationFavorite(station.id)),
-            )
-          } else {
-            FavoritePill(
-              active = true,
-              onClick = onFavoriteToggle,
-              label = stringResource(Res.string.favorite),
-              modifier = Modifier.testTag(BiziTestTags.stationFavorite(station.id)),
-            )
-          }
         }
       }
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StationMetricPill(
-          modifier = Modifier.weight(1f),
-          label = stringResource(Res.string.bikes),
-          value = station.bikesAvailable.toString(),
-          tint = LocalBiziColors.current.red,
-        )
-        StationMetricPill(
-          modifier = Modifier.weight(1f),
-          label = stringResource(Res.string.slots),
-          value = station.slotsFree.toString(),
-          tint = LocalBiziColors.current.blue,
-        )
-        StationMetricPill(
-          modifier = Modifier.weight(1f),
-          label = stringResource(Res.string.distance),
-          value = formatDistance(station.distanceMeters),
-          tint = LocalBiziColors.current.green,
-        )
-      }
-      extraActions?.let { actions ->
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          actions()
-        }
-      }
+      StationMetrics(station, mode)
     }
   }
 }

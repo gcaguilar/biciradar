@@ -35,7 +35,7 @@ internal fun BiziSectionCard(
       modifier = Modifier.fillMaxWidth().padding(BiziSpacing.cardPadding),
       verticalArrangement = Arrangement.spacedBy(contentSpacing),
     ) {
-      Text(title, fontWeight = FontWeight.SemiBold)
+      Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
       description?.let {
         Text(
           text = it,

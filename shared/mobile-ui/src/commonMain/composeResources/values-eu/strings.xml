@@ -47,7 +47,7 @@
     <string name="nearbyUpdatingStations">Geltokiak eguneratzen...</string>
     <string name="nearbyStations">Gertuko geltokiak</string>
     <string name="nearbyRadiusFallbackHint">Bilaketa azkarraren erradioan geltokirik ez badago, hala ere hurbilena erakutsiko dizugu.</string>
-    <string name="nearbyCardActionsHint">Ukitu edozein txartel xehetasunak irekitzeko, gordetzeko edo ibilbidea abiatzeko.</string>
+    <string name="nearbyCardActionsHint">Sakatu xehetasunak ikusteko. Irristatu ezkerrera gogokoetan gehitzeko edo kentzeko.</string>
     <string name="nearbyFiltersButton">Iragazkiak</string>
     <string name="nearbyFiltersTitle">Iragazkiak eta ordena</string>
     <string name="nearbyFiltersBikeTypeTitle">Bizikleta mota</string>
@@ -303,7 +303,9 @@
     <string name="changelogTripFlowTitle">Bidaia-modua mapatik</string>
     <string name="changelogTripFlowDescription">Aukeratu geltoki bat mapan bidaia-moduan sartzeko, aldatu helmuga nahi duzunean eta sortu errutina bat bidaiatik.</string>
     <string name="changelogPlatformUpdateDescription">Aplikazioak Android 17rekin funtzionatzen du mugikorrean eta erlojuan. Gainera, estekek BiciRadar-enak direnean soilik irekitzen dute aplikazioa.</string>
-    <string name="destinationPlaceholder">Idatzi helbide edo leku bat</string>
+    <string name="destinationPlaceholder">Geltokia, helbidea edo lekua</string>
+    <string name="tripList">Zerrenda</string>
+    <string name="tripStations">Geltokiak</string>
     <string name="clear">Garbitu</string>
     <string name="cancelMap">Utzi mapa</string>
     <string name="pickOnMap">Hautatu mapan</string>

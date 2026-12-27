@@ -2,7 +2,6 @@ package com.gcaguilar.biciradar.mobileui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -12,17 +11,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
 import androidx.compose.material.icons.rounded.LocalParking
@@ -38,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.DataFreshness
@@ -123,6 +126,8 @@ internal fun NearbyScreen(
   paddingValues: PaddingValues,
 ) {
   var showFiltersSheet by remember { mutableStateOf(false) }
+  val markSeen = rememberMarkSwipeHintSeen()
+  var hintPending by remember { mutableStateOf(markSeen != null) }
   Box(
     modifier =
       Modifier
@@ -211,12 +216,14 @@ internal fun NearbyScreen(
           TripModeSelector(
             selectedMode = state.tripMode,
             onModeSelected = onTripModeSelected,
-            mobilePlatform = mobilePlatform,
             modifier = Modifier.fillMaxWidth(),
           )
           Row(
-            modifier = Modifier.animateContentSize(animationSpec = spring(dampingRatio = 0.9f, stiffness = 500f)),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier =
+              Modifier
+                .height(IntrinsicSize.Min)
+                .animateContentSize(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
           ) {
             QuickRouteActionCard(
               modifier = Modifier.weight(1f),
@@ -225,7 +232,7 @@ internal fun NearbyScreen(
               selection = state.nearestWithBikesSelection,
               icon = Icons.AutoMirrored.Rounded.DirectionsBike,
               tint = LocalBiziColors.current.red,
-              mobilePlatform = mobilePlatform,
+              shape = RoundedCornerShape(28.dp, 10.dp, 10.dp, 28.dp),
               onRoute = onQuickRoute,
             )
             QuickRouteActionCard(
@@ -235,7 +242,7 @@ internal fun NearbyScreen(
               selection = state.nearestWithSlotsSelection,
               icon = Icons.Rounded.LocalParking,
               tint = LocalBiziColors.current.blue,
-              mobilePlatform = mobilePlatform,
+              shape = RoundedCornerShape(10.dp, 28.dp, 28.dp, 10.dp),
               onRoute = onQuickRoute,
             )
           }
@@ -296,16 +303,18 @@ internal fun NearbyScreen(
             onValueChange = onSearchQueryChange,
             label = stringResource(Res.string.nearbySearchStation),
           )
-          Text(
-            text =
-              if (state.nearestSelection.usesFallback) {
-                stringResource(Res.string.nearbyRadiusFallbackHint)
-              } else {
-                stringResource(Res.string.nearbyCardActionsHint)
-              },
-            style = MaterialTheme.typography.bodySmall,
-            color = LocalBiziColors.current.muted,
-          )
+          if (state.nearestSelection.usesFallback || hintPending) {
+            Text(
+              text =
+                if (state.nearestSelection.usesFallback) {
+                  stringResource(Res.string.nearbyRadiusFallbackHint)
+                } else {
+                  stringResource(Res.string.nearbyCardActionsHint)
+                },
+              style = MaterialTheme.typography.bodySmall,
+              color = LocalBiziColors.current.muted,
+            )
+          }
           AnimatedVisibility(
             visible = state.errorMessage != null,
             enter = fadeIn(animationSpec = tween(180)) + expandVertically(animationSpec = tween(180)),
@@ -357,16 +366,38 @@ internal fun NearbyScreen(
       }
 
       items(state.stations, key = { it.id }) { station ->
-        StationRow(
-          modifier = Modifier.animateItem(),
-          mobilePlatform = mobilePlatform,
-          station = station,
-          isFavorite = station.id in state.favoriteIds,
-          onClick = { onStationSelected(station) },
-          onFavoriteToggle = { onFavoriteToggle(station) },
-          onQuickRoute = { onQuickRoute(station) },
-          routeIcon = state.tripMode.routeIcon(),
-        )
+        val favorite = station.id in state.favoriteIds
+        val demonstrate =
+          hintPending && !showFiltersSheet && !showFeedbackBottomSheet && station.id == state.stations.firstOrNull()?.id
+        var visible by remember { mutableStateOf(false) }
+        val visibility =
+          if (demonstrate) {
+            Modifier.onVisibilityChanged(minFractionVisible = 0.6f) { visible = it }
+          } else {
+            Modifier
+          }
+        NearbyFavoriteSwipe(
+          modifier = Modifier.animateItem().then(visibility),
+          favorite = favorite,
+          showHint = demonstrate && visible,
+          onHintSeen = {
+            if (hintPending) {
+              hintPending = false
+              markSeen?.invoke()
+            }
+          },
+          onToggle = { onFavoriteToggle(station) },
+        ) { cardModifier ->
+          StationRow(
+            modifier = cardModifier,
+            mode = state.tripMode,
+            station = station,
+            isFavorite = favorite,
+            onClick = { onStationSelected(station) },
+            onQuickRoute = { onQuickRoute(station) },
+            routeIcon = state.tripMode.routeIcon(),
+          )
+        }
       }
     }
   }

@@ -164,12 +164,12 @@ class TripViewModelTest {
       val favoriteStations = viewModel.uiState.value.favoriteStations
       assertEquals(listOf(near.id, far.id), favoriteStations.map { it.id })
 
-      viewModel.onFavoriteDestinationSelected(near)
+      viewModel.onEnterMapPicker(TripMapPickerMode.Destination)
+      viewModel.onStationSelected(near)
       advanceUntilIdle()
 
-      val destination = viewModel.uiState.value.destination
-      assertEquals(near.name, destination?.name)
-      assertEquals(near.location, destination?.location)
+      assertEquals(near, viewModel.uiState.value.nearestStationWithSlots)
+      assertEquals(null, viewModel.uiState.value.mapPickerMode)
     }
 
   @Test
@@ -678,6 +678,13 @@ class TripViewModelTest {
 
   @Test
   fun `selecting a searched station requires confirmation and selects the station`() =
+    verifyStationSelection(TripMapPickerMode.Station)
+
+  @Test
+  fun `destination search also finds and selects an exact station`() =
+    verifyStationSelection(TripMapPickerMode.Destination)
+
+  private fun verifyStationSelection(mode: TripMapPickerMode) =
     runTest(dispatcher) {
       val station =
         Station(
@@ -699,7 +706,7 @@ class TripViewModelTest {
         )
       advanceUntilIdle()
 
-      viewModel.onEnterMapPicker(TripMapPickerMode.Station)
+      viewModel.onEnterMapPicker(mode)
       viewModel.onQueryChange("delicias")
       advanceUntilIdle()
 
@@ -784,6 +791,23 @@ class TripViewModelTest {
       assertEquals(TripMapPickerMode.Station, state.mapPickerMode)
       assertEquals("", state.query)
       assertTrue(state.stationSearchResults.isEmpty())
+    }
+
+  @Test
+  fun `opening trip preserves a prefilled destination query`() =
+    runTest(dispatcher) {
+      val viewModel =
+        buildTripViewModel(
+          settingsRepository = TripTestSettingsRepository(),
+          tripRepository = TripTestTripRepository(),
+          geoApi = TripTestGeoApi(),
+        )
+      viewModel.onQueryChange("Delicias")
+      viewModel.onEnterMapPicker(TripMapPickerMode.Destination)
+      advanceUntilIdle()
+
+      assertEquals("Delicias", viewModel.uiState.value.query)
+      assertTrue(viewModel.uiState.value.showPlanning)
     }
 
   @Test

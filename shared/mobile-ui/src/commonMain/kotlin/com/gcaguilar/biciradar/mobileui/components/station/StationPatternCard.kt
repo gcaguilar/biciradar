@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,7 +24,9 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.noDataForDayType
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.noUsagePatternData
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.usagePattern
 import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.ChoiceGroup
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
+import com.gcaguilar.biciradar.mobileui.components.BiziLoadingIndicator
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -50,29 +50,18 @@ internal fun StationPatternCard(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Text(stringResource(Res.string.usagePattern), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-          FilterChip(
-            selected = !showWeekend,
-            onClick = { if (showWeekend) onToggleDayType() },
-            label = { Text("L-V", style = MaterialTheme.typography.labelSmall) },
-            colors =
-              FilterChipDefaults.filterChipColors(
-                selectedContainerColor = colors.red,
-                selectedLabelColor = colors.onAccent,
-              ),
-          )
-          FilterChip(
-            selected = showWeekend,
-            onClick = { if (!showWeekend) onToggleDayType() },
-            label = { Text("S-D", style = MaterialTheme.typography.labelSmall) },
-            colors =
-              FilterChipDefaults.filterChipColors(
-                selectedContainerColor = colors.red,
-                selectedLabelColor = colors.onAccent,
-              ),
-          )
-        }
+        Text(
+          text = stringResource(Res.string.usagePattern),
+          style = MaterialTheme.typography.titleSmall,
+          fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+          modifier = Modifier.weight(1f),
+        )
+        ChoiceGroup(
+          options = listOf("L-V", "S-D"),
+          selectedIndex = if (showWeekend) 1 else 0,
+          onSelect = { onToggleDayType() },
+          modifier = Modifier.width(116.dp),
+        )
       }
       when {
         isLoading -> {
@@ -80,7 +69,7 @@ internal fun StationPatternCard(
             modifier = Modifier.fillMaxWidth().height(160.dp),
             contentAlignment = Alignment.Center,
           ) {
-            CircularProgressIndicator(color = colors.red, modifier = Modifier.size(24.dp))
+            BiziLoadingIndicator(color = colors.red, modifier = Modifier.size(24.dp))
           }
         }
 

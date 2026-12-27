@@ -19,7 +19,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -93,6 +92,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineTimeLabel
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsConditionTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsRemove
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.slots
+import com.gcaguilar.biciradar.mobileui.BiziCard
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.ChoiceGroup
 import com.gcaguilar.biciradar.mobileui.EditorSection
@@ -296,7 +296,7 @@ private fun LazyListScope.alwaysItems(
 ) {
   val step = state.steps.firstOrNull()
   item("always-station") {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    BiziCard(modifier = Modifier.fillMaxWidth()) {
       Row(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -480,7 +480,7 @@ private fun RoutineStepCard(
   onDurationSelected: (Int) -> Unit,
   onKindSelected: (SurfaceMonitoringKind) -> Unit,
 ) {
-  Card(modifier = Modifier.fillMaxWidth()) {
+  BiziCard(modifier = Modifier.fillMaxWidth()) {
     Column(
       modifier = Modifier.padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp),

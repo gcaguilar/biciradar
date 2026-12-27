@@ -87,12 +87,13 @@ internal fun ScreenContent(
 
     is Screen.TripDestinationSearch -> {
       val viewModel = metroViewModel<TripViewModel>(key = "trip")
-      BiziMobileAppContent.TripDestinationSearchScreenContent(
+      BiziMobileAppContent.TripMapPickerScreenContent(
+        pickerMode = TripMapPickerMode.Destination,
+        isMapReady = isMapReady,
         viewModel = viewModel,
         mobilePlatform = mobilePlatform,
         paddingValues = PaddingValues(),
         onBack = onBack,
-        onOpenMapPicker = { onNavigate(Screen.TripMapPicker(TripMapPickerMode.Destination.name)) },
       )
     }
 

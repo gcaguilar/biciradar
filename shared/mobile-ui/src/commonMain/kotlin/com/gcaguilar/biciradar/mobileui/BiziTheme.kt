@@ -163,7 +163,7 @@ internal fun BiziTheme(
       LightBiziColors
     }
   val cardShape: Shape =
-    if (mobilePlatform == MobileUiPlatform.IOS) RoundedCornerShape(22.dp) else RoundedCornerShape(24.dp)
+    if (mobilePlatform == MobileUiPlatform.IOS) RoundedCornerShape(24.dp) else BiziShapes.extraLarge
   CompositionLocalProvider(
     LocalBiziColors provides colors,
     LocalIsDarkTheme provides isDark,

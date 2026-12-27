@@ -136,7 +136,7 @@ class TripViewModel(
     ) { transient, radius, tripState, stationsSnapshot, authState ->
       val (stationsState, favoriteIds) = stationsSnapshot
       val stationSearchResults =
-        if (transient.mapPickerMode == TripMapPickerMode.Station && transient.query.isNotBlank()) {
+        if (transient.mapPickerMode != null && transient.query.isNotBlank()) {
           filterStationsByQuery(stationsState.stations, transient.query)
         } else {
           emptyList()
@@ -307,23 +307,9 @@ class TripViewModel(
     }
   }
 
-  /** Atajo del buscador de destino: una estación favorita es un destino válido. */
-  fun onFavoriteDestinationSelected(station: Station) {
-    searchJob?.cancel()
-    transientUiState.update {
-      it.copy(
-        query = station.name,
-        suggestions = emptyList(),
-        isLoadingSuggestions = false,
-        suggestionsError = null,
-      )
-    }
-    viewModelScope.launch {
-      commitDestination(
-        name = station.name,
-        location = station.location,
-      )
-    }
+  fun onStationSelected(station: Station) {
+    clearMapPickerState()
+    viewModelScope.launch { tripManagementUseCase.selectStation(station) }
   }
 
   private suspend fun reverseGeocodeLabel(location: GeoPoint): String =
@@ -389,9 +375,11 @@ class TripViewModel(
   }
 
   fun onStationPickedFromMap(station: Station) {
+    locationPickToken++
     transientUiState.update {
       it.copy(
         pickedLocation = null,
+        isReverseGeocoding = false,
         selectedMapStation = station,
         selectedMapLocationLabel = null,
         canConfirmMapSelection = true,
@@ -401,33 +389,24 @@ class TripViewModel(
 
   fun onConfirmMapSelection() {
     val selection = transientUiState.value
-    when (selection.mapPickerMode) {
-      TripMapPickerMode.Destination -> {
-        val pickedLocation = selection.pickedLocation ?: return
-        val pickedLabel = selection.selectedMapLocationLabel ?: formatLocationLabel(pickedLocation)
-        viewModelScope.launch {
-          commitDestination(
-            name = pickedLabel,
-            location = pickedLocation,
-          )
-        }
-      }
-
-      TripMapPickerMode.Station -> {
-        val selectedStation = selection.selectedMapStation ?: return
-        clearMapPickerState()
-        viewModelScope.launch {
-          tripManagementUseCase.selectStation(selectedStation)
-        }
-      }
-
-      null -> {
-        Unit
-      }
+    val mode = selection.mapPickerMode ?: return
+    val station = selection.selectedMapStation
+    if (station != null) {
+      onStationSelected(station)
+      return
     }
+    if (mode != TripMapPickerMode.Destination) return
+    val location = selection.pickedLocation ?: return
+    val label = selection.selectedMapLocationLabel ?: formatLocationLabel(location)
+    viewModelScope.launch { commitDestination(name = label, location = location) }
   }
 
   fun onEnterMapPicker(mode: TripMapPickerMode) {
+    // A trip deep link can populate the search before the tab is composed.
+    if (mode == TripMapPickerMode.Destination && transientUiState.value.mapPickerMode == null) {
+      transientUiState.update { it.copy(mapPickerMode = mode) }
+      return
+    }
     searchJob?.cancel()
     transientUiState.update {
       it.copy(

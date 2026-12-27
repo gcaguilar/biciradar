@@ -4,13 +4,14 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +35,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripMonitoringSignI
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripMonitoringUnavailable
 import com.gcaguilar.biciradar.mobileui.BiziCard
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
+import com.gcaguilar.biciradar.mobileui.components.BiziLoadingIndicator
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -121,11 +123,11 @@ internal fun TripMonitoringSetupCard(
           colors = ButtonDefaults.buttonColors(containerColor = c.red, contentColor = c.onAccent),
         ) {
           if (loginInProgress) {
-            CircularProgressIndicator(
-              modifier = Modifier.size(18.dp).padding(end = 8.dp),
-              strokeWidth = 2.dp,
+            BiziLoadingIndicator(
+              modifier = Modifier.size(18.dp),
               color = c.onAccent,
             )
+            Spacer(Modifier.width(8.dp))
           }
           Text(stringResource(Res.string.tripAccountAction))
         }

@@ -33,6 +33,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialShapes
@@ -171,7 +172,7 @@ internal fun StationDetailScreen(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
           )
-          IconButton(onClick = onRoute) {
+          FilledTonalIconButton(onClick = onRoute) {
             Icon(
               Icons.Rounded.Directions,
               contentDescription = stringResource(Res.string.openRoute),

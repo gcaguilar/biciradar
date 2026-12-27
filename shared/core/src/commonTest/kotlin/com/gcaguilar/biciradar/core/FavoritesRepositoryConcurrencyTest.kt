@@ -27,6 +27,31 @@ import kotlin.test.assertTrue
 
 class FavoritesRepositoryConcurrencyTest {
   @Test
+  fun `changing saved roles keeps displaced stations and publishes one consistent snapshot`() =
+    runTest {
+      val bridge = ScriptedWatchSyncBridge(null) { _, _ -> }
+      val repository = createRepository(testDir(), bridge)
+      repository.bootstrap()
+      repository.assignStationToCategory("a", FavoriteCategoryIds.HOME)
+      repository.assignStationToCategory("b", FavoriteCategoryIds.WORK)
+      bridge.pushAttempts.clear()
+
+      repository.assignStationToCategory("a", FavoriteCategoryIds.WORK)
+      val snapshot = bridge.pushAttempts.single()
+      assertEquals(null, snapshot.homeStationId)
+      assertEquals("a", snapshot.workStationId)
+      assertEquals(setOf("b"), snapshot.favoriteIds)
+
+      repository.assignStationToCategory("b", FavoriteCategoryIds.HOME)
+      repository.assignStationToCategory("a", FavoriteCategoryIds.HOME)
+      assertEquals(FavoriteCategoryIds.FAVORITE, repository.stationCategory.value["b"])
+      repository.assignStationToCategory("a", FavoriteCategoryIds.FAVORITE)
+      assertEquals(null, repository.currentHomeStationId())
+      assertEquals(null, repository.currentWorkStationId())
+      assertEquals(setOf("a", "b"), repository.favoriteIds.value)
+    }
+
+  @Test
   fun `timed out push is not marked pushed and is retried on peer sync`() =
     runTest {
       val dir = testDir()

@@ -1,17 +1,25 @@
 package com.gcaguilar.biciradar.mobileui.components.cards
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -25,9 +33,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.quickRouteDistanceS
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.quickRouteFallbackSummary
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.refreshStationsToOpenRoute
 import com.gcaguilar.biciradar.mobileui.BiziCard
-import com.gcaguilar.biciradar.mobileui.LocalBiziCardShape
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
-import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -42,25 +48,37 @@ internal fun QuickRouteActionCard(
   selection: NearbyStationSelection,
   icon: ImageVector,
   tint: Color,
-  mobilePlatform: MobileUiPlatform,
+  shape: Shape,
   onRoute: (Station) -> Unit,
 ) {
   val station = selection.highlightedStation
   BiziCard(
     modifier = modifier,
-    shape = LocalBiziCardShape.current,
+    shape = shape,
     onClick = { station?.let(onRoute) },
     enabled = station != null,
   ) {
     Column(
       modifier =
         Modifier
+          .fillMaxSize()
+          .background(tint.copy(alpha = if (station == null) 0.02f else 0.08f))
           .padding(14.dp)
-          .animateContentSize(animationSpec = spring(dampingRatio = 0.88f, stiffness = 520f)),
+          .animateContentSize(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()),
       verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-      Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-      Text(title, style = MaterialTheme.typography.labelSmall, color = LocalBiziColors.current.muted)
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        Icon(
+          icon,
+          contentDescription = null,
+          tint = tint,
+          modifier = Modifier.background(tint.copy(alpha = 0.16f), CircleShape).padding(7.dp).size(20.dp),
+        )
+        Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+      }
       if (station == null) {
         Text(
           emptyTitle,
@@ -100,12 +118,19 @@ internal fun QuickRouteActionCard(
           style = MaterialTheme.typography.bodySmall,
           color = LocalBiziColors.current.muted,
         )
-        Text(
-          stringResource(Res.string.openRoute),
-          style = MaterialTheme.typography.labelMedium,
-          color = tint,
-          fontWeight = FontWeight.SemiBold,
-        )
+        Spacer(Modifier.weight(1f))
+        Row(
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            stringResource(Res.string.openRoute),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Bold,
+          )
+          Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, modifier = Modifier.size(16.dp), tint = tint)
+        }
       }
     }
   }

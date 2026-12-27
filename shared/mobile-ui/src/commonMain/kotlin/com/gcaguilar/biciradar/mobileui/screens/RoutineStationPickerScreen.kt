@@ -13,9 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,13 +39,11 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinePickFavorite
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinePickMap
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinePickSearch
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineSearchStation
-import com.gcaguilar.biciradar.mobileui.LocalBiziCardShape
+import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.ChoiceGroup
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import com.gcaguilar.biciradar.mobileui.PlatformStationMap
-import com.gcaguilar.biciradar.mobileui.biziCardBorder
-import com.gcaguilar.biciradar.mobileui.biziCardColors
-import com.gcaguilar.biciradar.mobileui.biziCardElevation
 import com.gcaguilar.biciradar.mobileui.components.EmptyStatePlaceholder
 import com.gcaguilar.biciradar.mobileui.components.biziTopAppBarColors
 import com.gcaguilar.biciradar.mobileui.components.inputs.StationSearchField
@@ -132,12 +128,7 @@ internal fun RoutineStationPickerScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
           ) {
             PickerModeChips(mode = mode, onModeChange = onModeChange)
-            Card(
-              shape = LocalBiziCardShape.current,
-              colors = biziCardColors(),
-              border = biziCardBorder(),
-              elevation = biziCardElevation(),
-            ) {
+            BiziCard {
               Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -247,18 +238,11 @@ private fun PickerModeChips(
   mode: RoutineStationPickerMode,
   onModeChange: (RoutineStationPickerMode) -> Unit,
 ) {
-  androidx.compose.foundation.layout.Row(
-    modifier = Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
-  ) {
-    RoutineStationPickerMode.entries.forEach { candidate ->
-      FilterChip(
-        selected = candidate == mode,
-        onClick = { onModeChange(candidate) },
-        label = { Text(pickerModeLabel(candidate)) },
-      )
-    }
-  }
+  ChoiceGroup(
+    options = RoutineStationPickerMode.entries.map { pickerModeLabel(it) },
+    selectedIndex = RoutineStationPickerMode.entries.indexOf(mode),
+    onSelect = { onModeChange(RoutineStationPickerMode.entries[it]) },
+  )
 }
 
 @Composable

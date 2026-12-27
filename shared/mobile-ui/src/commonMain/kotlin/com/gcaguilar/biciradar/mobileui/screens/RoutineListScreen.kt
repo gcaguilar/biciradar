@@ -21,9 +21,8 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -88,6 +87,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineStepsCount
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinesLocalUnavailable
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinesTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.stationAlertsNone
+import com.gcaguilar.biciradar.mobileui.BiziCard
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
@@ -161,8 +161,13 @@ internal fun RoutineListScreen(
       )
     },
     floatingActionButton = {
-      FloatingActionButton(onClick = onCreate) {
-        Icon(imageVector = Icons.Rounded.Add, contentDescription = stringResource(Res.string.routineCreateTitle))
+      if (alertRules.isNotEmpty() || state.routines.isNotEmpty()) {
+        ExtendedFloatingActionButton(
+          onClick = onCreate,
+          shape = MaterialTheme.shapes.largeIncreased,
+          icon = { Icon(imageVector = Icons.Rounded.Add, contentDescription = null) },
+          text = { Text(stringResource(Res.string.routineCreateTitle)) },
+        )
       }
     },
     containerColor = pageBackgroundColor(mobilePlatform),
@@ -185,7 +190,7 @@ internal fun RoutineListScreen(
       ) {
         if (!state.isBackendConfigured) {
           item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            BiziCard(modifier = Modifier.fillMaxWidth()) {
               Text(
                 text = stringResource(Res.string.routinesLocalUnavailable),
                 style = MaterialTheme.typography.bodyMedium,
@@ -360,7 +365,7 @@ private fun AlertRuleCard(
 ) {
   val colors = LocalBiziColors.current
   val title = savedPlaceAlertTargetLabel(rule.target)
-  Card(
+  BiziCard(
     onClick = onEdit,
     modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.stationAlertRow(rule.id)),
   ) {
@@ -408,7 +413,7 @@ private fun RoutineListCard(
   onToggleEnabled: (Boolean) -> Unit,
 ) {
   val colors = LocalBiziColors.current
-  Card(
+  BiziCard(
     onClick = onEdit,
     modifier = Modifier.fillMaxWidth(),
   ) {

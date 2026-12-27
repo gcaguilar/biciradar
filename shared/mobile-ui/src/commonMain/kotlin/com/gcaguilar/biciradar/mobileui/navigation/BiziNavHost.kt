@@ -265,12 +265,7 @@ internal fun BiziNavHost(
       BiziMobileAppContent.TripScreenContent(
         viewModel = viewModel,
         mobilePlatform = mobilePlatform,
-        onOpenDestinationPicker =
-          remember(navController) {
-            {
-              navController.navigate(Screen.TripDestinationSearch)
-            }
-          },
+        isMapReady = isMapReady,
         onOpenStationPicker =
           remember(navController) {
             {
@@ -333,19 +328,13 @@ internal fun BiziNavHost(
           key = "trip",
           factory = metroFactory,
         )
-      BiziMobileAppContent.TripDestinationSearchScreenContent(
+      BiziMobileAppContent.TripMapPickerScreenContent(
+        pickerMode = TripMapPickerMode.Destination,
+        isMapReady = isMapReady,
         viewModel = viewModel,
         mobilePlatform = mobilePlatform,
         paddingValues = PaddingValues(),
         onBack = remember(navController) { { navController.popBackStack() } },
-        onOpenMapPicker =
-          remember(navController) {
-            {
-              navController.navigate(Screen.TripMapPicker(TripMapPickerMode.Destination.name)) {
-                popUpTo<Screen.TripDestinationSearch> { inclusive = true }
-              }
-            }
-          },
       )
     }
 

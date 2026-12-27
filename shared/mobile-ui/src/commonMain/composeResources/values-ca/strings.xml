@@ -47,7 +47,7 @@
     <string name="nearbyUpdatingStations">Actualitzant estacions...</string>
     <string name="nearbyStations">Estacions properes</string>
     <string name="nearbyRadiusFallbackHint">Si no hi ha estacions dins del radi de cerca ràpida, igualment et mostrarem la més propera.</string>
-    <string name="nearbyCardActionsHint">Toca qualsevol targeta per obrir el detall, desar-la o iniciar la ruta.</string>
+    <string name="nearbyCardActionsHint">Toca per veure els detalls. Llisca cap a l’esquerra per afegir o treure de preferides.</string>
     <string name="nearbyFiltersButton">Filtres</string>
     <string name="nearbyFiltersTitle">Filtres i ordre</string>
     <string name="nearbyFiltersBikeTypeTitle">Tipus de bicicleta</string>
@@ -303,7 +303,9 @@
     <string name="changelogTripFlowTitle">Mode de desplaçament des del mapa</string>
     <string name="changelogTripFlowDescription">Tria una estació al mapa per entrar en el mode de desplaçament, canvia de destinació quan vulguis i crea una rutina des del desplaçament.</string>
     <string name="changelogPlatformUpdateDescription">L'app ja funciona amb Android 17 al mòbil i al rellotge. A més, els enllaços només obren l'app quan són de BiciRadar.</string>
-    <string name="destinationPlaceholder">Escriu una adreça o lloc</string>
+    <string name="destinationPlaceholder">Estació, adreça o lloc</string>
+    <string name="tripList">Llista</string>
+    <string name="tripStations">Estacions</string>
     <string name="clear">Esborra</string>
     <string name="cancelMap">Cancel·la el mapa</string>
     <string name="pickOnMap">Escull al mapa</string>

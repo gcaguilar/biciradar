@@ -30,10 +30,11 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun biziCardColors(): CardColors =
   CardDefaults.cardColors(
-    containerColor = LocalBiziColors.current.surface,
+    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    contentColor = MaterialTheme.colorScheme.onSurface,
     // Disabled cards (e.g. a quick-route card with no station yet) keep their surface;
     // their content already explains why there is nothing to open.
-    disabledContainerColor = LocalBiziColors.current.surface,
+    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
     disabledContentColor = LocalBiziColors.current.ink,
   )
 
@@ -50,16 +51,11 @@ internal fun biziCardElevation(): CardElevation =
 internal fun biziCardBorder(): BorderStroke =
   BorderStroke(
     width = 1.dp,
-    color =
-      if (LocalIsDarkTheme.current) {
-        LocalBiziColors.current.panel.copy(alpha = 0.90f)
-      } else {
-        LocalBiziColors.current.panel.copy(alpha = 0.65f)
-      },
+    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f),
   )
 
 /**
- * Outlined surface card used across the app.
+ * Tonal surface card used across the app.
  *
  * Pass [onClick] instead of a `clickable` modifier so the ripple and the pressed state
  * are clipped to the card [shape] and the card is announced as a button.

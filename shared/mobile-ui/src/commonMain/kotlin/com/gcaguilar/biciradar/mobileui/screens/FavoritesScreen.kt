@@ -28,11 +28,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -40,7 +37,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
@@ -49,26 +45,22 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.DataFreshness
 import com.gcaguilar.biciradar.core.FavoriteCategoryIds
 import com.gcaguilar.biciradar.core.SavedPlaceAlertRule
 import com.gcaguilar.biciradar.core.Station
-import com.gcaguilar.biciradar.core.formatDistance
+import com.gcaguilar.biciradar.core.TripMode
 import com.gcaguilar.biciradar.core.geo.currentLocalTimeSnapshot
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.assignSearchResult
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.bikes
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.create
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.currentSearchAssignmentHint
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.delete
@@ -78,7 +70,6 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertActiv
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertInactive
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesCustomCategoriesTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesCustomCategoryPlaceholder
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesDistanceFromYou
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesEmptyDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesEmptyTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesManyFavoritesCount
@@ -94,12 +85,9 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesSearchStat
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesSubtitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.home
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.myStations
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.remove
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.route
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsBellFor
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceNotSet
-import com.gcaguilar.biciradar.mobile_ui.generated.resources.slots
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.useSearchToAssignStation
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.work
 import com.gcaguilar.biciradar.mobileui.BiziSpacing
@@ -115,15 +103,14 @@ import com.gcaguilar.biciradar.mobileui.biziCardElevation
 import com.gcaguilar.biciradar.mobileui.components.AlertsBellButton
 import com.gcaguilar.biciradar.mobileui.components.EmptyStatePlaceholder
 import com.gcaguilar.biciradar.mobileui.components.cards.BiziSectionCard
-import com.gcaguilar.biciradar.mobileui.components.favorites.AvailabilityStatCell
 import com.gcaguilar.biciradar.mobileui.components.favorites.FavoriteDismissBackground
 import com.gcaguilar.biciradar.mobileui.components.favorites.HomeWorkSuggestionCard
-import com.gcaguilar.biciradar.mobileui.components.favorites.LiveStatusDot
 import com.gcaguilar.biciradar.mobileui.components.favorites.SectionHeader
 import com.gcaguilar.biciradar.mobileui.components.favorites.SectionPill
 import com.gcaguilar.biciradar.mobileui.components.favorites.StatusPill
 import com.gcaguilar.biciradar.mobileui.components.station.OutlineActionPill
 import com.gcaguilar.biciradar.mobileui.components.station.StationExpectationLine
+import com.gcaguilar.biciradar.mobileui.components.station.StationMetrics
 import com.gcaguilar.biciradar.mobileui.components.station.StationRow
 import com.gcaguilar.biciradar.mobileui.components.station.stationAlertCountLabel
 import com.gcaguilar.biciradar.mobileui.favoriteCategoryLabel
@@ -145,10 +132,7 @@ internal fun FavoritesScreen(
   onOpenAssistant: () -> Unit,
   onSearchQueryChange: (String) -> Unit,
   onStationSelected: (Station) -> Unit,
-  onAssignHomeStation: (Station) -> Unit,
-  onAssignWorkStation: (Station) -> Unit,
-  onClearHomeStation: () -> Unit,
-  onClearWorkStation: () -> Unit,
+  onAssignCategory: (Station, String) -> Unit,
   onRemoveFavorite: (Station) -> Unit,
   onQuickRoute: (Station) -> Unit,
   onRefreshStations: () -> Unit,
@@ -159,7 +143,6 @@ internal fun FavoritesScreen(
   onNewCategoryNameChange: (String) -> Unit,
   onAssignCandidateToCategory: (String) -> Unit,
   onRemoveCustomCategory: (String) -> Unit,
-  onClearCategoryAssignment: (String) -> Unit,
   /** Opens the alerts list filtered to one station. */
   onOpenStationAlerts: (stationId: String, stationName: String) -> Unit,
   onAcceptHomeWorkSuggestion: () -> Unit = {},
@@ -207,6 +190,15 @@ internal fun FavoritesScreen(
   val homeLabel = stringResource(Res.string.home)
   val workLabel = stringResource(Res.string.work)
   val favoriteLabel = stringResource(Res.string.favorite)
+  val categoryMenu: @Composable (Station, String) -> Unit = { station, categoryId ->
+    StationCategoryMenu(
+      station = station,
+      categories = categories,
+      currentCategoryId = categoryId,
+      onAssignCategory = { onAssignCategory(station, it) },
+      onClearAssignment = { onRemoveFavorite(station) },
+    )
+  }
   val pageTitle =
     if (mobilePlatform == MobileUiPlatform.IOS) {
       stringResource(Res.string.favorites)
@@ -318,19 +310,18 @@ internal fun FavoritesScreen(
             ?.takeIf { showExpectation }
             ?.let { s -> state.patterns[s.id]?.let { stationExpectation(s, it, now.hour, now.isWeekend) } }
 
-        // Tarjetas fijadas (Casa, Trabajo y categorías custom) en una grilla de dos columnas.
         val pinnedCards: List<@Composable () -> Unit> =
           buildList {
             add {
               SavedPlaceCard(
-                mobilePlatform = mobilePlatform,
+                mode = state.tripMode,
                 title = stringResource(Res.string.home),
                 testTagKey = BiziTestTags.SavedPlaceHomeCard,
                 station = homeStation,
                 expectation = homeExpectation,
                 assignmentCandidate = assignmentCandidate,
-                onAssignCandidate = onAssignHomeStation,
-                onClear = onClearHomeStation,
+                onAssignCandidate = { onAssignCategory(it, FavoriteCategoryIds.HOME) },
+                categoryMenu = { categoryMenu(it, FavoriteCategoryIds.HOME) },
                 onOpenStationDetails = onStationSelected,
                 onQuickRoute = onQuickRoute,
                 routeIcon = routeIcon,
@@ -345,14 +336,14 @@ internal fun FavoritesScreen(
             }
             add {
               SavedPlaceCard(
-                mobilePlatform = mobilePlatform,
+                mode = state.tripMode,
                 title = stringResource(Res.string.work),
                 testTagKey = BiziTestTags.SavedPlaceWorkCard,
                 station = workStation,
                 expectation = workExpectation,
                 assignmentCandidate = assignmentCandidate,
-                onAssignCandidate = onAssignWorkStation,
-                onClear = onClearWorkStation,
+                onAssignCandidate = { onAssignCategory(it, FavoriteCategoryIds.WORK) },
+                categoryMenu = { categoryMenu(it, FavoriteCategoryIds.WORK) },
                 onOpenStationDetails = onStationSelected,
                 onQuickRoute = onQuickRoute,
                 routeIcon = routeIcon,
@@ -372,13 +363,13 @@ internal fun FavoritesScreen(
                 stationAlertSummaryLabel(assignedStation?.let { alertRulesByStation[it.id] }.orEmpty())
               add {
                 SavedPlaceCard(
-                  mobilePlatform = mobilePlatform,
+                  mode = state.tripMode,
                   title = favoriteCategoryLabel(category, homeLabel, workLabel, favoriteLabel),
                   testTagKey = "custom_${category.id}",
                   station = assignedStation,
                   assignmentCandidate = assignmentCandidate,
                   onAssignCandidate = { onAssignCandidateToCategory(category.id) },
-                  onClear = { onClearCategoryAssignment(category.id) },
+                  categoryMenu = { categoryMenu(it, category.id) },
                   onOpenStationDetails = onStationSelected,
                   onQuickRoute = onQuickRoute,
                   routeIcon = routeIcon,
@@ -396,7 +387,8 @@ internal fun FavoritesScreen(
           }
 
         Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.medium)) {
-          pinnedCards.chunked(2).forEach { rowCards ->
+          val columns = if (pinnedCount == 0) 2 else 1
+          pinnedCards.chunked(columns).forEach { rowCards ->
             Row(
               modifier = Modifier.fillMaxWidth(),
               horizontalArrangement = Arrangement.spacedBy(BiziSpacing.medium),
@@ -404,7 +396,7 @@ internal fun FavoritesScreen(
               rowCards.forEach { card ->
                 Box(modifier = Modifier.weight(1f)) { card() }
               }
-              if (rowCards.size == 1) {
+              if (rowCards.size < columns) {
                 Spacer(modifier = Modifier.weight(1f))
               }
             }
@@ -487,13 +479,10 @@ internal fun FavoritesScreen(
         items(stations.distinctBy { it.id }, key = { it.id }) { station ->
           DismissibleFavoriteStationRow(
             modifier = Modifier.animateItem(),
-            mobilePlatform = mobilePlatform,
             station = station,
-            canAssignHome = homeStation == null,
-            canAssignWork = workStation == null,
+            mode = state.tripMode,
             onClick = { onStationSelected(station) },
-            onAssignHome = { onAssignHomeStation(station) },
-            onAssignWork = { onAssignWorkStation(station) },
+            categoryMenu = { categoryMenu(station, FavoriteCategoryIds.FAVORITE) },
             onQuickRoute = { onQuickRoute(station) },
             routeIcon = routeIcon,
             onRemoveFavorite = { onRemoveFavorite(station) },
@@ -510,13 +499,10 @@ internal fun FavoritesScreen(
 @Composable
 internal fun DismissibleFavoriteStationRow(
   modifier: Modifier = Modifier,
-  mobilePlatform: MobileUiPlatform,
   station: Station,
-  canAssignHome: Boolean,
-  canAssignWork: Boolean,
+  mode: TripMode,
   onClick: () -> Unit,
-  onAssignHome: () -> Unit,
-  onAssignWork: () -> Unit,
+  categoryMenu: @Composable () -> Unit,
   onQuickRoute: () -> Unit,
   routeIcon: ImageVector,
   onRemoveFavorite: () -> Unit,
@@ -543,11 +529,10 @@ internal fun DismissibleFavoriteStationRow(
     },
     content = {
       StationRow(
-        mobilePlatform = mobilePlatform,
         station = station,
         isFavorite = true,
         onClick = onClick,
-        onFavoriteToggle = onRemoveFavorite,
+        mode = mode,
         onQuickRoute = onQuickRoute,
         routeIcon = routeIcon,
         savedPlaceAlertSlot =
@@ -574,25 +559,7 @@ internal fun DismissibleFavoriteStationRow(
           } else {
             null
           },
-        extraActions = {
-          if (canAssignHome) {
-            SavedPlaceQuickAction(
-              label = stringResource(Res.string.home),
-              tint = LocalBiziColors.current.green,
-              onClick = onAssignHome,
-              modifier = Modifier.testTag(BiziTestTags.stationAssignRole(station.id, "home")),
-            )
-          }
-          if (canAssignWork) {
-            SavedPlaceQuickAction(
-              label = stringResource(Res.string.work),
-              tint = LocalBiziColors.current.blue,
-              onClick = onAssignWork,
-              modifier = Modifier.testTag(BiziTestTags.stationAssignRole(station.id, "work")),
-            )
-          }
-        },
-        showFavoriteCta = false,
+        categoryMenu = categoryMenu,
       )
     },
   )
@@ -600,12 +567,12 @@ internal fun DismissibleFavoriteStationRow(
 
 @Composable
 internal fun SavedPlaceCard(
-  mobilePlatform: MobileUiPlatform,
+  mode: TripMode,
   title: String,
   station: Station?,
   assignmentCandidate: Station?,
   onAssignCandidate: (Station) -> Unit,
-  onClear: () -> Unit,
+  categoryMenu: @Composable (Station) -> Unit,
   onOpenStationDetails: (Station) -> Unit,
   onQuickRoute: (Station) -> Unit,
   routeIcon: ImageVector,
@@ -621,9 +588,6 @@ internal fun SavedPlaceCard(
   val assignableCandidate = assignmentCandidate?.takeIf { it.id != station?.id }
   val homeLabel = stringResource(Res.string.home)
   val workLabel = stringResource(Res.string.work)
-  // Nota: en este design system `colors.red` es el azul primario de marca (#1D74BD) y
-  // `colors.blue` es el tono neutro/tinta oscura — mismos roles que usan StationRow/TripStationCard
-  // para las píldoras de "bicis" (colors.red) y "huecos" (colors.blue).
   val categoryTint =
     when (title) {
       homeLabel -> colors.red
@@ -649,72 +613,26 @@ internal fun SavedPlaceCard(
           .padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
+      if (station == null) {
         SectionPill(label = title.uppercase(), tint = categoryTint)
-        Row(
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          LiveStatusDot(isLive = hasGoodAvailability)
-          if (station != null) {
-            IconButton(
-              onClick = onClear,
-              modifier =
-                Modifier
-                  .size(28.dp)
-                  .testTag(BiziTestTags.savedPlaceAction(tagKey, "clear")),
-            ) {
-              Icon(
-                imageVector = Icons.Rounded.Close,
-                contentDescription = stringResource(Res.string.remove),
-                tint = colors.muted,
-                modifier = Modifier.size(14.dp),
-              )
-            }
-          }
-        }
+      } else {
+        categoryMenu(station)
       }
       if (station != null) {
         Column(
           modifier =
             Modifier
+              .fillMaxWidth()
               .testTag(BiziTestTags.savedPlaceAction(tagKey, "station"))
               .clickable { onOpenStationDetails(station) },
-          verticalArrangement = Arrangement.spacedBy(2.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           Text(
             text = station.name,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
           )
-          Text(
-            text = stringResource(Res.string.favoritesDistanceFromYou, formatDistance(station.distanceMeters)),
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.muted,
-          )
-        }
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          AvailabilityStatCell(
-            modifier = Modifier.weight(1f),
-            value = station.bikesAvailable.toString(),
-            caption = stringResource(Res.string.bikes).lowercase(),
-            tint = colors.red,
-          )
-          AvailabilityStatCell(
-            modifier = Modifier.weight(1f),
-            value = station.slotsFree.toString(),
-            caption = stringResource(Res.string.slots).lowercase(),
-            tint = colors.blue,
-          )
+          StationMetrics(station, mode)
         }
         if (expectation != null) {
           StationExpectationLine(expectation)
@@ -795,22 +713,6 @@ internal fun SavedPlaceCard(
       }
     }
   }
-}
-
-@Composable
-internal fun SavedPlaceQuickAction(
-  label: String,
-  tint: Color,
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  OutlineActionPill(
-    modifier = modifier,
-    label = label,
-    tint = tint,
-    borderTint = tint.copy(alpha = 0.16f),
-    onClick = onClick,
-  )
 }
 
 @Composable

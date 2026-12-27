@@ -47,7 +47,7 @@
     <string name="nearbyUpdatingStations">Updating stations...</string>
     <string name="nearbyStations">Nearby stations</string>
     <string name="nearbyRadiusFallbackHint">If there are no stations inside the quick search radius, we'll still show you the nearest one.</string>
-    <string name="nearbyCardActionsHint">Tap any card to open details, save it, or start the route.</string>
+    <string name="nearbyCardActionsHint">Tap for details. Swipe left to add or remove a favorite.</string>
     <string name="nearbyFiltersButton">Filters</string>
     <string name="nearbyFiltersTitle">Filters and sort</string>
     <string name="nearbyFiltersBikeTypeTitle">Bike type</string>
@@ -341,7 +341,9 @@
     <string name="changelogTripFlowTitle">Trip mode from the map</string>
     <string name="changelogTripFlowDescription">Pick a station on the map to enter trip mode, change the destination whenever you want and create a routine from the trip.</string>
     <string name="changelogPlatformUpdateDescription">The app now works with Android 17 on phone and watch. Also, links only open the app when they belong to BiciRadar.</string>
-    <string name="destinationPlaceholder">Type an address or place</string>
+    <string name="destinationPlaceholder">Station, address or place</string>
+    <string name="tripList">List</string>
+    <string name="tripStations">Stations</string>
     <string name="clear">Clear</string>
     <string name="cancelMap">Cancel map</string>
     <string name="pickOnMap">Pick on map</string>
