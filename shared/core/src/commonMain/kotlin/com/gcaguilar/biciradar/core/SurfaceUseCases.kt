@@ -4,6 +4,7 @@ import com.gcaguilar.biciradar.core.backend.MonitoringWindowService
 import com.gcaguilar.biciradar.core.backend.MonitoringWindowStart
 import com.gcaguilar.biciradar.core.geo.currentTimeMs
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.NonCancellable
@@ -94,6 +95,7 @@ private data class StationStart(
   val durationSeconds: Int,
   val kind: SurfaceMonitoringKind,
   val openWindow: Boolean,
+  val generation: Long,
 )
 
 private val stationMonitoringGate = MonitoringGate<StationStart, Boolean>()
@@ -126,11 +128,13 @@ class StartStationMonitoring(
     durationSeconds: Int = DEFAULT_SURFACE_MONITORING_DURATION_SECONDS,
     kind: SurfaceMonitoringKind = SurfaceMonitoringKind.Docks,
     openWindow: Boolean = true,
-  ): Boolean =
-    stationMonitoringGate.withLock(
-      StationStart(surfaceMonitoringRepository, stationId, durationSeconds, kind, openWindow),
+  ): Boolean {
+    val generation = surfaceMonitoringRepository.monitoringGeneration
+    return stationMonitoringGate.withLock(
+      StationStart(surfaceMonitoringRepository, stationId, durationSeconds, kind, openWindow, generation),
     ) {
       surfaceMonitoringRepository.bootstrap()
+      if (generation != surfaceMonitoringRepository.monitoringGeneration) return@withLock false
       if (!openWindow) {
         return@withLock surfaceMonitoringRepository.startMonitoring(
           stationId = stationId,
@@ -146,6 +150,7 @@ class StartStationMonitoring(
           is MonitoringWindowStart.Failed -> return@withLock false
         }
       try {
+        if (generation != surfaceMonitoringRepository.monitoringGeneration) return@withLock false
         surfaceMonitoringRepository.startMonitoring(
           stationId = stationId,
           durationSeconds = durationSeconds,
@@ -163,6 +168,29 @@ class StartStationMonitoring(
         }
       }
     }
+  }
+}
+
+interface CityMonitoringReset {
+  suspend fun execute()
+}
+
+/** Cancels previous-city work before publishing the new city. */
+@SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
+@Inject
+class CancelCityMonitoring(
+  private val trips: TripRepository,
+  private val monitoring: SurfaceMonitoringRepository,
+  private val windows: MonitoringWindowService,
+) : CityMonitoringReset {
+  override suspend fun execute() {
+    trips.cancelForCityChange()
+    monitoring.bootstrap()
+    val windowIds = monitoring.activeSessions().mapNotNull { it.windowId }.distinct()
+    monitoring.clearMonitoring()
+    windowIds.forEach { windows.cancel(it) }
+  }
 }
 
 @Inject

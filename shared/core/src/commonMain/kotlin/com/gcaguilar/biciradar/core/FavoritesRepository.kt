@@ -89,6 +89,8 @@ interface FavoritesRepository {
 
   suspend fun clearForPeerCity() = clearAll()
 
+  suspend fun publishCityReset() = Unit
+
   fun isFavorite(stationId: String): Boolean
 
   fun currentHomeStationId(): String?
@@ -160,6 +162,7 @@ class FavoritesRepositoryImpl(
   private val watchSyncBridge: WatchSyncBridge,
   private val scope: CoroutineScope,
   private val database: BiciRadarDatabase? = null,
+  private val settingsRepository: SettingsRepository? = null,
 ) : FavoritesRepository,
   FavoritesPeerSyncCapability,
   FavoritesCategorizationCapability {
@@ -182,6 +185,7 @@ class FavoritesRepositoryImpl(
 
   /** Serializes peer syncs so startup and remote-change listeners cannot overlap. */
   private val peerSyncMutex = Mutex()
+  private var clearedCityId: String? = null
 
   /** Makes the first peer sync after start behave like the old bootstrap push. */
   private var peerSyncCompleted = false
@@ -335,6 +339,7 @@ class FavoritesRepositoryImpl(
   override suspend fun syncFromPeer() {
     if (!bootstrapped) bootstrap()
     peerSyncMutex.withLock {
+      settingsRepository?.bootstrap()
       val baseline =
         stateMutex.withLock {
           currentSnapshot().normalized().copy(updatedAt = localUpdatedAt)
@@ -346,6 +351,11 @@ class FavoritesRepositoryImpl(
       val isFirstSync = !peerSyncCompleted
       val pushRequest =
         stateMutex.withLock {
+          val cityId = settingsRepository?.currentSelectedCity()?.id
+          // A listener can run between the local clear and the settings commit.
+          if (cityId != null && cityId == clearedCityId) return
+          if (remoteSnapshot != null && remoteSnapshot.cityId != cityId) return
+          clearedCityId = null
           val local = currentSnapshot().normalized().copy(updatedAt = localUpdatedAt)
           val localChangedDuringFetch = !local.sameContentAs(baseline)
           val request =
@@ -409,13 +419,19 @@ class FavoritesRepositoryImpl(
 
   override suspend fun clearForPeerCity() {
     ensureBootstrapped()
-    // The phone owns the new city. Never send the temporary empty list back to it.
+    // Publish only after the phone has committed the new city.
     peerSyncMutex.withLock {
       stateMutex.withLock {
         persistLocked(FavoritesSyncSnapshot(), resetClock = true)
+        clearedCityId = settingsRepository?.currentSelectedCity()?.id
         peerSyncCompleted = false
       }
     }
+  }
+
+  override suspend fun publishCityReset() {
+    ensureBootstrapped()
+    commitAndPush { currentSnapshot().copy(updatedAt = epochMillisForUi()) }
   }
 
   override suspend fun clearAll() {
@@ -594,7 +610,9 @@ class FavoritesRepositoryImpl(
     }
 
     val remote = remoteSnapshot.normalized()
-    if (local.updatedAt > 0 && remote.updatedAt > 0) {
+    // After a city reset the first stamped snapshot establishes the LWW clock,
+    // including an empty snapshot. A legacy union would lose that timestamp.
+    if (remote.updatedAt > 0 && (local.updatedAt > 0 || !baseline.hasLegacyData())) {
       if (localChangedDuringFetch) {
         if (remote.updatedAt > baseline.updatedAt) {
           val merged = mergeLocalEditsOntoRemote(baseline, local, remote)
@@ -732,16 +750,19 @@ class FavoritesRepositoryImpl(
     snapshot: FavoritesSyncSnapshot,
     revision: Long,
   ) {
+    settingsRepository?.bootstrap()
     pushMutex.withLock {
-      val shouldPush =
+      val outgoing =
         stateMutex.withLock {
-          revision >= localRevision && revision > lastPushedRevision
+          if (revision < localRevision || revision <= lastPushedRevision) return
+          val cityId = settingsRepository?.currentSelectedCity()?.id
+          if (cityId != null && cityId == clearedCityId) return
+          snapshot.copy(cityId = cityId)
         }
-      if (!shouldPush) return
       val result =
         try {
           withTimeoutOrNull(WATCH_SYNC_TIMEOUT_MILLIS) {
-            watchSyncBridge.pushFavorites(snapshot)
+            watchSyncBridge.pushFavorites(outgoing)
           }
         } catch (error: CancellationException) {
           throw error

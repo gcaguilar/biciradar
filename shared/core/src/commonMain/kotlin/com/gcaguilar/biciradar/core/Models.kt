@@ -83,6 +83,7 @@ data class FavoritesSyncSnapshot(
    * Android builds, iOS/watchOS bridges) keep using the legacy union merge.
    */
   val updatedAt: Long = 0,
+  val cityId: String? = null,
 )
 
 @Serializable

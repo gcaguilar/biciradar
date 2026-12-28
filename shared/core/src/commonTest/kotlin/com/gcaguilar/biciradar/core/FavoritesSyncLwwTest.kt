@@ -31,6 +31,7 @@ class FavoritesSyncLwwTest {
         homeStationId = "station-2",
         workStationId = "station-3",
         updatedAt = 1_234L,
+        cityId = City.BARCELONA.id,
       )
 
     assertEquals(snapshot, FavoritesSyncCodec.decode(FavoritesSyncCodec.encode(snapshot)))

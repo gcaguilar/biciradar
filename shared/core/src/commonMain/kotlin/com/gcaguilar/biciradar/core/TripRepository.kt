@@ -97,6 +97,10 @@ interface TripRepository {
 
   fun clearTrip()
 
+  suspend fun cancelForCityChange() {
+    clearTrip()
+  }
+
   fun dismissAlert()
 
   /** Called by platform (e.g., iOS background task expiry) to do a final check and notify. */
@@ -569,6 +573,19 @@ class TripRepositoryImpl(
   }
 
   override fun stopMonitoring() {
+    stop(clear = false)
+  }
+
+  override fun clearTrip() {
+    stop(clear = true)
+  }
+
+  override suspend fun cancelForCityChange() {
+    val windowId = stop(clear = true)
+    if (windowId != null) monitoringWindowService.cancel(windowId)
+  }
+
+  private fun stop(clear: Boolean): String? {
     val outcome =
       mutateInternal { current ->
         val windowId = current.trip.activeWindowId
@@ -576,11 +593,15 @@ class TripRepositoryImpl(
         val updated =
           current.copy(
             trip =
-              current.trip.copy(
-                monitoring = TripMonitoringState(isActive = false),
-                activeWindowId = null,
-                monitoringFailure = null,
-              ),
+              if (clear) {
+                TripState()
+              } else {
+                current.trip.copy(
+                  monitoring = TripMonitoringState(isActive = false),
+                  activeWindowId = null,
+                  monitoringFailure = null,
+                )
+              },
             stopGeneration = current.stopGeneration + 1L,
             activeToken = null,
           )
@@ -591,13 +612,7 @@ class TripRepositoryImpl(
       tripWindowStore.clear(windowId)
       scope.launch { monitoringWindowService.cancel(windowId) }
     }
-  }
-
-  override fun clearTrip() {
-    stopMonitoring()
-    mutateInternal { current ->
-      current.copy(trip = TripState()) to Unit
-    }
+    return outcome.windowId
   }
 
   override fun dismissAlert() {

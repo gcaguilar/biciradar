@@ -15,6 +15,25 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+private fun session(
+  stationId: String,
+  windowId: String,
+) = SurfaceMonitoringSession(
+  stationId = stationId,
+  stationName = stationId,
+  cityId = City.ZARAGOZA.id,
+  kind = SurfaceMonitoringKind.Docks,
+  status = SurfaceMonitoringStatus.Monitoring,
+  bikesAvailable = 5,
+  docksAvailable = 4,
+  statusLevel = SurfaceStatusLevel.Good,
+  startedAtEpoch = 1L,
+  expiresAtEpoch = 600_000L,
+  lastUpdatedEpoch = 1L,
+  isActive = true,
+  windowId = windowId,
+)
+
 class StationMonitoringCoordinationTest {
   @Test
   fun `stop waits for in-flight start and cancels the new window`() =
@@ -102,6 +121,67 @@ class StationMonitoringCoordinationTest {
       assertEquals("window-1", session?.windowId)
       assertTrue(session?.isActive == true)
       assertEquals(listOf("window-2"), windowService.cancelledWindowIds)
+    }
+
+  @Test
+  fun `city reset cancels trip and surface windows and clears local monitoring`() =
+    runTest {
+      var tripCancelled = false
+      val trip =
+        object : TripRepository {
+          var current = TripState(activeWindowId = "trip-window")
+
+          override val state: StateFlow<TripState> = MutableStateFlow(current)
+
+          override suspend fun setDestination(
+            destination: TripDestination,
+            searchRadiusMeters: Int,
+          ) = Unit
+
+          override suspend fun startMonitoring(durationSeconds: Int) = Unit
+
+          override fun stopMonitoring() = Unit
+
+          override fun clearTrip() = Unit
+
+          override suspend fun cancelForCityChange() {
+            tripCancelled = true
+            current = TripState()
+          }
+
+          override fun dismissAlert() = Unit
+
+          override suspend fun doFinalBackgroundCheck() = Unit
+        }
+      var cleared = false
+      val monitoring =
+        object : SurfaceMonitoringRepository by CoordinatedMonitoringRepository() {
+          override fun activeSessions(): List<SurfaceMonitoringSession> = listOf(session("station-1", "surface-window"))
+
+          override suspend fun clearMonitoring() {
+            cleared = true
+          }
+        }
+      val cancelled = mutableListOf<String>()
+      val windows =
+        object : MonitoringWindowService {
+          override suspend fun start(
+            stationId: String,
+            durationSeconds: Int,
+            kind: SurfaceMonitoringKind,
+            threshold: Int?,
+          ): MonitoringWindowStart = MonitoringWindowStart.Failed(TripMonitoringFailure.BackendUnavailable)
+
+          override suspend fun cancel(windowId: String) {
+            cancelled += windowId
+          }
+        }
+
+      CancelCityMonitoring(trip, monitoring, windows).execute()
+
+      assertTrue(tripCancelled)
+      assertTrue(cleared)
+      assertEquals(listOf("surface-window"), cancelled)
     }
 }
 

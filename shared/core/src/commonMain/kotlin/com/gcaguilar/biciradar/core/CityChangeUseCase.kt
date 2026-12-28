@@ -19,10 +19,11 @@ class ChangeCityUseCase(
   private val favoritesRepository: FavoritesRepository,
   private val stationsRepository: StationsRepository,
   private val savedPlaceAlertsRepository: SavedPlaceAlertsRepository? = null,
+  private val cancelCityMonitoring: CityMonitoringReset? = null,
 ) {
   private val requests = Mutex()
   private val transition = Mutex()
-  private var active: Job? = null
+  private val active = mutableMapOf<Job, City>()
 
   suspend fun execute(city: City) = select(city)
 
@@ -34,22 +35,25 @@ class ChangeCityUseCase(
     coroutineScope {
       val request = coroutineContext.job
       requests.withLock {
-        active?.cancel()
-        active = request
+        active.filterValues { it != city }.keys.forEach { it.cancel() }
+        active[request] = city
       }
       try {
         transition.withLock {
           ensureActive()
+          settingsRepository.bootstrap()
           val previous = settingsRepository.currentSelectedCity()
           settingsRepository.updateOnboardingChecklist(OnboardingChecklistSnapshot::confirmCity)
           if (previous.id != city.id) {
             // A replacement may cancel the refresh, but must not interrupt the reset.
             withContext(NonCancellable) {
               stationsRepository.resetForCityChange {
-                if (fromPeer) favoritesRepository.clearForPeerCity() else favoritesRepository.clearAll()
+                cancelCityMonitoring?.execute()
                 savedPlaceAlertsRepository?.removeRulesForCity(previous.id)
+                favoritesRepository.clearForPeerCity()
                 settingsRepository.setSelectedCity(city)
               }
+              if (!fromPeer) favoritesRepository.publishCityReset()
             }
           } else if (snapshot != null) {
             return@withLock
@@ -61,7 +65,7 @@ class ChangeCityUseCase(
         }
       } finally {
         withContext(NonCancellable) {
-          requests.withLock { if (active === request) active = null }
+          requests.withLock { active.remove(request) }
         }
       }
     }

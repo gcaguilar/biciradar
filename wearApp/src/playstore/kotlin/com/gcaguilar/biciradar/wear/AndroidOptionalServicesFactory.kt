@@ -76,6 +76,7 @@ private class WearAndroidOptionalServices(
 private class WearPlaystoreWatchSyncBridge(
   context: Context,
 ) : WatchSyncBridge {
+  private val nodeClient by lazy { Wearable.getNodeClient(context.applicationContext) }
   private val dataClient = runCatching { Wearable.getDataClient(context.applicationContext) }.getOrNull()
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
   private var onRemoteFavoritesChanged: (suspend () -> Unit)? = null
@@ -134,6 +135,7 @@ private class WearPlaystoreWatchSyncBridge(
     val client = dataClient ?: return null
     return runCatching {
       withContext(Dispatchers.IO) {
+        val localId = Tasks.await(nodeClient.localNode, BRIDGE_TIMEOUT_SECONDS, TimeUnit.SECONDS).id
         val dataItems = Tasks.await(client.getDataItems(buildFavoritesUri()), BRIDGE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         try {
           // Every node stores its own DataItem under the same path, so pick the
@@ -141,7 +143,9 @@ private class WearPlaystoreWatchSyncBridge(
           var newestDataMap: DataMap? = null
           var newestUpdatedAt = Long.MIN_VALUE
           for (index in 0 until dataItems.count) {
-            val dataMap = DataMapItem.fromDataItem(dataItems.get(index)).dataMap
+            val item = dataItems.get(index)
+            if (item.uri.host == localId) continue
+            val dataMap = DataMapItem.fromDataItem(item).dataMap
             val updatedAt = dataMap.getLong(UPDATED_AT_KEY, 0L)
             if (newestDataMap == null || updatedAt > newestUpdatedAt) {
               newestDataMap = dataMap
@@ -169,13 +173,16 @@ private class WearPlaystoreWatchSyncBridge(
             .scheme(PutDataRequest.WEAR_URI_SCHEME)
             .path(CITY_PATH)
             .build()
+        val localId = Tasks.await(nodeClient.localNode, BRIDGE_TIMEOUT_SECONDS, TimeUnit.SECONDS).id
         val dataItems = Tasks.await(client.getDataItems(uri), BRIDGE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         try {
           // Sólo el teléfono publica esta ruta.
           (0 until dataItems.count)
             .firstNotNullOfOrNull { index ->
+              val item = dataItems.get(index)
+              if (item.uri.host == localId) return@firstNotNullOfOrNull null
               DataMapItem
-                .fromDataItem(dataItems.get(index))
+                .fromDataItem(item)
                 .dataMap
                 .getString(CITY_ID_KEY)
                 ?.takeIf { it.isNotBlank() }

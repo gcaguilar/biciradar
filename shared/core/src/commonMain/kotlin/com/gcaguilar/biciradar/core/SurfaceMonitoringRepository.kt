@@ -29,6 +29,10 @@ import kotlinx.coroutines.withContext
  * visualización (cuenta atrás, caducidad y persistencia para widgets/reloj).
  */
 interface SurfaceMonitoringRepository {
+  /** Invalidates starts queued or suspended before a clear. */
+  val monitoringGeneration: Long
+    get() = 0L
+
   /** Sesiones conocidas por estación (activas y finalizadas recientes). */
   val state: StateFlow<Map<String, SurfaceMonitoringSession>>
 
@@ -135,6 +139,7 @@ private data class StationMonitoring(
 private data class MonitoringInternalState(
   val stations: Map<String, StationMonitoring> = emptyMap(),
   val nextRevision: Long = 1L,
+  val generation: Long = 0L,
 )
 
 private data class StopMonitoringOutcome(
@@ -187,6 +192,9 @@ class SurfaceMonitoringRepositoryImpl(
   private val internalState = MutableStateFlow(MonitoringInternalState())
   override val state: StateFlow<Map<String, SurfaceMonitoringSession>> = MonitoringSessionStateFlow(internalState)
 
+  override val monitoringGeneration: Long
+    get() = internalState.value.generation
+
   @kotlin.concurrent.Volatile private var bootstrapped = false
   private val bootstrapMutex = Mutex()
   private val saveMutex = Mutex()
@@ -210,7 +218,8 @@ class SurfaceMonitoringRepositoryImpl(
         bundle?.monitoringSessions?.takeIf { it.isNotEmpty() }
           ?: listOfNotNull(bundle?.monitoringSession)
       val nowEpoch = currentTimeMs()
-      val persisted = retainVisibleMonitoringSessions(persistedAll, nowEpoch)
+      val cityId = settingsRepository.currentSelectedCity().id
+      val persisted = retainVisibleMonitoringSessions(persistedAll.filter { it.cityId == cityId }, nowEpoch)
       val restored = mutableMapOf<String, SurfaceMonitoringSession>()
       persisted.forEach { session ->
         when {
@@ -268,9 +277,11 @@ class SurfaceMonitoringRepositoryImpl(
     kind: SurfaceMonitoringKind,
     windowId: String?,
   ): Boolean {
+    val generation = monitoringGeneration
     if (!bootstrapped) bootstrap()
     stationsRepository.loadIfNeeded()
     return startMonitoringLoaded(
+      generation = generation,
       stationId = stationId,
       durationSeconds = durationSeconds,
       kind = kind,
@@ -282,6 +293,7 @@ class SurfaceMonitoringRepositoryImpl(
     durationSeconds: Int,
     kind: SurfaceMonitoringKind,
   ): Boolean {
+    val generation = monitoringGeneration
     if (!bootstrapped) bootstrap()
     stationsRepository.loadIfNeeded()
     val stations = stationsRepository.state.value.stations
@@ -293,6 +305,7 @@ class SurfaceMonitoringRepositoryImpl(
       } ?: return false
     // Stations are already loaded above: avoid a second loadIfNeeded inside startMonitoring.
     return startMonitoringLoaded(
+      generation = generation,
       stationId = favoriteStationId,
       durationSeconds = durationSeconds,
       kind = kind,
@@ -301,6 +314,7 @@ class SurfaceMonitoringRepositoryImpl(
   }
 
   private suspend fun startMonitoringLoaded(
+    generation: Long,
     stationId: String,
     durationSeconds: Int,
     kind: SurfaceMonitoringKind,
@@ -327,6 +341,10 @@ class SurfaceMonitoringRepositoryImpl(
     val worker = createCountdownJob(station.id, session)
     val previousWorker =
       mutateInternal { current ->
+        if (current.generation != generation) {
+          worker.cancel()
+          return@mutateInternal current to null
+        }
         val revision = current.nextRevision
         val replaced =
           current.stations + (station.id to StationMonitoring(session, revision, worker))
@@ -335,6 +353,7 @@ class SurfaceMonitoringRepositoryImpl(
           nextRevision = revision + 1L,
         ) to current.stations[station.id]?.worker
       }
+    if (worker.isCancelled) return false
     previousWorker?.cancel()
     worker.start()
     saveSessions()
@@ -477,7 +496,8 @@ class SurfaceMonitoringRepositoryImpl(
     bootstrap()
     val workers =
       mutateInternal { current ->
-        current.copy(stations = emptyMap()) to current.stations.values.mapNotNull { it.worker }
+        current.copy(stations = emptyMap(), generation = current.generation + 1L) to
+          current.stations.values.mapNotNull { it.worker }
       }
     workers.forEach { it.cancel() }
     saveSessions()
@@ -486,8 +506,11 @@ class SurfaceMonitoringRepositoryImpl(
   override suspend fun applyRemoteSessions(sessions: List<SurfaceMonitoringSession>) {
     if (!bootstrapped) bootstrap()
     val nowEpoch = currentTimeMs()
+    val cityId = settingsRepository.currentSelectedCity().id
+    val local = sessions.filter { it.cityId == cityId }
+    if (sessions.isNotEmpty() && local.isEmpty()) return
     val normalized =
-      sessions.map { session ->
+      local.map { session ->
         if (session.isActive && session.expiresAtEpoch <= nowEpoch) {
           session.completeWith(
             status = SurfaceMonitoringStatus.Expired,

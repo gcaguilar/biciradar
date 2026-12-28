@@ -197,6 +197,7 @@ class SurfaceSnapshotRepositoryImpl(
       mutex.withLock {
         // Re-read the latest bundle under the lock so sessions saved while the
         // callbacks/cache load ran are merged instead of overwritten.
+        if (settingsRepository.currentSelectedCity().id != city.id) return
         val previousBundle = mutableBundle.value
         val nearbyStations =
           sortedNearbyStations
@@ -207,7 +208,7 @@ class SurfaceSnapshotRepositoryImpl(
                   it.state.cityId == city.id
               }?.nearbyStations
               .orEmpty()
-        val previousMonitoring = previousBundle?.visibleMonitoringSessions.orEmpty()
+        val previousMonitoring = previousBundle?.visibleMonitoringSessions.orEmpty().filter { it.cityId == city.id }
         val mergedFavorite = favoriteStation.mergeMonitoring(previousMonitoring)
         val mergedHome = homeStation.mergeMonitoring(previousMonitoring)
         val mergedWork = workStation.mergeMonitoring(previousMonitoring)
@@ -245,7 +246,8 @@ class SurfaceSnapshotRepositoryImpl(
     mutex.withLock {
       ensureBootstrappedLocked()
       val current = mutableBundle.value ?: emptyBundle()
-      val visibleSessions = retainVisibleMonitoringSessions(sessions)
+      val cityId = settingsRepository.currentSelectedCity().id
+      val visibleSessions = retainVisibleMonitoringSessions(sessions.filter { it.cityId == cityId })
       val updatedFavorite = current.favoriteStation.mergeMonitoring(visibleSessions)
       val updatedHome = current.homeStation.mergeMonitoring(visibleSessions)
       val updatedWork = current.workStation.mergeMonitoring(visibleSessions)
@@ -356,7 +358,7 @@ private fun SurfaceStationSnapshot?.mergeMonitoring(
   sessions: List<SurfaceMonitoringSession>,
 ): SurfaceStationSnapshot? {
   val station = this ?: return null
-  val session = sessions.firstOrNull { it.stationId == station.id } ?: return station
+  val session = sessions.firstOrNull { it.cityId == station.cityId && it.stationId == station.id } ?: return station
   return station.copy(
     bikesAvailable = session.bikesAvailable,
     docksAvailable = session.docksAvailable,

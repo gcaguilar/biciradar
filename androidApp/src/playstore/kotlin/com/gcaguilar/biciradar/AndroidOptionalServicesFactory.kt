@@ -423,6 +423,7 @@ private class PlaystoreWatchSyncBridge(
   context: Context,
 ) : WatchSyncBridge {
   private val appContext = context.applicationContext
+  private val nodeClient by lazy { Wearable.getNodeClient(appContext) }
   private val dataClient by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
     runCatching { Wearable.getDataClient(appContext) }.getOrNull()
   }
@@ -503,6 +504,7 @@ private class PlaystoreWatchSyncBridge(
     val client = dataClient ?: return null
     return runCatching {
       withContext(Dispatchers.IO) {
+        val localId = Tasks.await(nodeClient.localNode).id
         val dataItems = Tasks.await(client.getDataItems(buildFavoritesUri()))
         try {
           // Every node stores its own DataItem under the same path, so pick the
@@ -510,7 +512,9 @@ private class PlaystoreWatchSyncBridge(
           var newestDataMap: DataMap? = null
           var newestUpdatedAt = Long.MIN_VALUE
           for (index in 0 until dataItems.count) {
-            val dataMap = DataMapItem.fromDataItem(dataItems.get(index)).dataMap
+            val item = dataItems.get(index)
+            if (item.uri.host == localId) continue
+            val dataMap = DataMapItem.fromDataItem(item).dataMap
             val updatedAt = dataMap.getLong(UPDATED_AT_KEY, 0L)
             if (newestDataMap == null || updatedAt > newestUpdatedAt) {
               newestDataMap = dataMap

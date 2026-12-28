@@ -578,7 +578,8 @@ private class IOSWatchSyncBridge : WatchSyncBridge {
     IOSFavoritesCache
       .read()
       .takeIf {
-        it.favoriteIds.isNotEmpty() ||
+        it.cityId != null ||
+          it.favoriteIds.isNotEmpty() ||
           it.homeStationId != null ||
           it.workStationId != null ||
           it.stationCategory.isNotEmpty()

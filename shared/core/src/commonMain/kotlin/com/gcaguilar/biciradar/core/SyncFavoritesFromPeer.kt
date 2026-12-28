@@ -3,6 +3,8 @@ package com.gcaguilar.biciradar.core
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Synchronizes favorites from a paired device (e.g. phone ↔ watch).
@@ -23,9 +25,14 @@ class SyncFavoritesFromPeer(
   private val settingsRepository: SettingsRepository,
   private val changeCityUseCase: ChangeCityUseCase,
 ) {
+  private val syncMutex = Mutex()
+
   suspend fun execute() {
-    syncSelectedCityFromPeer()
-    favoritesPeerSync.syncFromPeer()
+    syncMutex.withLock {
+      settingsRepository.bootstrap()
+      syncSelectedCityFromPeer()
+      favoritesPeerSync.syncFromPeer()
+    }
   }
 
   private suspend fun syncSelectedCityFromPeer() {

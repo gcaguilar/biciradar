@@ -52,6 +52,61 @@ class FavoritesRepositoryConcurrencyTest {
     }
 
   @Test
+  fun `peer favorites from another city are ignored after reset`() =
+    runTest {
+      val dir = testDir()
+      val settings =
+        com.gcaguilar.biciradar.testutils
+          .FakeSettingsRepository(selectedCityValue = City.BARCELONA)
+      val bridge =
+        ScriptedWatchSyncBridge(
+          remote =
+            FavoritesSyncSnapshot(
+              favoriteIds = setOf("old-zaragoza"),
+              updatedAt = 10L,
+              cityId = City.ZARAGOZA.id,
+            ),
+        ) { _, _ -> }
+      val repository = createRepository(dir, bridge, settings = settings)
+      repository.bootstrap()
+
+      repository.syncFromPeer()
+
+      assertTrue(repository.favoriteIds.value.isEmpty())
+    }
+
+  @Test
+  fun `phone reset publishes city and empty favorites only after city commit`() =
+    runTest {
+      val dir = testDir()
+      val settings =
+        com.gcaguilar.biciradar.testutils
+          .FakeSettingsRepository(selectedCityValue = City.ZARAGOZA)
+      val pushed = mutableListOf<FavoritesSyncSnapshot>()
+      val bridge =
+        object : WatchSyncBridge {
+          override suspend fun pushFavorites(snapshot: FavoritesSyncSnapshot) {
+            pushed += snapshot
+          }
+
+          override suspend fun latestFavorites(): FavoritesSyncSnapshot? = null
+        }
+      val repository = createRepository(dir, bridge, settings = settings)
+      repository.bootstrap()
+      repository.toggle("old-zaragoza")
+      pushed.clear()
+
+      repository.clearForPeerCity()
+      assertTrue(pushed.isEmpty())
+      settings.setSelectedCity(City.BARCELONA)
+      repository.publishCityReset()
+
+      assertEquals(1, pushed.size)
+      assertEquals(City.BARCELONA.id, pushed.single().cityId)
+      assertTrue(pushed.single().favoriteIds.isEmpty())
+    }
+
+  @Test
   fun `timed out push is not marked pushed and is retried on peer sync`() =
     runTest {
       val dir = testDir()
@@ -327,6 +382,7 @@ class FavoritesRepositoryConcurrencyTest {
     dir: ConcurrentFavoritesTestDir,
     bridge: WatchSyncBridge,
     fileSystem: FileSystem = FileSystem.SYSTEM,
+    settings: SettingsRepository? = null,
   ): FavoritesRepositoryImpl =
     FavoritesRepositoryImpl(
       fileSystem = fileSystem,
@@ -337,6 +393,7 @@ class FavoritesRepositoryConcurrencyTest {
         },
       watchSyncBridge = bridge,
       scope = testCoroutineScope(),
+      settingsRepository = settings,
     )
 
   private fun testDir(): ConcurrentFavoritesTestDir {
