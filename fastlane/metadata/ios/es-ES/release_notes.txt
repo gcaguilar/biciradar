@@ -1,1 +1,1 @@
-Widgets y Live Activities se actualizan con avisos push; la Live Activity de vigilancia envía idioma y entorno y muestra el resultado final y la alternativa. Arranque más rápido y estaciones arregladas en más ciudades.
+Diseño Material 3 Expressive con animaciones más suaves en filtros, ajustes, patrones de uso y tarjetas de estación del mapa, con mejor contraste y accesibilidad. Los cambios de ciudad cancelan la vigilancia y los viajes anteriores y mantienen las favoritas en sintonía.

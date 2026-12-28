@@ -327,6 +327,12 @@
     <string name="changelogStartupRefreshDescription">Android e iOS pintan antes a pantalla inicial, cargan os datos locais en segundo plano e reducen recomposicións; as tarxetas manteñen animacións suaves.</string>
     <string name="changelogWearReliabilityTitle">Wear OS máis fiable</string>
     <string name="changelogWearReliabilityDescription">Carga inicial con indicador, permiso de notificacións ao vixiar, atallos que abren Preto ou Favoritas e estacións de máis cidades, incluídas as redes GBFS 3.0.</string>
+    <string name="changelogExpressiveDesignTitle">Deseño Material 3 Expressive</string>
+    <string name="changelogExpressiveDesignDescription">Os chips, despregables, listas e tarxetas usan compoñentes Material 3 Expressive con animacións ao seleccionar e ao abrir menús. Marxes, tipografía, iconas e áreas táctiles quedan unificadas en toda a app, con mellor contraste e accesibilidade.</string>
+    <string name="changelogMapFavoritesTitle">Mapa e favoritas máis claros</string>
+    <string name="changelogMapFavoritesDescription">O mapa e as tarxetas de estación teñen transicións máis suaves, accións que se axustan sen cortarse e mellor contraste. O selector de favorita, os filtros e os despregables de Ajustes abren co ancho correcto e expoñen o estado seleccionado á accesibilidade.</string>
+    <string name="changelogCitySyncFixTitle">Cambios de cidade máis seguros</string>
+    <string name="changelogCitySyncFixDescription">Ao cambiar de cidade cancélanse a vixilancia e as viaxes anteriores, límpanse as alertas e favoritas da cidade anterior e a sincronización evita recuperar datos doutra cidade.</string>
     <string name="changelogDesignRefreshTitle">Un aspecto renovado</string>
     <string name="changelogDesignRefreshDescription">Tema escuro en tons azuis, tipografía propia e tarxetas que reaccionan ao premelas, con esquinas que se axustan e unha animación suave.</string>
     <string name="changelogWatchWidgetsTitle">Máis widgets no Apple Watch</string>

@@ -1,0 +1,1 @@
+Material 3 Expressive design with smoother animations, clearer map and station cards, better accessibility, and safer city changes that keep favorites and alerts in sync.

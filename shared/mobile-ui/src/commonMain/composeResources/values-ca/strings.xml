@@ -288,6 +288,12 @@
     <string name="changelogStartupRefreshDescription">Android i iOS pinten abans la pantalla inicial, carreguen les dades locals en segon pla i redueixen recomposicions; les targetes mantenen animacions suaus.</string>
     <string name="changelogWearReliabilityTitle">Wear OS més fiable</string>
     <string name="changelogWearReliabilityDescription">Càrrega inicial amb indicador, permís de notificacions en vigilar, dreceres que obren A prop o Favorits i estacions de més ciutats, incloses les xarxes GBFS 3.0.</string>
+    <string name="changelogExpressiveDesignTitle">Disseny Material 3 Expressive</string>
+    <string name="changelogExpressiveDesignDescription">Els xips, desplegables, llistes i targetes fan servir components Material 3 Expressive amb animacions en seleccionar i obrir menús. Marges, tipografia, icones i àrees tàctils queden unificats a tota la app, amb més contrast i accessibilitat.</string>
+    <string name="changelogMapFavoritesTitle">Mapa i preferides més clars</string>
+    <string name="changelogMapFavoritesDescription">El mapa i les targetes d\'estació tenen transicions més suaus, accions que s\'ajusten sense tallar-se i millor contrast. El selector de preferida, els filtres i els desplegables d\'Ajustos s\'obren amb l\'amplada correcta i exposen l\'estat seleccionat a l\'accessibilitat.</string>
+    <string name="changelogCitySyncFixTitle">Canvis de ciutat més segurs</string>
+    <string name="changelogCitySyncFixDescription">En canviar de ciutat es cancel·len la vigilància i els viatges anteriors, es netegen les alertes i preferides de la ciutat anterior i la sincronització evita recuperar dades d\'una altra ciutat.</string>
     <string name="changelogDesignRefreshTitle">Un aspecte renovat</string>
     <string name="changelogDesignRefreshDescription">Tema fosc en tons blaus, tipografia pròpia i targetes que reaccionen en prémer-les, amb cantonades que s\'ajusten i una animació suau.</string>
     <string name="changelogWatchWidgetsTitle">Més ginys a l\'Apple Watch</string>

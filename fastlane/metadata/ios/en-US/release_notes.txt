@@ -1,1 +1,1 @@
-Widgets and Live Activities update via push updates; the monitoring Live Activity sends its locale and environment and shows the final result and alternative. Faster startup and fixed stations in more cities.
+Material 3 Expressive design with smoother animations across filters, settings, usage patterns and map station cards, plus clearer contrast and accessibility. City changes now cancel old monitoring and trips and keep favorites in sync.

@@ -326,6 +326,12 @@
     <string name="changelogStartupRefreshDescription">Android and iOS paint the first screen sooner, load local data in the background and reduce recompositions; cards keep smooth animations.</string>
     <string name="changelogWearReliabilityTitle">More reliable Wear OS</string>
     <string name="changelogWearReliabilityDescription">Loading indicator on startup, notification permission when monitoring, shortcuts that open Nearby or Favorites and fixed stations in more cities, including GBFS 3.0 networks.</string>
+    <string name="changelogExpressiveDesignTitle">Material 3 Expressive design</string>
+    <string name="changelogExpressiveDesignDescription">Chips, dropdowns, lists and cards now use Material 3 Expressive components with animated selection and menus. Spacing, typography, icons and touch targets are unified across the app with better contrast and accessibility.</string>
+    <string name="changelogMapFavoritesTitle">Clearer map and favorites</string>
+    <string name="changelogMapFavoritesDescription">The map and station cards get smoother transitions, actions that wrap instead of clipping and stronger contrast. The favorite selector, filters and settings dropdowns now open at the right width and expose selected states to accessibility services.</string>
+    <string name="changelogCitySyncFixTitle">Safer city changes</string>
+    <string name="changelogCitySyncFixDescription">Switching city cancels previous monitoring and trips, clears alerts and favorites from the old city, and keeps favorites sync from bringing back data from another city.</string>
     <string name="changelogDesignRefreshTitle">A refreshed look</string>
     <string name="changelogDesignRefreshDescription">Dark theme in deep blues, custom typography and cards that react when pressed, with corners that tighten and a smooth animation.</string>
     <string name="changelogWatchWidgetsTitle">More widgets on Apple Watch</string>

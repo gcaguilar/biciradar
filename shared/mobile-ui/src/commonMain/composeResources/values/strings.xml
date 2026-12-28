@@ -327,6 +327,12 @@
     <string name="changelogStartupRefreshDescription">Android e iOS pintan antes la pantalla inicial, cargan los datos locales en segundo plano y reducen recomposiciones; las tarjetas mantienen animaciones suaves.</string>
     <string name="changelogWearReliabilityTitle">Wear OS más fiable</string>
     <string name="changelogWearReliabilityDescription">Carga inicial con indicador, permisos de notificaciones al vigilar, atajos que abren Cerca o Favoritas y estaciones de más ciudades, incluidas las redes GBFS 3.0.</string>
+    <string name="changelogExpressiveDesignTitle">Diseño Material 3 Expressive</string>
+    <string name="changelogExpressiveDesignDescription">Chips, desplegables, listas y tarjetas usan componentes Material 3 Expressive con animaciones al seleccionar y al abrir menús. Márgenes, tipografía, iconos y áreas táctiles quedan unificados en toda la app, con mejor contraste y accesibilidad.</string>
+    <string name="changelogMapFavoritesTitle">Mapa y favoritas más claros</string>
+    <string name="changelogMapFavoritesDescription">El mapa y las tarjetas de estación tienen transiciones más suaves, acciones que se ajustan sin cortarse y mejor contraste. El selector de favorito, los filtros y los desplegables de Ajustes abren con el ancho correcto y exponen su estado seleccionado a las funciones de accesibilidad.</string>
+    <string name="changelogCitySyncFixTitle">Cambios de ciudad más seguros</string>
+    <string name="changelogCitySyncFixDescription">Al cambiar de ciudad se cancelan la vigilancia y los viajes anteriores, se limpian alertas y favoritas de la ciudad anterior y la sincronización evita recuperar datos de otra ciudad.</string>
     <string name="changelogDesignRefreshTitle">Un aspecto renovado</string>
     <string name="changelogDesignRefreshDescription">Tema oscuro en tonos azules, tipografía propia y tarjetas que reaccionan al pulsarlas, con esquinas que se ajustan y una animación suave.</string>
     <string name="changelogWatchWidgetsTitle">Más widgets en el Apple Watch</string>

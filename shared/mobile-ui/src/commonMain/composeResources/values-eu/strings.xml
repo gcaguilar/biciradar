@@ -288,6 +288,12 @@
     <string name="changelogStartupRefreshDescription">Androidek eta iOSek lehen pantaila lehenago margotzen dute, datu lokalak bigarren planoan kargatzen dituzte eta birkonposizioak gutxitzen dituzte; txartelek animazio leunak mantentzen dituzte.</string>
     <string name="changelogWearReliabilityTitle">Wear OS fidagarriagoa</string>
     <string name="changelogWearReliabilityDescription">Hasierako karga adierazlearekin, zaintzean jakinarazpen-baimena, Gertu edo Gogokoak irekitzen dituzten lasterbideak eta hiri gehiagotako geltokiak, GBFS 3.0 sareak barne.</string>
+    <string name="changelogExpressiveDesignTitle">Material 3 Expressive diseinua</string>
+    <string name="changelogExpressiveDesignDescription">Chipsek, goitibeherak, zerrendek eta txartelek Material 3 Expressive osagaiak erabiltzen dituzte, hautatzean eta menuak irekitzean animazioekin. Marjinak, tipografia, ikonoak eta ukimen-eremuak bateratu dira aplikazio osoan, kontraste eta irisgarritasun hobeekin.</string>
+    <string name="changelogMapFavoritesTitle">Mapa eta gogokoak argiago</string>
+    <string name="changelogMapFavoritesDescription">Mapak eta geltoki-txartelek trantsizio leunagoak, moztu gabe doitzen diren ekintzak eta kontraste hobea dituzte. Gogokoaren hautatzaileak, iragazkiek eta Ezarpenetako goitibeherek zabalera egokian irekitzen dira eta hautatutako egoera irisgarritasun-zerbitzuei erakusten diete.</string>
+    <string name="changelogCitySyncFixTitle">Hiri-aldaketak seguruago</string>
+    <string name="changelogCitySyncFixDescription">Hiriz aldatzean aurreko zaintza eta bidaiak bertan behera uzten dira, aurreko hiriko alertak eta gogokoak garbitzen dira, eta sinkronizazioak beste hiri bateko datuak berreskuratzea eragozten du.</string>
     <string name="changelogDesignRefreshTitle">Itxura berritua</string>
     <string name="changelogDesignRefreshDescription">Gai iluna urdin-tonuetan, tipografia propioa eta sakatzean erreakzionatzen duten txartelak, ertzak doitzen direla eta animazio leun batekin.</string>
     <string name="changelogWatchWidgetsTitle">Widget gehiago Apple Watch-ean</string>

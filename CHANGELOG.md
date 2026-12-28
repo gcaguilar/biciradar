@@ -5,6 +5,39 @@ usuario (también se refleja en `ChangelogCatalog`, en las notas de Play y en la
 notas de la App Store). Las secciones **Release** y **CI** documentan los cambios
 internos de empaquetado, versionado y automatización que acompañan a la versión.
 
+## 0.26.1
+
+`versionName` 0.26.1 · Android `29570240` · Apple `29570240` · Wear OS `29570239`
+(0.26.0, sin cambios) · `BUILD_NUMBER` 2166.
+
+### App
+
+- **Diseño Material 3 Expressive**: chips, desplegables, listas, tarjetas y
+  badges usan componentes Material 3 Expressive con animaciones al seleccionar y
+  al abrir menús. Se unifican márgenes, tipografía, iconos y áreas táctiles en
+  toda la app, con mejor contraste y accesibilidad.
+- **Mapa, estaciones y viaje**: tarjetas de estación y selector de destino
+  rediseñados, animaciones con `MotionScheme`, acciones que se ajustan sin
+  cortarse y mejor contraste en la tarjeta del mapa. El selector de favorito, los
+  filtros y los desplegables de Ajustes abren con el ancho correcto y exponen su
+  estado seleccionado.
+- **Ciudad y favoritas**: al cambiar de ciudad se cancelan vigilancia y viajes
+  anteriores, se limpian alertas y favoritas de la ciudad anterior y la
+  sincronización entre dispositivos ignora datos de otra ciudad.
+- **Estabilidad y rendimiento**: cargas de estaciones y búsquedas deduplicadas,
+  actualizaciones de estado atómicas para favoritas, alertas, rutinas y
+  vigilancia, marcadores de mapa reutilizados y actualizaciones flexibles de Play
+  sin bloquear la interfaz.
+
+### Release
+
+- Android y Apple suben a `29570240` (`versionName` 0.26.1) tomando como base el
+  último código usado, `29570239` de la reedición Wear OS; Wear OS permanece en
+  `29570239` / 0.26.0. `BUILD_NUMBER` = `29570240 - 29568074` = 2166.
+- Notas de Play para `29570240` en es y en, y notas de App Store 0.26.1 en es y
+  en. Entrada `0.26.1` en `ChangelogCatalog` con textos en es, en, ca, gl y eu y
+  prueba de orden actualizada.
+
 ## 0.26.0 · reedición solo Wear OS
 
 `versionName` 0.26.0 · Wear OS `29570239`. Android `29570237`, Apple `29570237`
