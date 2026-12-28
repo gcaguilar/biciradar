@@ -1,19 +1,23 @@
 package com.gcaguilar.biciradar.mobileui.components.map
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -70,6 +74,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param onQuickRoute Callback al pedir ruta rápida
  * @param onDismiss Callback al cerrar la tarjeta
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StationDetailBottomSheet(
   station: Station,
@@ -110,9 +115,9 @@ internal fun StationDetailBottomSheet(
     onDismiss = onDismiss,
   ) {
     // Botones de acción
-    Row(
-      modifier = Modifier.horizontalScroll(rememberScrollState()),
+    FlowRow(
       horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
     ) {
       RoutePill(
         label = stringResource(Res.string.route),
@@ -132,9 +137,10 @@ internal fun StationDetailBottomSheet(
         OutlineActionPill(
           label = if (isFavorite) stringResource(Res.string.saved) else stringResource(Res.string.save),
           tint = c.onAccent,
-          borderTint = c.onAccent.copy(alpha = 0.32f),
+          borderTint = c.onAccent.copy(alpha = BiziAlpha.borderStrong),
           onClick = onFavoriteToggle,
           modifier = Modifier.testTag(BiziTestTags.StationSheetSave),
+          icon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
         )
       }
       OutlineActionPill(
@@ -146,7 +152,7 @@ internal fun StationDetailBottomSheet(
           ) {
             c.red.copy(alpha = 0.16f)
           } else {
-            c.onAccent.copy(alpha = 0.32f)
+            c.onAccent.copy(alpha = BiziAlpha.borderStrong)
           },
         onClick = { onOpenStationDetails(station) },
         modifier = Modifier.testTag(BiziTestTags.StationSheetDetails),
@@ -169,6 +175,7 @@ internal fun StationDetailBottomSheet(
  * @param onDismiss Callback de cierre; si es null no se muestra el icono de cerrar
  * @param actions Contenido de la fila inferior de acciones
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun StationDetailCard(
   station: Station,
@@ -182,10 +189,13 @@ internal fun StationDetailCard(
 ) {
   val c = LocalBiziColors.current
   val overlayTitle = if (mobilePlatform == MobileUiPlatform.IOS) c.ink else c.onAccent
-  val overlayBody = if (mobilePlatform == MobileUiPlatform.IOS) c.muted else c.onAccent.copy(alpha = 0.84f)
+  val overlayBody = if (mobilePlatform == MobileUiPlatform.IOS) c.muted else c.onAccent
 
   BiziCard(
-    modifier = modifier,
+    modifier =
+      modifier.animateContentSize(
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+      ),
     containerColor = if (mobilePlatform == MobileUiPlatform.IOS) c.surface else c.red,
     borderColor =
       if (mobilePlatform == MobileUiPlatform.IOS) {
@@ -209,7 +219,7 @@ internal fun StationDetailCard(
         Text(
           text = headerLabel,
           color = if (mobilePlatform == MobileUiPlatform.IOS) c.red else overlayBody,
-          style = MaterialTheme.typography.bodySmall,
+          style = MaterialTheme.typography.labelMedium,
         )
         if (onDismiss != null) {
           // Default IconButton keeps the 48dp touch target.
@@ -303,7 +313,9 @@ private fun StationAlertsMarker(
   onClick: () -> Unit,
 ) {
   val c = LocalBiziColors.current
-  val tint = if (mobilePlatform == MobileUiPlatform.IOS) c.red else c.onAccent
+  val onColoredCard = mobilePlatform != MobileUiPlatform.IOS
+  val contentTint = c.red
+  val containerColor = if (onColoredCard) c.onAccent else contentTint.copy(alpha = BiziAlpha.tintMedium)
   val description =
     stringResource(Res.string.savedPlaceAlertsBellFor, stationName) + ", " + stationAlertCountLabel(count)
   Row(
@@ -311,7 +323,7 @@ private fun StationAlertsMarker(
       Modifier
         .minimumInteractiveComponentSize()
         .clip(CircleShape)
-        .background(tint.copy(alpha = BiziAlpha.tintMedium))
+        .background(containerColor)
         .clickable(onClick = onClick)
         .padding(horizontal = BiziSpacing.rowGap, vertical = BiziSpacing.extraSmall)
         .semantics { contentDescription = description }
@@ -322,9 +334,9 @@ private fun StationAlertsMarker(
     Icon(
       Icons.Rounded.Notifications,
       contentDescription = null,
-      tint = tint,
+      tint = contentTint,
       modifier = Modifier.size(BiziIconSize.small),
     )
-    Text(stationAlertCountLabel(count), style = MaterialTheme.typography.labelSmall, color = tint)
+    Text(stationAlertCountLabel(count), style = MaterialTheme.typography.labelMedium, color = contentTint)
   }
 }

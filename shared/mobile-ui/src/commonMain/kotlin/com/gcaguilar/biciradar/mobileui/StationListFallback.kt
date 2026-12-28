@@ -147,6 +147,7 @@ internal fun StationListFallback(
           ) { station ->
             val highlighted = station.id == highlightedStationId
             StationListItem(
+              modifier = Modifier.animateItem(),
               station = station,
               highlighted = highlighted,
               stationSnippet = stationSnippet,
@@ -167,10 +168,11 @@ private fun StationListItem(
   stationSnippet: (Station) -> String,
   onStationSelected: (Station) -> Unit,
   colors: BiziColors,
+  modifier: Modifier = Modifier,
 ) {
   Surface(
     onClick = { onStationSelected(station) },
-    modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.stationRow(station.id)),
+    modifier = modifier.fillMaxWidth().testTag(BiziTestTags.stationRow(station.id)),
     shape = LocalBiziCardShape.current,
     color = if (highlighted) colors.red.copy(alpha = BiziAlpha.tintSubtle) else colors.surface,
     border =

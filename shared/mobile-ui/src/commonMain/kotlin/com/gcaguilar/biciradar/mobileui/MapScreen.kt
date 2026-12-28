@@ -1,11 +1,13 @@
 package com.gcaguilar.biciradar.mobileui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,7 +47,7 @@ import com.gcaguilar.biciradar.mobileui.viewmodel.MapUiState
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 internal fun MapScreen(
   state: MapUiState,
   mobilePlatform: MobileUiPlatform,
@@ -60,7 +64,7 @@ internal fun MapScreen(
   onToggleFilter: (MapFilter, Set<MapFilter>) -> Unit,
   paddingValues: PaddingValues,
 ) {
-  val nearestStation = state.nearestSelection.highlightedStation
+  val motion = MaterialTheme.motionScheme
   Box(
     modifier =
       Modifier
@@ -86,7 +90,8 @@ internal fun MapScreen(
         Modifier
           .align(Alignment.TopCenter)
           .fillMaxWidth()
-          .padding(horizontal = BiziSpacing.screenPadding, vertical = BiziSpacing.screenPadding),
+          .padding(horizontal = BiziSpacing.screenPadding, vertical = BiziSpacing.screenPadding)
+          .animateContentSize(animationSpec = motion.defaultSpatialSpec()),
       verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
     ) {
       MapSearchBar(
@@ -103,7 +108,11 @@ internal fun MapScreen(
         )
       }
       // Over the map only a problem is worth the space: "updated X min ago" is noise when fresh.
-      if (state.dataFreshness != DataFreshness.Fresh) {
+      AnimatedVisibility(
+        visible = state.dataFreshness != DataFreshness.Fresh && !state.loading,
+        enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),
+        exit = fadeOut(motion.fastEffectsSpec()) + shrinkVertically(motion.fastSpatialSpec()),
+      ) {
         DataFreshnessBanner(
           freshness = state.dataFreshness,
           lastUpdatedEpoch = state.lastUpdatedEpoch,
@@ -121,34 +130,42 @@ internal fun MapScreen(
           .align(Alignment.Center)
           .padding(horizontal = BiziSpacing.screenPadding),
       visible = state.errorMessage != null || (!state.loading && state.stations.isEmpty()),
-      enter = fadeIn(animationSpec = tween(180)) + expandVertically(animationSpec = tween(180)),
-      exit = fadeOut(animationSpec = tween(120)) + shrinkVertically(animationSpec = tween(120)),
+      enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),
+      exit = fadeOut(motion.fastEffectsSpec()) + shrinkVertically(motion.fastSpatialSpec()),
       label = "map-centered-feedback",
     ) {
-      if (state.errorMessage != null) {
-        EmptyStatePlaceholder(
-          title = stringResource(Res.string.mapUpdateFailed),
-          description = state.errorMessage,
-          primaryAction = stringResource(Res.string.retry),
-          onPrimaryAction = onRetry,
-        )
-      } else {
-        EmptyStatePlaceholder(
-          title =
-            if (state.searchQuery.isBlank()) {
-              stringResource(Res.string.mapNoStationsOnScreen)
-            } else {
-              stringResource(Res.string.mapNoStations)
-            },
-          description =
-            if (state.searchQuery.isBlank()) {
-              stringResource(Res.string.mapLocationFallbackDescription)
-            } else {
-              stringResource(Res.string.mapTryAnotherQuery)
-            },
-          primaryAction = stringResource(Res.string.loadStations),
-          onPrimaryAction = onRetry,
-        )
+      AnimatedContent(
+        targetState = state.errorMessage,
+        transitionSpec = {
+          fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())
+        },
+        label = "map-feedback-content",
+      ) { errorMessage ->
+        if (errorMessage != null) {
+          EmptyStatePlaceholder(
+            title = stringResource(Res.string.mapUpdateFailed),
+            description = errorMessage,
+            primaryAction = stringResource(Res.string.retry),
+            onPrimaryAction = onRetry,
+          )
+        } else {
+          EmptyStatePlaceholder(
+            title =
+              if (state.searchQuery.isBlank()) {
+                stringResource(Res.string.mapNoStationsOnScreen)
+              } else {
+                stringResource(Res.string.mapNoStations)
+              },
+            description =
+              if (state.searchQuery.isBlank()) {
+                stringResource(Res.string.mapLocationFallbackDescription)
+              } else {
+                stringResource(Res.string.mapTryAnotherQuery)
+              },
+            primaryAction = stringResource(Res.string.loadStations),
+            onPrimaryAction = onRetry,
+          )
+        }
       }
     }
 
@@ -169,8 +186,8 @@ internal fun MapScreen(
         AnimatedVisibility(
           visible = state.selectedMapStation != null && !state.isCardDismissed,
           modifier = Modifier.weight(1f),
-          enter = fadeIn(animationSpec = tween(220)) + expandVertically(animationSpec = tween(220)),
-          exit = fadeOut(animationSpec = tween(140)) + shrinkVertically(animationSpec = tween(140)),
+          enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),
+          exit = fadeOut(motion.fastEffectsSpec()) + shrinkVertically(motion.fastSpatialSpec()),
           label = "map-selected-station-overlay",
         ) {
           state.selectedMapStation?.let { station ->

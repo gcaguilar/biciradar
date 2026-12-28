@@ -27,16 +27,28 @@ internal fun RoutePill(
   icon: ImageVector = Icons.AutoMirrored.Rounded.DirectionsBike,
 ) {
   val c = LocalBiziColors.current
-  val pillColor = if (onDarkBackground) c.onAccent else c.blue
-  // An action, not a toggle: it stays in the unselected (full pill) shape.
+  val contentColorOnSurface = if (onDarkBackground) c.red else c.blue
+  // An action, not a toggle: it stays in the unselected (full pill) shape. On the
+  // coloured map card the pill is solid onAccent with primary-coloured content so text
+  // and icon keep AA contrast over the brand blue surface.
   BiziSelectableChip(
     selected = false,
     onClick = onClick,
     modifier = modifier,
-    tint = pillColor,
-    unselectedContainerColor = if (onDarkBackground) c.onAccent.copy(alpha = 0.14f) else c.blue.copy(alpha = 0.08f),
-    unselectedBorderColor = if (onDarkBackground) c.onAccent.copy(alpha = 0.32f) else c.blue.copy(alpha = 0.16f),
-    unselectedContentColor = pillColor,
+    tint = contentColorOnSurface,
+    unselectedContainerColor =
+      if (onDarkBackground) {
+        c.onAccent
+      } else {
+        c.blue.copy(alpha = 0.08f)
+      },
+    unselectedBorderColor =
+      if (onDarkBackground) {
+        c.onAccent
+      } else {
+        c.blue.copy(alpha = BiziAlpha.selectedBorder)
+      },
+    unselectedContentColor = contentColorOnSurface,
   ) { contentColor ->
     Icon(
       imageVector = icon,
@@ -84,6 +96,7 @@ internal fun OutlineActionPill(
   borderTint: Color,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
+  icon: ImageVector? = null,
 ) {
   BiziSelectableChip(
     selected = false,
@@ -96,7 +109,15 @@ internal fun OutlineActionPill(
     unselectedBorderColor = borderTint,
     selectedContentColor = tint,
     unselectedContentColor = tint,
-  ) {
+  ) { contentColor ->
+    icon?.let {
+      Icon(
+        imageVector = it,
+        contentDescription = null,
+        tint = contentColor,
+        modifier = Modifier.size(BiziIconSize.small),
+      )
+    }
     Text(
       label,
       color = tint,
