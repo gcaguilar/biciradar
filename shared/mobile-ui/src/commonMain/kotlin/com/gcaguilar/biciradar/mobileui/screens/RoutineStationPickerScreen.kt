@@ -25,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
@@ -40,6 +39,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinePickMap
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinePickSearch
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routineSearchStation
 import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.ChoiceGroup
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
@@ -83,7 +83,6 @@ internal fun RoutineStationPickerScreen(
           Text(
             text = stringResource(Res.string.routineAddStation),
             style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
           )
         },
         navigationIcon = {
@@ -124,14 +123,14 @@ internal fun RoutineStationPickerScreen(
               Modifier
                 .align(Alignment.TopCenter)
                 .responsiveContentWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(BiziSpacing.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
           ) {
             PickerModeChips(mode = mode, onModeChange = onModeChange)
             BiziCard {
               Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(BiziSpacing.cardPadding),
+                verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
               ) {
                 StationSearchField(
                   mobilePlatform = mobilePlatform,
@@ -150,7 +149,7 @@ internal fun RoutineStationPickerScreen(
                   } else {
                     LazyColumn(
                       modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp),
-                      verticalArrangement = Arrangement.spacedBy(8.dp),
+                      verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
                     ) {
                       items(state.filteredStations, key = { it.id }) { station ->
                         StationPickerRow(
@@ -173,8 +172,8 @@ internal fun RoutineStationPickerScreen(
               Modifier
                 .fillMaxSize()
                 .responsivePageWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(BiziSpacing.screenPadding),
+            verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
           ) {
             PickerModeChips(mode = mode, onModeChange = onModeChange)
 
@@ -215,7 +214,7 @@ internal fun RoutineStationPickerScreen(
               )
             } else {
               LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
               ) {
                 items(stations, key = { it.id }) { station ->
                   StationPickerRow(

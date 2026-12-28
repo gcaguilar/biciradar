@@ -22,11 +22,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.appName
+import com.gcaguilar.biciradar.mobileui.BiziIconSize
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import org.jetbrains.compose.resources.stringResource
@@ -78,9 +79,9 @@ fun MobileNavigationRail(
 private fun RailHeader() {
   val colors = LocalBiziColors.current
   Column(
-    modifier = Modifier.padding(bottom = 20.dp),
+    modifier = Modifier.padding(bottom = BiziSpacing.extraLarge),
     horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(8.dp),
+    verticalArrangement = Arrangement.spacedBy(BiziSpacing.small),
   ) {
     Surface(
       shape = MaterialShapes.Cookie9Sided.toShape(),
@@ -90,7 +91,7 @@ private fun RailHeader() {
         imageVector = Icons.AutoMirrored.Rounded.DirectionsBike,
         contentDescription = null,
         tint = colors.onAccent,
-        modifier = Modifier.padding(12.dp).size(22.dp),
+        modifier = Modifier.padding(BiziSpacing.medium).size(BiziIconSize.large),
       )
     }
     Text(

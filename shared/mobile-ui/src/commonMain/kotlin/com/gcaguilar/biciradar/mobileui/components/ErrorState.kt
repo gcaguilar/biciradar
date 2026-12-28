@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -18,7 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import com.gcaguilar.biciradar.mobileui.BiziIconSize
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 
 @Composable
@@ -35,14 +35,13 @@ internal fun ErrorState(
     modifier =
       modifier
         .fillMaxWidth()
-        .padding(24.dp),
+        .padding(BiziSpacing.screenPadding),
     horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(16.dp),
+    verticalArrangement = Arrangement.spacedBy(BiziSpacing.sectionGap),
   ) {
     Text(
       text = title,
       style = MaterialTheme.typography.titleLarge,
-      fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
       color = LocalBiziColors.current.ink,
       textAlign = TextAlign.Center,
     )
@@ -52,14 +51,14 @@ internal fun ErrorState(
       color = LocalBiziColors.current.muted,
       textAlign = TextAlign.Center,
     )
-    Spacer(modifier = Modifier.height(8.dp))
+    Spacer(modifier = Modifier.size(BiziSpacing.small))
     if (primaryAction != null && onPrimaryAction != null) {
       Button(
         onClick = onPrimaryAction,
         modifier = Modifier.fillMaxWidth(),
       ) {
-        Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(modifier = Modifier.size(8.dp))
+        Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.size(BiziIconSize.medium))
+        Spacer(modifier = Modifier.size(BiziSpacing.inlineGap))
         Text(primaryAction)
       }
     }

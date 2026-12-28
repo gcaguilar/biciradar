@@ -14,9 +14,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.refreshStations
+import com.gcaguilar.biciradar.mobileui.BiziIconSize
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import org.jetbrains.compose.resources.stringResource
 
@@ -48,7 +48,7 @@ internal fun RefreshButtonWithCountdown(
     ) {
       if (loading) {
         // Same 24dp slot as the icon, so the countdown below doesn't jump.
-        LoadingIndicator(modifier = Modifier.size(24.dp))
+        LoadingIndicator(modifier = Modifier.size(BiziIconSize.large))
       } else {
         Icon(Icons.Rounded.Sync, contentDescription = stringResource(Res.string.refreshStations))
       }

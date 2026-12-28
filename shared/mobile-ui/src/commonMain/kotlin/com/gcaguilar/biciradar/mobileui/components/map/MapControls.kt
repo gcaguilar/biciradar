@@ -2,19 +2,18 @@ package com.gcaguilar.biciradar.mobileui.components.map
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.mapMyLocation
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import org.jetbrains.compose.resources.stringResource
@@ -33,7 +32,7 @@ internal fun MapControls(
 ) {
   Column(
     modifier = modifier,
-    verticalArrangement = Arrangement.spacedBy(8.dp),
+    verticalArrangement = Arrangement.spacedBy(BiziSpacing.small),
   ) {
     MapRecenterButton(
       enabled = enabled,
@@ -48,20 +47,22 @@ private fun MapRecenterButton(
   onClick: () -> Unit,
 ) {
   val c = LocalBiziColors.current
-  Surface(
+  FilledTonalIconButton(
     onClick = onClick,
     modifier = Modifier.testTag(BiziTestTags.MapRecenter),
     enabled = enabled,
     shape = CircleShape,
-    color = c.surface.copy(alpha = if (enabled) 0.96f else 0.88f),
-    tonalElevation = 4.dp,
-    shadowElevation = 6.dp,
+    colors =
+      IconButtonDefaults.filledTonalIconButtonColors(
+        containerColor = c.surface,
+        contentColor = c.green,
+        disabledContainerColor = c.surface.copy(alpha = 0.88f),
+        disabledContentColor = c.muted,
+      ),
   ) {
     Icon(
       imageVector = Icons.Rounded.MyLocation,
       contentDescription = stringResource(Res.string.mapMyLocation),
-      tint = if (enabled) c.green else c.muted,
-      modifier = Modifier.padding(14.dp).size(22.dp),
     )
   }
 }

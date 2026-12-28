@@ -11,8 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.DEFAULT_LOW_AVAILABILITY_THRESHOLD
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.core.TripMode
@@ -21,6 +19,8 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.bikes
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.distance
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.slots
+import com.gcaguilar.biciradar.mobileui.BiziAlpha
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import org.jetbrains.compose.resources.stringResource
 
@@ -33,7 +33,7 @@ internal fun StationMetrics(
   val colors = LocalBiziColors.current
   val error = MaterialTheme.colorScheme.error
   val bikeTint = MaterialTheme.colorScheme.primary
-  Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+  Row(horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap)) {
     StationMetric(
       modifier = Modifier.weight(1f),
       label = stringResource(Res.string.bikes),
@@ -70,14 +70,15 @@ private fun StationMetric(
   Column(
     modifier =
       modifier
-        .background(tint.copy(alpha = if (highlighted) 0.18f else 0.09f), MaterialTheme.shapes.medium)
-        .padding(horizontal = 4.dp, vertical = 6.dp),
+        .background(
+          tint.copy(alpha = if (highlighted) BiziAlpha.tintMedium else BiziAlpha.tintSubtle),
+          MaterialTheme.shapes.medium,
+        ).padding(horizontal = BiziSpacing.extraSmall, vertical = BiziSpacing.small),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     Text(
       text = value,
       style = MaterialTheme.typography.titleLarge,
-      fontWeight = if (highlighted) FontWeight.Bold else FontWeight.SemiBold,
       color = MaterialTheme.colorScheme.onSurface,
     )
     Text(label, style = MaterialTheme.typography.labelMedium, color = tint)

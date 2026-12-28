@@ -7,11 +7,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 
@@ -48,11 +48,11 @@ internal fun StationMapMarker(
 
   // Tamaño basado en si está destacado
   val size = if (isHighlighted) 44.dp else 36.dp
-  val strokeWidth = if (isHighlighted) 3.dp else 2.dp
 
   Box(
     modifier =
       modifier
+        .minimumInteractiveComponentSize()
         .size(size)
         .clip(CircleShape)
         .background(if (isFavorite) c.purple else markerColor)
@@ -63,7 +63,6 @@ internal fun StationMapMarker(
       text = bikesAvailable.toString(),
       color = c.onAccent,
       style = MaterialTheme.typography.labelMedium,
-      fontWeight = FontWeight.Bold,
     )
   }
 }
@@ -86,6 +85,7 @@ internal fun StationDotMarker(
   Box(
     modifier =
       modifier
+        .minimumInteractiveComponentSize()
         .size(size)
         .clip(CircleShape)
         .background(c.red)

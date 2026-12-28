@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,9 +18,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.deleteFavorite
+import com.gcaguilar.biciradar.mobileui.BiziIconSize
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.LocalBiziCardShape
 import org.jetbrains.compose.resources.stringResource
 
@@ -39,25 +40,25 @@ internal fun FavoriteDismissBackground(progressProvider: () -> Float) {
   Box(
     modifier =
       Modifier
-        .fillMaxWidth()
+        .fillMaxSize()
         .clip(LocalBiziCardShape.current)
         .drawBehind {
           val clampedProgress = progressProvider().coerceIn(0f, 1f)
           drawRect(container.copy(alpha = 0.45f + (0.55f * clampedProgress)))
-        }.padding(horizontal = 20.dp, vertical = 12.dp),
+        }.padding(horizontal = BiziSpacing.extraLarge, vertical = BiziSpacing.medium),
     contentAlignment = Alignment.CenterEnd,
   ) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
     ) {
       Icon(
         imageVector = Icons.Rounded.Delete,
         contentDescription = null,
         tint = content,
-        modifier = Modifier.size(24.dp),
+        modifier = Modifier.size(BiziIconSize.large),
       )
-      Spacer(modifier = Modifier.width(4.dp))
+      Spacer(modifier = Modifier.width(BiziSpacing.extraSmall))
       Text(
         text = stringResource(Res.string.deleteFavorite),
         style = MaterialTheme.typography.labelLarge,

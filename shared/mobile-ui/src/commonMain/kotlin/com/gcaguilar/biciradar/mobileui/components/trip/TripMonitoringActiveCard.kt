@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -24,7 +22,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.TripMonitoringState
@@ -35,6 +32,8 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.monitoringChecksEve
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.remainingTimeLabel
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.stopMonitoring
 import com.gcaguilar.biciradar.mobileui.BiziAlpha
+import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.BiziIconSize
 import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import org.jetbrains.compose.resources.stringResource
@@ -56,29 +55,28 @@ internal fun TripMonitoringActiveCard(
   val seconds = remaining % 60
   val progress = if (total > 0) remaining.toFloat() / total.toFloat() else 0f
 
-  Card(
+  BiziCard(
     modifier = modifier,
-    colors = CardDefaults.cardColors(containerColor = c.red.copy(alpha = 0.07f)),
-    border = BorderStroke(1.dp, c.red.copy(alpha = BiziAlpha.selectedBorder)),
+    containerColor = c.red.copy(alpha = BiziAlpha.tintSubtle),
+    borderColor = c.red.copy(alpha = BiziAlpha.selectedBorder),
   ) {
     Column(
-      modifier = Modifier.padding(BiziSpacing.screenPadding),
-      verticalArrangement = Arrangement.spacedBy(BiziSpacing.large),
+      modifier = Modifier.padding(BiziSpacing.cardPadding),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
     ) {
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(BiziSpacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
       ) {
         // Activity cue ("checking now"); the remaining time is shown once, by the bar below.
         LoadingIndicator(
-          modifier = Modifier.size(32.dp),
+          modifier = Modifier.size(BiziIconSize.extraLarge),
           color = c.red,
         )
         Column {
           Text(
             stringResource(Res.string.monitoringActive),
             style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
             color = c.red,
           )
           Text(
@@ -91,7 +89,7 @@ internal fun TripMonitoringActiveCard(
       Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(BiziSpacing.small),
+        verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
       ) {
         Text(
           text = stringResource(Res.string.remainingTimeLabel).uppercase(),
@@ -102,7 +100,7 @@ internal fun TripMonitoringActiveCard(
         Text(
           text = "${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}",
           // Tabular figures keep the countdown from shifting width every second.
-          style = MaterialTheme.typography.displaySmallEmphasized.copy(fontFeatureSettings = "tnum"),
+          style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
           color = c.red,
           textAlign = TextAlign.Center,
         )
@@ -111,7 +109,7 @@ internal fun TripMonitoringActiveCard(
           modifier =
             Modifier
               .fillMaxWidth()
-              .padding(top = BiziSpacing.xSmall),
+              .padding(top = BiziSpacing.extraSmall),
           color = c.red,
           trackColor = c.red.copy(alpha = BiziAlpha.accentTrack),
         )
@@ -129,8 +127,8 @@ internal fun TripMonitoringActiveCard(
         border = BorderStroke(1.dp, c.red),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = c.red),
       ) {
-        Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(BiziSpacing.small))
+        Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(BiziIconSize.medium))
+        Spacer(Modifier.width(BiziSpacing.inlineGap))
         Text(stringResource(Res.string.stopMonitoring))
       }
     }

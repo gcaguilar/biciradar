@@ -1,32 +1,27 @@
 package com.gcaguilar.biciradar.mobileui.components
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Navigation
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.SEARCH_RADIUS_OPTIONS_METERS
 import com.gcaguilar.biciradar.core.formatDistance
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SearchRadiusSelector(
   selectedRadiusMeters: Int,
@@ -35,34 +30,40 @@ internal fun SearchRadiusSelector(
 ) {
   val colors = LocalBiziColors.current
   var expanded by remember { mutableStateOf(false) }
-  Box(modifier = modifier) {
-    OutlinedButton(
-      onClick = { expanded = true },
-      modifier = Modifier.fillMaxWidth(),
-      border = BorderStroke(1.dp, colors.panel),
-      colors = ButtonDefaults.outlinedButtonColors(containerColor = colors.surface),
-    ) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Text(
-          text = formatDistance(selectedRadiusMeters),
-          color = colors.ink,
-        )
-        Icon(
-          imageVector = Icons.Rounded.Navigation,
-          contentDescription = null,
-          tint = colors.red,
-        )
-      }
-    }
+  ExposedDropdownMenuBox(
+    expanded = expanded,
+    onExpandedChange = { expanded = it },
+    modifier = modifier,
+  ) {
+    OutlinedTextField(
+      value = formatDistance(selectedRadiusMeters),
+      onValueChange = {},
+      readOnly = true,
+      singleLine = true,
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+      shape = MaterialTheme.shapes.extraLarge,
+      trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+      colors =
+        OutlinedTextFieldDefaults.colors(
+          focusedContainerColor = colors.surface,
+          unfocusedContainerColor = colors.surface,
+          focusedBorderColor = colors.red,
+          unfocusedBorderColor = colors.panel,
+          focusedTextColor = colors.ink,
+          unfocusedTextColor = colors.ink,
+          focusedTrailingIconColor = colors.red,
+          unfocusedTrailingIconColor = colors.muted,
+        ),
+    )
 
-    DropdownMenu(
+    ExposedDropdownMenu(
       expanded = expanded,
       onDismissRequest = { expanded = false },
-      modifier = Modifier.background(colors.surface),
+      shape = MaterialTheme.shapes.large,
+      containerColor = colors.surface,
     ) {
       SEARCH_RADIUS_OPTIONS_METERS.forEach { radius ->
         DropdownMenuItem(
@@ -70,7 +71,6 @@ internal fun SearchRadiusSelector(
             Text(
               text = formatDistance(radius),
               color = if (radius == selectedRadiusMeters) colors.red else colors.ink,
-              fontWeight = if (radius == selectedRadiusMeters) FontWeight.SemiBold else FontWeight.Normal,
             )
           },
           onClick = {

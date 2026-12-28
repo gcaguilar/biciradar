@@ -4,7 +4,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.home
 import com.gcaguilar.biciradar.mobileui.BiziAlpha
@@ -37,14 +36,12 @@ internal fun SavedPlacePill(
     unselectedBorderColor = LocalBiziColors.current.panel,
     selectedContentColor = tint,
     unselectedContentColor = tint,
-    selectedScale = 1f,
-    unselectedScale = 0.97f,
+    toggleable = true,
   ) {
     Text(
       text = label,
       color = tint,
       style = MaterialTheme.typography.labelMedium,
-      fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
     )
   }
 }

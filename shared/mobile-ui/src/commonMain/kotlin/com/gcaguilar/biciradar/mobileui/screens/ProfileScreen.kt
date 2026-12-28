@@ -1,5 +1,11 @@
 package com.gcaguilar.biciradar.mobileui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,24 +17,31 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Navigation
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,9 +51,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.City
 import com.gcaguilar.biciradar.core.PreferredMapApp
@@ -121,13 +137,14 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.shortcutsReviewComm
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.system
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.viewWhatsNew
 import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.BiziIconSize
 import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
+import com.gcaguilar.biciradar.mobileui.ChoiceGroup
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import com.gcaguilar.biciradar.mobileui.components.BiziLoadingIndicator
 import com.gcaguilar.biciradar.mobileui.components.SearchRadiusSelector
-import com.gcaguilar.biciradar.mobileui.components.buttons.RadiusSelectionButton
 import com.gcaguilar.biciradar.mobileui.components.cards.BiziSectionCard
 import com.gcaguilar.biciradar.mobileui.pageBackgroundColor
 import com.gcaguilar.biciradar.mobileui.responsivePageWidth
@@ -180,11 +197,10 @@ internal fun ProfileScreen(
       verticalArrangement = Arrangement.spacedBy(BiziSpacing.screenPadding),
     ) {
       item {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.tightGap)) {
           Text(
             text = stringResource(Res.string.settings),
             style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
           )
           Text(
             text = stringResource(Res.string.profileSubtitle),
@@ -201,7 +217,7 @@ internal fun ProfileScreen(
             actionLabel = stringResource(Res.string.profileSetupCardAction),
             onAction = onOpenOnboarding,
             actionTestTag = "profile_setup_continue",
-            contentSpacing = BiziSpacing.medium,
+            contentSpacing = BiziSpacing.small,
           )
         }
       }
@@ -228,10 +244,10 @@ internal fun ProfileScreen(
               ) {
                 if (state.authLogoutInProgress) {
                   BiziLoadingIndicator(
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(BiziIconSize.small),
                     color = LocalBiziColors.current.red,
                   )
-                  Spacer(modifier = Modifier.width(BiziSpacing.medium))
+                  Spacer(modifier = Modifier.width(BiziSpacing.inlineGap))
                 }
                 Text(stringResource(Res.string.accountSignOutAction))
               }
@@ -265,10 +281,10 @@ internal fun ProfileScreen(
               ) {
                 if (state.authLoginInProgress) {
                   BiziLoadingIndicator(
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(BiziIconSize.medium),
                     color = LocalBiziColors.current.onAccent,
                   )
-                  Spacer(modifier = Modifier.width(BiziSpacing.medium))
+                  Spacer(modifier = Modifier.width(BiziSpacing.inlineGap))
                 }
                 Text(stringResource(Res.string.accountSignInAction))
               }
@@ -313,26 +329,24 @@ internal fun ProfileScreen(
             label = stringResource(Res.string.appearance),
             description = stringResource(Res.string.appearanceDescription),
           ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(BiziSpacing.xLarge)) {
-              RadiusSelectionButton(
-                modifier = Modifier.weight(1f).testTag("profile_theme_system"),
-                selected = state.themePreference == ThemePreference.System,
-                label = stringResource(Res.string.system),
-                onClick = { onThemePreferenceSelected(ThemePreference.System) },
-              )
-              RadiusSelectionButton(
-                modifier = Modifier.weight(1f).testTag("profile_theme_light"),
-                selected = state.themePreference == ThemePreference.Light,
-                label = stringResource(Res.string.light),
-                onClick = { onThemePreferenceSelected(ThemePreference.Light) },
-              )
-              RadiusSelectionButton(
-                modifier = Modifier.weight(1f).testTag("profile_theme_dark"),
-                selected = state.themePreference == ThemePreference.Dark,
-                label = stringResource(Res.string.dark),
-                onClick = { onThemePreferenceSelected(ThemePreference.Dark) },
-              )
-            }
+            val themeOptions =
+              listOf(ThemePreference.System, ThemePreference.Light, ThemePreference.Dark)
+            ChoiceGroup(
+              options =
+                listOf(
+                  stringResource(Res.string.system),
+                  stringResource(Res.string.light),
+                  stringResource(Res.string.dark),
+                ),
+              selectedIndex = themeOptions.indexOf(state.themePreference),
+              onSelect = { index -> onThemePreferenceSelected(themeOptions[index]) },
+              testTags =
+                listOf(
+                  "profile_theme_system",
+                  "profile_theme_light",
+                  "profile_theme_dark",
+                ),
+            )
           }
           if (mobilePlatform == MobileUiPlatform.IOS && state.canSelectGoogleMapsInIos) {
             SettingsDivider()
@@ -340,20 +354,18 @@ internal fun ProfileScreen(
               label = stringResource(Res.string.iPhoneRouteApp),
               description = stringResource(Res.string.iPhoneRouteAppDescription),
             ) {
-              Row(horizontalArrangement = Arrangement.spacedBy(BiziSpacing.xLarge)) {
-                RadiusSelectionButton(
-                  modifier = Modifier.weight(1f).testTag("profile_route_app_apple_maps"),
-                  selected = state.preferredMapApp == PreferredMapApp.AppleMaps,
-                  label = "Apple Maps",
-                  onClick = { onPreferredMapAppSelected(PreferredMapApp.AppleMaps) },
-                )
-                RadiusSelectionButton(
-                  modifier = Modifier.weight(1f).testTag("profile_route_app_google_maps"),
-                  selected = state.preferredMapApp == PreferredMapApp.GoogleMaps,
-                  label = "Google Maps",
-                  onClick = { onPreferredMapAppSelected(PreferredMapApp.GoogleMaps) },
-                )
-              }
+              val mapOptions =
+                listOf(PreferredMapApp.AppleMaps, PreferredMapApp.GoogleMaps)
+              ChoiceGroup(
+                options = listOf("Apple Maps", "Google Maps"),
+                selectedIndex = mapOptions.indexOf(state.preferredMapApp),
+                onSelect = { index -> onPreferredMapAppSelected(mapOptions[index]) },
+                testTags =
+                  listOf(
+                    "profile_route_app_apple_maps",
+                    "profile_route_app_google_maps",
+                  ),
+              )
               Text(
                 stringResource(Res.string.iPhoneRouteAppFallback),
                 style = MaterialTheme.typography.bodySmall,
@@ -391,7 +403,7 @@ internal fun ProfileScreen(
         ) {
           Column(
             modifier = Modifier.padding(horizontal = BiziSpacing.cardPadding),
-            verticalArrangement = Arrangement.spacedBy(BiziSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
           ) {
             PermissionStatusRow(
               label = stringResource(Res.string.permissionsLocationLabel),
@@ -459,7 +471,7 @@ internal fun ProfileScreen(
           SettingsDivider()
           Column(
             modifier = Modifier.padding(horizontal = BiziSpacing.cardPadding),
-            verticalArrangement = Arrangement.spacedBy(BiziSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
           ) {
             ProfileInfoRow(
               label = stringResource(Res.string.appVersionLabel),
@@ -489,7 +501,7 @@ internal fun ProfileScreen(
       onDismissRequest = { showDataSourcesDialog = false },
       title = { Text(stringResource(Res.string.dataSourceTitle)) },
       text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap)) {
           Text(
             text = stringResource(Res.string.dataSourceGbfsDetail),
             style = MaterialTheme.typography.bodySmall,
@@ -611,13 +623,12 @@ private fun SettingsGroupCard(
 ) {
   BiziCard(modifier = modifier.fillMaxWidth()) {
     Column(
-      modifier = Modifier.fillMaxWidth().padding(vertical = BiziSpacing.medium),
-      verticalArrangement = Arrangement.spacedBy(BiziSpacing.small),
+      modifier = Modifier.fillMaxWidth().padding(vertical = BiziSpacing.rowGap),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.tightGap),
     ) {
       Text(
         text = title,
         style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
         color = LocalBiziColors.current.red,
         modifier = Modifier.padding(horizontal = BiziSpacing.cardPadding, vertical = BiziSpacing.small),
       )
@@ -634,10 +645,10 @@ private fun SettingsBlock(
 ) {
   Column(
     modifier = Modifier.fillMaxWidth().padding(horizontal = BiziSpacing.cardPadding),
-    verticalArrangement = Arrangement.spacedBy(BiziSpacing.medium),
+    verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
   ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-      Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+    Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.extraExtraSmall)) {
+      Text(label, style = MaterialTheme.typography.titleSmall)
       description?.let {
         Text(it, style = MaterialTheme.typography.bodySmall, color = LocalBiziColors.current.muted)
       }
@@ -663,32 +674,35 @@ private fun SettingsActionRow(
   destructive: Boolean = false,
 ) {
   val colors = LocalBiziColors.current
-  Row(
-    modifier =
-      Modifier
-        .fillMaxWidth()
-        .clickable(onClick = onClick)
-        .testTag(testTag)
-        .padding(horizontal = BiziSpacing.cardPadding, vertical = BiziSpacing.medium),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(BiziSpacing.medium),
-  ) {
-    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+  ListItem(
+    onClick = onClick,
+    modifier = Modifier.fillMaxWidth().testTag(testTag),
+    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    content = {
       Text(
         text = title,
         style = MaterialTheme.typography.bodyLarge,
         color = if (destructive) MaterialTheme.colorScheme.error else colors.ink,
       )
-      description?.let {
-        Text(it, style = MaterialTheme.typography.bodySmall, color = colors.muted)
-      }
-    }
-    Icon(
-      imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-      contentDescription = null,
-      tint = colors.muted,
-    )
-  }
+    },
+    supportingContent =
+      description?.let { text ->
+        {
+          Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.muted,
+          )
+        }
+      },
+    trailingContent = {
+      Icon(
+        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+        contentDescription = null,
+        tint = colors.muted,
+      )
+    },
+  )
 }
 
 @Composable
@@ -718,8 +732,7 @@ private fun PermissionStatusRow(
     )
     Text(
       text = statusText,
-      style = MaterialTheme.typography.bodySmall,
-      fontWeight = FontWeight.SemiBold,
+      style = MaterialTheme.typography.labelMedium,
       color =
         when (status) {
           PermissionStatus.Granted -> colors.blue
@@ -750,8 +763,7 @@ private fun ProfileInfoRow(
     )
     Text(
       text = value,
-      style = MaterialTheme.typography.bodyMedium,
-      fontWeight = FontWeight.SemiBold,
+      style = MaterialTheme.typography.labelLarge,
       color = colors.ink,
       modifier = Modifier.testTag(valueTestTag),
     )
@@ -765,6 +777,7 @@ private fun MobileUiPlatform.profileAssistantName(): String =
     MobileUiPlatform.Desktop -> "Asistente"
   }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CitySelector(
   selectedCity: City,
@@ -777,42 +790,46 @@ private fun CitySelector(
   val colors = LocalBiziColors.current
   var expanded by remember { mutableStateOf(false) }
 
-  Box {
-    androidx.compose.material3.OutlinedButton(
-      onClick = {
-        onClearSearchQuery()
-        expanded = true
-      },
-      modifier = Modifier.fillMaxWidth().testTag("profile_city_selector"),
-      border = androidx.compose.foundation.BorderStroke(1.dp, colors.panel),
+  ExposedDropdownMenuBox(
+    expanded = expanded,
+    onExpandedChange = { isOpen ->
+      if (isOpen) onClearSearchQuery()
+      expanded = isOpen
+    },
+  ) {
+    OutlinedTextField(
+      value = selectedCity.displayName,
+      onValueChange = {},
+      readOnly = true,
+      singleLine = true,
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          .testTag("profile_city_selector")
+          .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+      shape = MaterialTheme.shapes.extraLarge,
+      trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
       colors =
-        androidx.compose.material3.ButtonDefaults
-          .outlinedButtonColors(containerColor = colors.surface),
-    ) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Text(
-          text = selectedCity.displayName,
-          color = colors.ink,
-        )
-        androidx.compose.material3.Icon(
-          imageVector = Icons.Rounded.Navigation,
-          contentDescription = null,
-          tint = colors.red,
-        )
-      }
-    }
+        OutlinedTextFieldDefaults.colors(
+          focusedContainerColor = colors.surface,
+          unfocusedContainerColor = colors.surface,
+          focusedBorderColor = colors.red,
+          unfocusedBorderColor = colors.panel,
+          focusedTextColor = colors.ink,
+          unfocusedTextColor = colors.ink,
+          focusedTrailingIconColor = colors.red,
+          unfocusedTrailingIconColor = colors.muted,
+        ),
+    )
 
-    DropdownMenu(
+    ExposedDropdownMenu(
       expanded = expanded,
       onDismissRequest = {
         onClearSearchQuery()
         expanded = false
       },
-      modifier = Modifier.background(colors.surface),
+      shape = MaterialTheme.shapes.large,
+      containerColor = colors.surface,
     ) {
       OutlinedTextField(
         value = searchQuery,
@@ -820,17 +837,20 @@ private fun CitySelector(
         modifier =
           Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = BiziSpacing.rowGap, vertical = BiziSpacing.tightGap),
         singleLine = true,
         placeholder = { Text(stringResource(Res.string.citySelectionSearchPlaceholder)) },
       )
       filteredCities.forEach { city ->
         DropdownMenuItem(
+          modifier = Modifier.semantics { this.selected = city == selectedCity },
           text = {
             Text(
               text = city.displayName,
               color = if (city == selectedCity) colors.red else colors.ink,
-              fontWeight = if (city == selectedCity) FontWeight.SemiBold else FontWeight.Normal,
+              style = MaterialTheme.typography.bodyLarge,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
             )
           },
           onClick = {
@@ -840,7 +860,7 @@ private fun CitySelector(
           leadingIcon = {
             if (city == selectedCity) {
               androidx.compose.material3.Icon(
-                imageVector = Icons.Rounded.Favorite,
+                imageVector = Icons.Rounded.Check,
                 contentDescription = null,
                 tint = colors.red,
               )

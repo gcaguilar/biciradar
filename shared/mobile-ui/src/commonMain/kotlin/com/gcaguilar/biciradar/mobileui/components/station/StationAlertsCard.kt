@@ -12,12 +12,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.SavedPlaceAlertRule
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.stationAlertsAdd
@@ -26,6 +25,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.stationAlertsCountO
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.stationAlertsHint
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.stationAlertsNone
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.stationAlertsTitle
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.components.BiziSwitch
@@ -70,21 +70,22 @@ internal fun StationAlertsCard(
         color = LocalBiziColors.current.muted,
       )
     }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.extraSmall)) {
       rules.forEach { rule ->
         val label = savedPlaceAlertConditionLabel(rule.condition)
         Row(
           modifier =
             Modifier
               .fillMaxWidth()
+              .minimumInteractiveComponentSize()
               .clickable { onEdit(rule) }
-              .padding(vertical = 8.dp)
+              .padding(vertical = BiziSpacing.rowGap)
               .testTag(BiziTestTags.stationAlertRow(rule.id)),
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.SpaceBetween,
         ) {
           Column(Modifier.weight(1f)) {
-            Text(label, fontWeight = FontWeight.SemiBold)
+            Text(label, style = MaterialTheme.typography.titleSmall)
             if (pausedLabel != null && isSavedPlaceAlertPaused(rule, access)) {
               Text(
                 pausedLabel,
@@ -104,7 +105,7 @@ internal fun StationAlertsCard(
     }
     TextButton(onClick = onAdd, modifier = Modifier.testTag(BiziTestTags.StationAlertAdd)) {
       Icon(Icons.Rounded.Add, contentDescription = null)
-      Text(stringResource(Res.string.stationAlertsAdd), modifier = Modifier.padding(start = 8.dp))
+      Text(stringResource(Res.string.stationAlertsAdd), modifier = Modifier.padding(start = BiziSpacing.inlineGap))
     }
   }
 }

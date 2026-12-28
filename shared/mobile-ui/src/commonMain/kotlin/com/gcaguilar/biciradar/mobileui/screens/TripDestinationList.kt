@@ -15,11 +15,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.core.TripMode
 import com.gcaguilar.biciradar.core.filterStationsByQuery
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.*
+import com.gcaguilar.biciradar.mobileui.BiziIconSize
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
@@ -62,9 +63,9 @@ internal fun TripDestinationList(
       matches.filterNot { it.id in ids }.sortedBy { it.distanceMeters }
     }
   Column(
-    modifier = Modifier.fillMaxSize().padding(16.dp),
+    modifier = Modifier.fillMaxSize().padding(BiziSpacing.screenPadding),
     horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(12.dp),
+    verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
   ) {
     StationSearchField(
       mobilePlatform = mobilePlatform,
@@ -81,7 +82,7 @@ internal fun TripDestinationList(
     )
     LazyColumn(
       modifier = Modifier.responsivePageWidth(),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
     ) {
       if (favorites.isNotEmpty()) {
         item("favorites") { Text(stringResource(Res.string.favorites), style = MaterialTheme.typography.titleMedium) }
@@ -124,7 +125,7 @@ internal fun TripDestinationList(
               horizontalArrangement = Arrangement.Center,
             ) {
               BiziLoadingIndicator(
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(BiziIconSize.large),
                 color = colors.red,
               )
             }
@@ -156,7 +157,7 @@ internal fun TripDestinationList(
       } else if (favorites.isEmpty() && state.suggestions.isEmpty() && !state.isLoadingSuggestions) {
         item {
           if (state.stationsLoading) {
-            BiziLoadingIndicator(modifier = Modifier.size(32.dp), color = colors.red)
+            BiziLoadingIndicator(modifier = Modifier.size(BiziIconSize.extraLarge), color = colors.red)
           } else {
             Text(stringResource(Res.string.nearbySearchNoResultsTitle), color = colors.muted)
           }

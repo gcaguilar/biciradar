@@ -19,10 +19,14 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,8 +48,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.MONITORING_DURATION_OPTIONS_SECONDS
 import com.gcaguilar.biciradar.core.RoutineDay
 import com.gcaguilar.biciradar.core.RoutineStep
@@ -93,6 +95,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsCon
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsRemove
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.slots
 import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.ChoiceGroup
 import com.gcaguilar.biciradar.mobileui.EditorSection
@@ -111,7 +114,7 @@ import com.gcaguilar.biciradar.mobileui.viewmodel.RoutineEditorUiState
 import com.gcaguilar.biciradar.mobileui.viewmodel.RoutineStationPickerMode
 import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun RoutineEditorScreen(
   state: RoutineEditorUiState,
@@ -176,7 +179,6 @@ internal fun RoutineEditorScreen(
                 },
               ),
             style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
           )
         },
         navigationIcon = {
@@ -204,8 +206,8 @@ internal fun RoutineEditorScreen(
           Modifier
             .fillMaxSize()
             .responsivePageWidth(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(BiziSpacing.screenPadding),
+        verticalArrangement = Arrangement.spacedBy(BiziSpacing.sectionGap),
       ) {
         if (state.access != SavedPlaceAlertsAccess.Available) {
           item("access") {
@@ -298,13 +300,20 @@ private fun LazyListScope.alwaysItems(
   item("always-station") {
     BiziCard(modifier = Modifier.fillMaxWidth()) {
       Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 8.dp),
+        modifier =
+          Modifier
+            .fillMaxWidth()
+            .padding(
+              start = BiziSpacing.cardPadding,
+              top = BiziSpacing.rowGap,
+              bottom = BiziSpacing.rowGap,
+              end = BiziSpacing.rowGap,
+            ),
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Text(
           text = step?.stationName ?: stringResource(Res.string.routineStationsLabel),
           style = MaterialTheme.typography.titleMedium,
-          fontWeight = FontWeight.SemiBold,
           modifier = Modifier.weight(1f),
         )
         // An existing alert keeps its station: changing it would be a different alert.
@@ -388,14 +397,14 @@ private fun LazyListScope.scheduleItems(
   }
 
   item("days") {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap)) {
       Text(
         text = stringResource(Res.string.routineDaysLabel),
         style = MaterialTheme.typography.labelLarge,
       )
       Row(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
       ) {
         RoutineDay.entries.forEach { day ->
           val fullDayName = routineDayFullLabel(day)
@@ -407,6 +416,7 @@ private fun LazyListScope.scheduleItems(
               Modifier
                 .testTag(BiziTestTags.routineDay(day.name))
                 .semantics { contentDescription = fullDayName },
+            shapes = FilterChipDefaults.shapes(),
           )
         }
       }
@@ -414,12 +424,12 @@ private fun LazyListScope.scheduleItems(
   }
 
   item("time") {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap)) {
       Text(
         text = stringResource(Res.string.routineTimeLabel),
         style = MaterialTheme.typography.labelLarge,
       )
-      Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+      Row(horizontalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap)) {
         TimeDropdown(
           label = state.hour.toString().padStart(2, '0'),
           options = (0..23).map { it.toString().padStart(2, '0') },
@@ -467,7 +477,7 @@ private fun LazyListScope.scheduleItems(
       Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
       Text(
         text = stringResource(Res.string.routineAddStation),
-        modifier = Modifier.padding(start = 8.dp),
+        modifier = Modifier.padding(start = BiziSpacing.inlineGap),
       )
     }
   }
@@ -482,8 +492,8 @@ private fun RoutineStepCard(
 ) {
   BiziCard(modifier = Modifier.fillMaxWidth()) {
     Column(
-      modifier = Modifier.padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(10.dp),
+      modifier = Modifier.padding(BiziSpacing.cardPadding),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
     ) {
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -492,7 +502,6 @@ private fun RoutineStepCard(
         Text(
           text = step.stationName,
           style = MaterialTheme.typography.titleMedium,
-          fontWeight = FontWeight.SemiBold,
           modifier = Modifier.weight(1f),
         )
         IconButton(
@@ -505,7 +514,7 @@ private fun RoutineStepCard(
           )
         }
       }
-      Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+      Row(horizontalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap)) {
         LabeledDropdown(
           label = stringResource(Res.string.routineDurationLabel),
           value = stringResource(Res.string.routineDurationMinutes, step.durationSeconds / 60),
@@ -537,6 +546,7 @@ private fun RoutineStepCard(
   }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LabeledDropdown(
   label: String,
@@ -546,21 +556,31 @@ private fun LabeledDropdown(
   testTag: String,
 ) {
   var expanded by remember { mutableStateOf(false) }
-  Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+  Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.tightGap)) {
     Text(
       text = label,
       style = MaterialTheme.typography.labelMedium,
       color = LocalBiziColors.current.muted,
     )
-    Box {
+    ExposedDropdownMenuBox(
+      expanded = expanded,
+      onExpandedChange = { expanded = it },
+    ) {
       OutlinedButton(
         onClick = { expanded = true },
-        modifier = Modifier.testTag(testTag),
+        modifier =
+          Modifier
+            .testTag(testTag)
+            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
       ) {
         Text(value)
         Icon(imageVector = Icons.Rounded.ArrowDropDown, contentDescription = null)
       }
-      DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+      ExposedDropdownMenu(
+        expanded = expanded,
+        onDismissRequest = { expanded = false },
+        matchAnchorWidth = false,
+      ) {
         options.forEachIndexed { index, option ->
           DropdownMenuItem(
             text = { Text(option) },
@@ -575,6 +595,7 @@ private fun LabeledDropdown(
   }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TimeDropdown(
   label: String,
@@ -583,18 +604,25 @@ internal fun TimeDropdown(
   testTag: String,
 ) {
   var expanded by remember { mutableStateOf(false) }
-  Box {
+  ExposedDropdownMenuBox(
+    expanded = expanded,
+    onExpandedChange = { expanded = it },
+  ) {
     OutlinedButton(
       onClick = { expanded = true },
-      modifier = Modifier.testTag(testTag),
+      modifier =
+        Modifier
+          .testTag(testTag)
+          .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
     ) {
       Text(label, style = MaterialTheme.typography.titleMedium)
       Icon(imageVector = Icons.Rounded.ArrowDropDown, contentDescription = null)
     }
-    DropdownMenu(
+    ExposedDropdownMenu(
       expanded = expanded,
       onDismissRequest = { expanded = false },
-      modifier = Modifier.padding(vertical = 4.dp),
+      modifier = Modifier.padding(vertical = BiziSpacing.tightGap),
+      matchAnchorWidth = false,
     ) {
       options.forEach { option ->
         DropdownMenuItem(

@@ -21,9 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.NearbyStationSelection
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.core.formatDistance
@@ -32,7 +30,10 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.openRoute
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.quickRouteDistanceSummary
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.quickRouteFallbackSummary
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.refreshStationsToOpenRoute
+import com.gcaguilar.biciradar.mobileui.BiziAlpha
 import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.BiziIconSize
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import org.jetbrains.compose.resources.stringResource
 
@@ -62,20 +63,24 @@ internal fun QuickRouteActionCard(
       modifier =
         Modifier
           .fillMaxSize()
-          .background(tint.copy(alpha = if (station == null) 0.02f else 0.08f))
-          .padding(14.dp)
+          .background(tint.copy(alpha = if (station == null) 0.02f else BiziAlpha.tintSubtle))
+          .padding(BiziSpacing.cardPadding)
           .animateContentSize(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()),
-      verticalArrangement = Arrangement.spacedBy(6.dp),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.small),
     ) {
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(BiziSpacing.inlineGap),
       ) {
         Icon(
           icon,
           contentDescription = null,
           tint = tint,
-          modifier = Modifier.background(tint.copy(alpha = 0.16f), CircleShape).padding(7.dp).size(20.dp),
+          modifier =
+            Modifier
+              .background(tint.copy(alpha = BiziAlpha.tintMedium), CircleShape)
+              .padding(BiziSpacing.rowGap)
+              .size(BiziIconSize.medium),
         )
         Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
       }
@@ -83,7 +88,6 @@ internal fun QuickRouteActionCard(
         Text(
           emptyTitle,
           style = MaterialTheme.typography.titleMedium,
-          fontWeight = FontWeight.SemiBold,
           color = tint,
         )
         Text(
@@ -95,7 +99,6 @@ internal fun QuickRouteActionCard(
         Text(
           station.name,
           style = MaterialTheme.typography.titleMedium,
-          fontWeight = FontWeight.Bold,
           color = tint,
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
@@ -120,16 +123,20 @@ internal fun QuickRouteActionCard(
         )
         Spacer(Modifier.weight(1f))
         Row(
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          horizontalArrangement = Arrangement.spacedBy(BiziSpacing.inlineGap),
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Text(
             stringResource(Res.string.openRoute),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Bold,
           )
-          Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, modifier = Modifier.size(16.dp), tint = tint)
+          Icon(
+            Icons.AutoMirrored.Rounded.ArrowForward,
+            null,
+            modifier = Modifier.size(BiziIconSize.small),
+            tint = tint,
+          )
         }
       }
     }

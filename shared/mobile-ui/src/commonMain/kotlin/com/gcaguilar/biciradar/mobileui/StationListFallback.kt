@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.GeoPoint
@@ -63,29 +62,28 @@ internal fun StationListFallback(
         Modifier
           .fillMaxSize()
           .background(colors.surface)
-          .padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+          .padding(BiziSpacing.screenPadding),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
     ) {
       Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Surface(
           shape = CircleShape,
-          color = colors.red.copy(alpha = 0.10f),
+          color = colors.red.copy(alpha = BiziAlpha.tint),
         ) {
           Icon(
             imageVector = Icons.Rounded.Map,
             contentDescription = null,
             tint = colors.red,
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(BiziSpacing.medium),
           )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.tightGap)) {
           Text(
             text = stringResource(Res.string.desktopMapPlaceholderTitle),
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
             color = colors.ink,
           )
           Text(
@@ -141,7 +139,7 @@ internal fun StationListFallback(
       } else {
         LazyColumn(
           modifier = Modifier.fillMaxSize(),
-          verticalArrangement = Arrangement.spacedBy(8.dp),
+          verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
         ) {
           items(
             items = stations,
@@ -173,12 +171,12 @@ private fun StationListItem(
   Surface(
     onClick = { onStationSelected(station) },
     modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.stationRow(station.id)),
-    shape = MaterialTheme.shapes.large,
-    color = if (highlighted) colors.red.copy(alpha = 0.06f) else colors.surface,
+    shape = LocalBiziCardShape.current,
+    color = if (highlighted) colors.red.copy(alpha = BiziAlpha.tintSubtle) else colors.surface,
     border =
       BorderStroke(
         width = 1.dp,
-        color = if (highlighted) colors.red.copy(alpha = 0.24f) else colors.panel,
+        color = if (highlighted) colors.red.copy(alpha = BiziAlpha.strongSelectedBorder) else colors.panel,
       ),
     tonalElevation = if (highlighted) 2.dp else 0.dp,
   ) {
@@ -186,18 +184,17 @@ private fun StationListItem(
       modifier =
         Modifier
           .fillMaxWidth()
-          .padding(horizontal = 14.dp, vertical = 12.dp),
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
+          .padding(horizontal = BiziSpacing.cardPadding, vertical = BiziSpacing.contentGap),
+      horizontalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Column(
         modifier = Modifier.weight(1f),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(BiziSpacing.tightGap),
       ) {
         Text(
           text = station.name,
-          style = MaterialTheme.typography.bodyLarge,
-          fontWeight = FontWeight.SemiBold,
+          style = MaterialTheme.typography.titleMedium,
           color = colors.ink,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,

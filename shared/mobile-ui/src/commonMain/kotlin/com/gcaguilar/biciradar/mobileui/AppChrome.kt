@@ -1,5 +1,13 @@
 package com.gcaguilar.biciradar.mobileui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +37,6 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.*
@@ -62,78 +69,87 @@ internal fun BoxScope.EngagementTopOverlays(
   onFeedbackSend: () -> Unit,
   onFeedbackDismiss: () -> Unit,
 ) {
+  val motion = MaterialTheme.motionScheme
   Column(
     modifier =
       Modifier
         .align(Alignment.TopCenter)
         .fillMaxWidth()
         .statusBarsPadding()
-        .padding(horizontal = 12.dp, vertical = 8.dp)
-        .zIndex(4f),
-    verticalArrangement = Arrangement.spacedBy(8.dp),
+        .padding(horizontal = BiziSpacing.medium, vertical = BiziSpacing.rowGap)
+        .zIndex(4f)
+        .animateContentSize(animationSpec = motion.defaultSpatialSpec()),
+    verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
   ) {
-    when (val banner = updateBanner) {
-      TopUpdateBanner.Hidden -> {
-        Unit
-      }
+    AnimatedContent(
+      targetState = updateBanner,
+      transitionSpec = {
+        fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())
+      },
+      label = "top-update-banner",
+    ) { banner ->
+      when (banner) {
+        TopUpdateBanner.Hidden -> {
+          Unit
+        }
 
-      is TopUpdateBanner.Available -> {
-        Surface(
-          color = MaterialTheme.colorScheme.primaryContainer,
-          contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-          shape = MaterialTheme.shapes.largeIncreased,
-          shadowElevation = 2.dp,
-          modifier = Modifier.fillMaxWidth(),
-        ) {
-          Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        is TopUpdateBanner.Available -> {
+          Surface(
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            shape = MaterialTheme.shapes.largeIncreased,
+            shadowElevation = 2.dp,
+            modifier = Modifier.fillMaxWidth(),
           ) {
-            Text(
-              text = stringResource(Res.string.updateAvailableTitle),
-              style = MaterialTheme.typography.titleSmall,
-              fontWeight = FontWeight.SemiBold,
-            )
-            Row(
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
-              verticalAlignment = Alignment.CenterVertically,
+            Column(
+              modifier = Modifier.padding(BiziSpacing.cardPadding),
+              verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
             ) {
-              Button(onClick = onStartUpdate) {
-                Text(stringResource(Res.string.updateNow))
-              }
-              TextButton(onClick = { onDismissAvailableUpdate(banner.version) }) {
-                Text(stringResource(Res.string.updateDismiss))
+              Text(
+                text = stringResource(Res.string.updateAvailableTitle),
+                style = MaterialTheme.typography.titleSmall,
+              )
+              Row(
+                horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
+                Button(onClick = onStartUpdate) {
+                  Text(stringResource(Res.string.updateNow))
+                }
+                TextButton(onClick = { onDismissAvailableUpdate(banner.version) }) {
+                  Text(stringResource(Res.string.updateDismiss))
+                }
               }
             }
           }
         }
-      }
 
-      is TopUpdateBanner.Downloaded -> {
-        Surface(
-          color = MaterialTheme.colorScheme.secondaryContainer,
-          contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-          shape = MaterialTheme.shapes.largeIncreased,
-          shadowElevation = 2.dp,
-          modifier = Modifier.fillMaxWidth(),
-        ) {
-          Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        is TopUpdateBanner.Downloaded -> {
+          Surface(
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            shape = MaterialTheme.shapes.largeIncreased,
+            shadowElevation = 2.dp,
+            modifier = Modifier.fillMaxWidth(),
           ) {
-            Text(
-              text = stringResource(Res.string.restartToUpdate),
-              style = MaterialTheme.typography.bodyMedium,
-            )
-            Row(
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
-              verticalAlignment = Alignment.CenterVertically,
+            Column(
+              modifier = Modifier.padding(BiziSpacing.cardPadding),
+              verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
             ) {
-              Button(onClick = onRestartToUpdate) {
-                Text(stringResource(Res.string.restartToUpdate))
-              }
-              TextButton(onClick = onDismissDownloadedUpdate) {
-                Text(stringResource(Res.string.close))
+              Text(
+                text = stringResource(Res.string.restartToUpdate),
+                style = MaterialTheme.typography.bodyMedium,
+              )
+              Row(
+                horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
+                Button(onClick = onRestartToUpdate) {
+                  Text(stringResource(Res.string.restartToUpdate))
+                }
+                TextButton(onClick = onDismissDownloadedUpdate) {
+                  Text(stringResource(Res.string.close))
+                }
               }
             }
           }
@@ -141,7 +157,11 @@ internal fun BoxScope.EngagementTopOverlays(
       }
     }
 
-    if (showFeedbackNudge) {
+    AnimatedVisibility(
+      visible = showFeedbackNudge,
+      enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),
+      exit = fadeOut(motion.fastEffectsSpec()) + shrinkVertically(motion.fastSpatialSpec()),
+    ) {
       FeedbackNudgeCard(
         onFeedbackSend = onFeedbackSend,
         onFeedbackDismiss = onFeedbackDismiss,
@@ -163,12 +183,12 @@ internal fun FeedbackNudgeCard(
     modifier = Modifier.fillMaxWidth(),
   ) {
     Column(
-      modifier = Modifier.padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(6.dp),
+      modifier = Modifier.padding(BiziSpacing.cardPadding),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
     ) {
       Text(
         text = stringResource(Res.string.feedbackNudgeTitle),
-        fontWeight = FontWeight.SemiBold,
+        style = MaterialTheme.typography.titleSmall,
         color = colors.ink,
       )
       Text(
@@ -177,7 +197,7 @@ internal fun FeedbackNudgeCard(
         color = colors.muted,
       )
       Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
         verticalAlignment = Alignment.CenterVertically,
       ) {
         FilledTonalButton(onClick = onFeedbackSend) {
@@ -192,7 +212,7 @@ internal fun FeedbackNudgeCard(
 }
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 internal fun FeedbackBottomSheet(
   onDismiss: () -> Unit,
   onOpenFeedbackForm: () -> Unit,
@@ -205,13 +225,20 @@ internal fun FeedbackBottomSheet(
     containerColor = colors.surface,
   ) {
     Column(
-      modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp),
-      verticalArrangement = Arrangement.spacedBy(16.dp),
+      modifier =
+        Modifier
+          .animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
+          .padding(
+            start = BiziSpacing.sheetPadding,
+            end = BiziSpacing.sheetPadding,
+            top = BiziSpacing.rowGap,
+            bottom = BiziSpacing.sheetPadding,
+          ),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.sectionGap),
     ) {
       Text(
         text = stringResource(Res.string.feedbackAndSuggestions),
         color = colors.ink,
-        fontWeight = FontWeight.SemiBold,
         style = MaterialTheme.typography.titleLarge,
       )
       Text(
@@ -219,7 +246,7 @@ internal fun FeedbackBottomSheet(
         color = colors.muted,
       )
       Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Button(onClick = onOpenFeedbackForm) {
@@ -251,9 +278,9 @@ internal fun StartupSplashScreen(mobilePlatform: MobileUiPlatform) {
     contentAlignment = Alignment.Center,
   ) {
     Column(
-      modifier = Modifier.padding(horizontal = 32.dp),
+      modifier = Modifier.padding(horizontal = BiziSpacing.extraExtraLarge),
       horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(16.dp),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.sectionGap),
     ) {
       Surface(
         shape = MaterialShapes.Cookie9Sided.toShape(),
@@ -263,16 +290,19 @@ internal fun StartupSplashScreen(mobilePlatform: MobileUiPlatform) {
           imageVector = Icons.AutoMirrored.Rounded.DirectionsBike,
           contentDescription = null,
           tint = colors.onAccent,
-          modifier = Modifier.padding(22.dp).size(36.dp),
+          modifier =
+            Modifier
+              .padding(BiziSpacing.extraLarge)
+              .size(BiziIconSize.extraLarge),
         )
       }
       Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(BiziSpacing.tightGap),
       ) {
         Text(
           text = stringResource(Res.string.appName),
-          style = MaterialTheme.typography.headlineMediumEmphasized,
+          style = MaterialTheme.typography.headlineMedium,
           color = colors.red,
         )
         Text(

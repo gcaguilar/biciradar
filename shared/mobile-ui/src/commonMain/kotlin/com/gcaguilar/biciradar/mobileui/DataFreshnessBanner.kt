@@ -1,5 +1,10 @@
 package com.gcaguilar.biciradar.mobileui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -20,11 +26,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.DataFreshness
 import com.gcaguilar.biciradar.core.epochMillisForUi
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.*
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
+import com.gcaguilar.biciradar.mobileui.BiziSize
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
@@ -35,6 +41,7 @@ private data class DataFreshnessStyle(
   val message: String,
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DataFreshnessBanner(
   freshness: DataFreshness,
@@ -102,31 +109,58 @@ fun DataFreshnessBanner(
       }
     }
 
+  val motion = MaterialTheme.motionScheme
+  val animatedContainerColor by
+    animateColorAsState(
+      targetValue = containerColor,
+      animationSpec = motion.fastEffectsSpec(),
+      label = "freshness-container",
+    )
+  val animatedTextColor by
+    animateColorAsState(
+      targetValue = textColor,
+      animationSpec = motion.fastEffectsSpec(),
+      label = "freshness-text",
+    )
+  val animatedDotColor by
+    animateColorAsState(
+      targetValue = dotColor,
+      animationSpec = motion.fastEffectsSpec(),
+      label = "freshness-dot",
+    )
   Surface(
     onClick = onRefresh,
     modifier = modifier.fillMaxWidth(),
-    color = containerColor,
-    shape = MaterialTheme.shapes.small,
+    color = animatedContainerColor,
+    shape = MaterialTheme.shapes.large,
   ) {
     Row(
       modifier =
         Modifier
           .fillMaxWidth()
-          .padding(horizontal = BiziSpacing.xLarge, vertical = BiziSpacing.medium),
+          .padding(horizontal = BiziSpacing.cardPadding, vertical = BiziSpacing.rowGap),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(BiziSpacing.small, Alignment.CenterHorizontally),
+      horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap, Alignment.CenterHorizontally),
     ) {
       Box(
         modifier =
           Modifier
-            .size(6.dp)
-            .background(dotColor, CircleShape),
+            .size(BiziSize.statusDotSmall)
+            .background(animatedDotColor, CircleShape),
       )
-      Text(
-        text = message,
-        style = MaterialTheme.typography.bodySmall,
-        color = textColor,
-      )
+      AnimatedContent(
+        targetState = message,
+        transitionSpec = {
+          fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())
+        },
+        label = "freshness-message",
+      ) { text ->
+        Text(
+          text = text,
+          style = MaterialTheme.typography.bodySmall,
+          color = animatedTextColor,
+        )
+      }
     }
   }
 }

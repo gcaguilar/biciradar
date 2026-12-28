@@ -8,8 +8,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.ThemePreference
 import com.gcaguilar.biciradar.mobileui.layout.BiziWindowLayout
@@ -123,23 +122,6 @@ internal val LocalIsDarkTheme = staticCompositionLocalOf { false }
 // Shape token for cards / station rows (platform-aware: iOS uses slightly smaller radius)
 internal val LocalBiziCardShape = staticCompositionLocalOf<Shape> { RoundedCornerShape(24.dp) }
 
-/**
- * Shape scale. The five baseline tokens keep their values; the Expressive tokens
- * (`largeIncreased`, `extraLargeIncreased`, `extraExtraLarge`) are used by hero
- * surfaces such as the station detail header and the onboarding cards.
- */
-internal val BiziShapes =
-  Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(28.dp),
-    largeIncreased = RoundedCornerShape(20.dp),
-    extraLargeIncreased = RoundedCornerShape(32.dp),
-    extraExtraLarge = RoundedCornerShape(48.dp),
-  )
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun BiziTheme(
@@ -162,13 +144,12 @@ internal fun BiziTheme(
     } else {
       LightBiziColors
     }
-  val cardShape: Shape =
-    if (mobilePlatform == MobileUiPlatform.IOS) RoundedCornerShape(24.dp) else BiziShapes.extraLarge
   CompositionLocalProvider(
     LocalBiziColors provides colors,
     LocalIsDarkTheme provides isDark,
-    LocalBiziCardShape provides cardShape,
   ) {
+    // MaterialExpressiveTheme ships the Expressive shape scale (including the
+    // *Increased and extraExtraLarge steps) and the expressive MotionScheme.
     MaterialExpressiveTheme(
       colorScheme =
         dynamicColorScheme ?: biziColorScheme(
@@ -176,29 +157,48 @@ internal fun BiziTheme(
           colors = colors,
           mobilePlatform = mobilePlatform,
         ),
-      shapes = BiziShapes,
       typography = biziTypography(),
       motionScheme = MotionScheme.expressive(),
-      content = content,
-    )
+    ) {
+      val cardShape: Shape =
+        if (mobilePlatform == MobileUiPlatform.IOS) {
+          RoundedCornerShape(24.dp)
+        } else {
+          MaterialTheme.shapes.extraLarge
+        }
+      CompositionLocalProvider(LocalBiziCardShape provides cardShape, content = content)
+    }
   }
 }
 
 /**
- * Expressive-leaning type scale: the default Material 3 sizes with heavier weights on
- * titles and labels so hierarchy reads without extra size (layouts are unchanged).
+ * Material 3 Expressive type scale.
+ *
+ * Display, headline, title and label roles use the Expressive *emphasized* variants
+ * (heavier weight, tighter tracking) while body roles stay regular so long station
+ * names, addresses and descriptions remain comfortable to scan. Sizes stay on the
+ * Material scale so dense layouts do not reflow; hierarchy comes from weight and
+ * tracking instead of one-off `fontWeight` overrides at call sites.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 internal fun biziTypography(): Typography {
   val base = Typography()
   return base.copy(
-    headlineLarge = base.headlineLarge.copy(fontWeight = FontWeight.Bold),
-    headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.Bold),
-    headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-    titleLarge = base.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-    titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-    labelLarge = base.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-    labelMedium = base.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-    labelSmall = base.labelSmall.copy(fontWeight = FontWeight.Medium),
+    displayLarge = base.displayLargeEmphasized,
+    displayMedium = base.displayMediumEmphasized,
+    displaySmall = base.displaySmallEmphasized,
+    headlineLarge = base.headlineLargeEmphasized,
+    headlineMedium = base.headlineMediumEmphasized,
+    headlineSmall = base.headlineSmallEmphasized,
+    titleLarge = base.titleLargeEmphasized,
+    titleMedium = base.titleMediumEmphasized,
+    titleSmall = base.titleSmallEmphasized,
+    bodyLarge = base.bodyLarge,
+    bodyMedium = base.bodyMedium,
+    bodySmall = base.bodySmall,
+    labelLarge = base.labelLargeEmphasized,
+    labelMedium = base.labelMediumEmphasized,
+    labelSmall = base.labelSmallEmphasized,
   )
 }
 

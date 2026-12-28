@@ -1,9 +1,12 @@
 package com.gcaguilar.biciradar.mobileui.components.station
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.height
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -14,20 +17,28 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import com.gcaguilar.biciradar.core.StationHourlyPattern
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun StationPatternChart(
   patterns: List<StationHourlyPattern>,
   modifier: Modifier = Modifier,
 ) {
   val colors = LocalBiziColors.current
+  val motion = MaterialTheme.motionScheme
   val barColor = colors.red
   val labelColor = colors.muted
   val gridColor = colors.muted.copy(alpha = 0.2f)
   val textMeasurer = rememberTextMeasurer()
   val labelStyle = MaterialTheme.typography.labelSmall.copy(color = labelColor)
   val maxBikes = patterns.maxOfOrNull { it.bikesAvg }?.coerceAtLeast(1.0) ?: 1.0
+  val reveal = remember(patterns) { Animatable(0f) }
+  LaunchedEffect(patterns) {
+    reveal.animateTo(1f, animationSpec = motion.defaultSpatialSpec())
+  }
 
   Canvas(modifier = modifier) {
+    if (patterns.isEmpty()) return@Canvas
+    val grow = reveal.value
     val bottomPadding = 24f
     val topPadding = 8f
     val leftPadding = 0f
@@ -55,7 +66,7 @@ internal fun StationPatternChart(
     patterns.forEachIndexed { index, pattern ->
       val x = leftPadding + index * totalBarSpace + gap / 2
       val ratio = (pattern.bikesAvg / maxBikes).toFloat()
-      val barHeight = chartHeight * ratio
+      val barHeight = chartHeight * ratio * grow
       val barY = topPadding + chartHeight - barHeight
 
       drawRoundRect(

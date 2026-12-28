@@ -19,7 +19,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.core.formatDistance
@@ -28,7 +27,9 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripCurrentLocation
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripRouteFlowTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripStationDistanceInBike
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripWalkingTimeToDestination
+import com.gcaguilar.biciradar.mobileui.BiziAlpha
 import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.BiziSize
 import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import org.jetbrains.compose.resources.stringResource
@@ -50,30 +51,29 @@ internal fun TripRouteFlowCard(
   val c = LocalBiziColors.current
   BiziCard(modifier = modifier) {
     Column(
-      modifier = Modifier.padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(BiziSpacing.large),
+      modifier = Modifier.padding(BiziSpacing.cardPadding),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
     ) {
       Text(
         text = stringResource(Res.string.tripRouteFlowTitle).uppercase(),
         style = MaterialTheme.typography.labelMedium,
         color = c.muted,
-        fontWeight = FontWeight.SemiBold,
       )
       Row(
         modifier = Modifier.height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(BiziSpacing.xLarge),
+        horizontalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
       ) {
         RouteTimeline(
           modifier =
             Modifier
               .fillMaxHeight()
-              .width(20.dp),
+              .width(BiziSize.timelineWidth),
           originTint = c.red,
           destinationTint = c.green,
         )
         Column(
           modifier = Modifier.weight(1f),
-          verticalArrangement = Arrangement.spacedBy(BiziSpacing.large),
+          verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
         ) {
           Text(
             text = stringResource(Res.string.tripCurrentLocationLabel),
@@ -82,19 +82,18 @@ internal fun TripRouteFlowCard(
           )
           Surface(
             shape = MaterialTheme.shapes.medium,
-            color = c.red.copy(alpha = 0.08f),
+            color = c.red.copy(alpha = BiziAlpha.tintSubtle),
           ) {
             Column(
               modifier =
                 Modifier
                   .fillMaxWidth()
-                  .padding(10.dp),
-              verticalArrangement = Arrangement.spacedBy(6.dp),
+                  .padding(BiziSpacing.contentGap),
+              verticalArrangement = Arrangement.spacedBy(BiziSpacing.small),
             ) {
               Text(
                 text = station.name,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleSmall,
               )
               if (distanceToStationMeters != null) {
                 Text(
@@ -107,17 +106,16 @@ internal fun TripRouteFlowCard(
                   color = c.muted,
                 )
               }
-              Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+              Row(horizontalArrangement = Arrangement.spacedBy(BiziSpacing.inlineGap)) {
                 RouteMiniPill(text = "${station.slotsFree} 🅿", tint = c.blue)
                 RouteMiniPill(text = "${station.bikesAvailable} 🚲", tint = c.red)
               }
             }
           }
-          Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.tightGap)) {
             Text(
               text = destinationName,
-              style = MaterialTheme.typography.bodyMedium,
-              fontWeight = FontWeight.Bold,
+              style = MaterialTheme.typography.titleSmall,
             )
             if (walkingMinutesToDestination != null) {
               Text(
@@ -138,13 +136,16 @@ private fun RouteMiniPill(
   text: String,
   tint: Color,
 ) {
-  Surface(shape = MaterialTheme.shapes.small, color = tint.copy(alpha = 0.12f)) {
+  Surface(shape = MaterialTheme.shapes.small, color = tint.copy(alpha = BiziAlpha.tint)) {
     Text(
       text = text,
       style = MaterialTheme.typography.labelSmall,
       color = tint,
-      fontWeight = FontWeight.SemiBold,
-      modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+      modifier =
+        Modifier.padding(
+          horizontal = BiziSpacing.small,
+          vertical = BiziSpacing.extraSmall,
+        ),
     )
   }
 }

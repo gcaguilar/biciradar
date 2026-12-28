@@ -15,7 +15,6 @@ import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -36,8 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.DataFreshness
 import com.gcaguilar.biciradar.core.GeoPoint
 import com.gcaguilar.biciradar.core.Station
@@ -55,15 +52,14 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripMapDestinationT
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripMapStationTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripSelectedPoint
 import com.gcaguilar.biciradar.mobileui.BiziAlpha
+import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.DataFreshnessBanner
 import com.gcaguilar.biciradar.mobileui.LocalBiziCardShape
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import com.gcaguilar.biciradar.mobileui.PlatformBackHandler
 import com.gcaguilar.biciradar.mobileui.PlatformStationMap
-import com.gcaguilar.biciradar.mobileui.biziCardBorder
-import com.gcaguilar.biciradar.mobileui.biziCardColors
-import com.gcaguilar.biciradar.mobileui.biziCardElevation
 import com.gcaguilar.biciradar.mobileui.components.biziTopAppBarColors
 import com.gcaguilar.biciradar.mobileui.components.map.StationDetailCard
 import com.gcaguilar.biciradar.mobileui.pageBackgroundColor
@@ -133,7 +129,6 @@ internal fun TripMapPickerScreen(
           Text(
             text = titleText,
             style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
           )
         },
         actions = {
@@ -141,7 +136,7 @@ internal fun TripMapPickerScreen(
             Icon(if (showMap) Icons.AutoMirrored.Rounded.List else Icons.Rounded.Map, null)
             Text(
               stringResource(if (showMap) Res.string.tripList else Res.string.map),
-              modifier = Modifier.padding(start = 6.dp),
+              modifier = Modifier.padding(start = BiziSpacing.rowGap),
             )
           }
         },
@@ -206,9 +201,9 @@ internal fun TripMapPickerScreen(
         modifier =
           Modifier
             .align(Alignment.TopCenter)
-            .padding(16.dp)
+            .padding(BiziSpacing.screenPadding)
             .background(c.background, LocalBiziCardShape.current)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = BiziSpacing.cardPadding, vertical = BiziSpacing.contentGap),
         text =
           if (pickerMode == TripMapPickerMode.Destination) {
             stringResource(Res.string.tapMapToPickDestination)
@@ -239,7 +234,7 @@ internal fun TripMapPickerScreen(
                 Modifier
                   .align(Alignment.BottomCenter)
                   .responsiveContentWidth()
-                  .padding(16.dp),
+                  .padding(BiziSpacing.screenPadding),
               station = selectedStation,
               headerLabel = stringResource(Res.string.mapSelectedStationLabel),
               useFallbackSummary = false,
@@ -259,22 +254,18 @@ internal fun TripMapPickerScreen(
             }
           }
         } else {
-          Card(
+          BiziCard(
             modifier =
               Modifier
                 .align(Alignment.BottomCenter)
                 .responsiveContentWidth()
-                .padding(16.dp),
-            shape = LocalBiziCardShape.current,
-            colors = biziCardColors(),
-            border = biziCardBorder(),
-            elevation = biziCardElevation(),
+                .padding(BiziSpacing.screenPadding),
           ) {
             Column(
-              modifier = Modifier.padding(16.dp),
-              verticalArrangement = Arrangement.spacedBy(12.dp),
+              modifier = Modifier.padding(BiziSpacing.cardPadding),
+              verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
             ) {
-              Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+              Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.tightGap)) {
                 Text(
                   text = stringResource(Res.string.tripSelectedPoint),
                   style = MaterialTheme.typography.bodyMedium,
@@ -286,7 +277,6 @@ internal fun TripMapPickerScreen(
                       ?: state.pickedLocation?.let { "${it.latitude}, ${it.longitude}" }
                       ?: "",
                   style = MaterialTheme.typography.titleMedium,
-                  fontWeight = FontWeight.SemiBold,
                 )
               }
               Button(

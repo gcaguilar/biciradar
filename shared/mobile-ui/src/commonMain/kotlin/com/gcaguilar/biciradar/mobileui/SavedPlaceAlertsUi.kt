@@ -1,5 +1,6 @@
 package com.gcaguilar.biciradar.mobileui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,7 +56,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.MONITORING_DURATION_OPTIONS_SECONDS
@@ -324,20 +324,19 @@ internal fun SavedPlaceAlertAccessBanner(
 ) {
   DisposableEffect(Unit) { onDispose(onSignInDismissed) }
   val signInRequired = access == SavedPlaceAlertsAccess.SignInRequired
-  Card(
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+  BiziCard(
+    containerColor = MaterialTheme.colorScheme.secondaryContainer,
     modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.AlertAccessPrompt),
   ) {
     Column(
-      Modifier.padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(8.dp),
+      Modifier.padding(BiziSpacing.cardPadding),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
     ) {
       Text(
         stringResource(
           if (signInRequired) Res.string.savedPlaceAlertsAccountTitle else Res.string.savedPlaceAlertsLocalTitle,
         ),
         style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
       )
       Text(
         stringResource(
@@ -360,10 +359,10 @@ internal fun SavedPlaceAlertAccessBanner(
         ) {
           if (loginState.inProgress) {
             BiziLoadingIndicator(
-              modifier = Modifier.size(18.dp),
+              modifier = Modifier.size(BiziIconSize.medium),
               color = LocalBiziColors.current.onAccent,
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(BiziSpacing.inlineGap))
           }
           Text(stringResource(Res.string.tripAccountAction))
         }
@@ -377,7 +376,7 @@ internal fun EditorSection(
   title: String,
   content: @Composable () -> Unit,
 ) {
-  Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+  Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap)) {
     Text(
       title,
       style = MaterialTheme.typography.titleSmall,
@@ -398,7 +397,10 @@ internal fun ChoiceGroup(
   modifier: Modifier = Modifier,
 ) {
   Row(
-    modifier = modifier.fillMaxWidth(),
+    modifier =
+      modifier
+        .fillMaxWidth()
+        .animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
     horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
   ) {
     options.forEachIndexed { index, label ->
@@ -416,8 +418,13 @@ internal fun ChoiceGroup(
             options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
             else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
           },
+        contentPadding =
+          PaddingValues(
+            horizontal = BiziSpacing.small,
+            vertical = BiziSpacing.small,
+          ),
       ) {
-        Text(label)
+        Text(label, textAlign = TextAlign.Center)
       }
     }
   }
@@ -431,7 +438,7 @@ internal fun ThresholdStepper(
   Row(
     modifier = Modifier.fillMaxWidth(),
     verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
   ) {
     FilledTonalIconButton(
       onClick = { onChange(state.decrease()) },

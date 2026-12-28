@@ -46,10 +46,10 @@ internal fun HomeWorkSuggestionCard(
   BiziCard(modifier = modifier.fillMaxWidth().testTag(BiziTestTags.HomeWorkSuggestionCard)) {
     Column(
       modifier = Modifier.fillMaxWidth().padding(BiziSpacing.cardPadding),
-      verticalArrangement = Arrangement.spacedBy(BiziSpacing.large),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
     ) {
       Text(text = message, style = MaterialTheme.typography.bodyMedium)
-      Row(horizontalArrangement = Arrangement.spacedBy(BiziSpacing.large)) {
+      Row(horizontalArrangement = Arrangement.spacedBy(BiziSpacing.inlineGap)) {
         TextButton(onClick = onAccept, modifier = Modifier.testTag(BiziTestTags.HomeWorkSuggestionAccept)) {
           Text(acceptLabel)
         }

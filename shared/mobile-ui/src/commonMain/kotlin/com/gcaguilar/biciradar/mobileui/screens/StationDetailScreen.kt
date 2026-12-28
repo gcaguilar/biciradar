@@ -7,17 +7,19 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -29,8 +31,6 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
 import androidx.compose.material.icons.rounded.Directions
 import androidx.compose.material.icons.rounded.LocalParking
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -55,7 +55,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.FavoriteCategoryIds
@@ -81,6 +80,9 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.stationUpdatedAt
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tapHomeOrWorkToAssign
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.work
 import com.gcaguilar.biciradar.mobileui.BiziAlpha
+import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.BiziIconSize
+import com.gcaguilar.biciradar.mobileui.BiziSize
 import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.DataFreshnessBanner
@@ -88,9 +90,6 @@ import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import com.gcaguilar.biciradar.mobileui.PlatformBackHandler
 import com.gcaguilar.biciradar.mobileui.PlatformStationMap
-import com.gcaguilar.biciradar.mobileui.biziCardBorder
-import com.gcaguilar.biciradar.mobileui.biziCardColors
-import com.gcaguilar.biciradar.mobileui.biziCardElevation
 import com.gcaguilar.biciradar.mobileui.components.SavedPlacePill
 import com.gcaguilar.biciradar.mobileui.components.cards.BiziSectionCard
 import com.gcaguilar.biciradar.mobileui.components.station.FavoritePill
@@ -105,7 +104,7 @@ import com.gcaguilar.biciradar.mobileui.viewmodel.StationDetailUiState
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun StationDetailScreen(
   state: StationDetailUiState,
@@ -155,8 +154,8 @@ internal fun StationDetailScreen(
               .fillMaxWidth()
               .background(LocalBiziColors.current.surface)
               .windowInsetsPadding(WindowInsets.statusBars)
-              .height(48.dp)
-              .padding(end = 4.dp),
+              .heightIn(min = BiziSize.touchTarget)
+              .padding(end = BiziSpacing.extraSmall),
           verticalAlignment = Alignment.CenterVertically,
         ) {
           if (showBackButton) {
@@ -167,7 +166,6 @@ internal fun StationDetailScreen(
           Text(
             text = station.name,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -200,7 +198,7 @@ internal fun StationDetailScreen(
           verticalArrangement = Arrangement.spacedBy(BiziSpacing.screenPadding),
         ) {
           item {
-            Row(horizontalArrangement = Arrangement.spacedBy(BiziSpacing.xLarge)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap)) {
               AvailabilityCard(
                 modifier = Modifier.weight(1f),
                 label = stringResource(Res.string.slots),
@@ -248,9 +246,12 @@ internal fun StationDetailScreen(
               BiziSectionCard(
                 title = stringResource(Res.string.saveThisStation),
                 description = stringResource(Res.string.saveThisStationDescription),
-                contentSpacing = BiziSpacing.xLarge,
+                contentSpacing = BiziSpacing.contentGap,
               ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(BiziSpacing.medium)) {
+                FlowRow(
+                  horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
+                  verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
+                ) {
                   FavoritePill(
                     active = isFavorite,
                     onClick = onToggleFavorite,
@@ -294,12 +295,7 @@ internal fun StationDetailScreen(
             )
           }
           item {
-            Card(
-              shape = MaterialTheme.shapes.extraLarge,
-              colors = biziCardColors(),
-              border = biziCardBorder(),
-              elevation = biziCardElevation(),
-            ) {
+            BiziCard {
               PlatformStationMap(
                 modifier = Modifier.fillMaxWidth().height(200.dp),
                 stations = mapStations,
@@ -351,7 +347,7 @@ private fun StationUpdatedAtLine(
     Box(
       modifier =
         Modifier
-          .size(6.dp)
+          .size(BiziSize.statusDotSmall)
           .background(LocalBiziColors.current.green, CircleShape),
     )
     Text(
@@ -373,32 +369,41 @@ private fun AvailabilityCard(
   mobilePlatform: MobileUiPlatform,
 ) {
   val motion = MaterialTheme.motionScheme
-  Card(
+  BiziCard(
     modifier = modifier,
-    shape = MaterialTheme.shapes.extraLarge,
-    border = if (mobilePlatform == MobileUiPlatform.IOS) BorderStroke(1.dp, tint.copy(alpha = 0.14f)) else null,
-    colors =
-      CardDefaults.cardColors(
-        containerColor =
-          if (mobilePlatform == MobileUiPlatform.IOS) {
-            LocalBiziColors.current.surface
-          } else {
-            tint.copy(alpha = BiziAlpha.subtleTint)
-          },
-      ),
+    containerColor =
+      if (mobilePlatform == MobileUiPlatform.IOS) {
+        LocalBiziColors.current.surface
+      } else {
+        tint.copy(alpha = BiziAlpha.subtleTint)
+      },
+    borderColor =
+      if (mobilePlatform == MobileUiPlatform.IOS) {
+        tint.copy(alpha = BiziAlpha.borderSubtle)
+      } else {
+        null
+      },
   ) {
     Column(
       modifier =
         Modifier
-          .padding(BiziSpacing.screenPadding)
+          .padding(BiziSpacing.cardPadding)
           .animateContentSize(animationSpec = motion.defaultSpatialSpec()),
-      verticalArrangement = Arrangement.spacedBy(BiziSpacing.medium),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
     ) {
       Surface(
         shape = MaterialShapes.Cookie6Sided.toShape(),
-        color = tint.copy(alpha = 0.16f),
+        color = tint.copy(alpha = BiziAlpha.tintMedium),
       ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.padding(8.dp).size(20.dp))
+        Icon(
+          icon,
+          contentDescription = null,
+          tint = tint,
+          modifier =
+            Modifier
+              .padding(BiziSpacing.small)
+              .size(BiziIconSize.medium),
+        )
       }
       Text(label, style = MaterialTheme.typography.labelLarge, color = tint)
       // Live figure: rolls up/down when the feed refreshes so the change is noticed.
@@ -416,7 +421,7 @@ private fun AvailabilityCard(
         },
         label = "availability-value",
       ) { figure ->
-        Text(figure, style = MaterialTheme.typography.displaySmallEmphasized)
+        Text(figure, style = MaterialTheme.typography.displaySmall)
       }
     }
   }

@@ -1,5 +1,11 @@
 package com.gcaguilar.biciradar.mobileui.components.trip
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,14 +18,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.TRIP_ALERT_DURATION_OPTIONS_SECONDS
 import com.gcaguilar.biciradar.core.TripMonitoringFailure
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
@@ -33,11 +38,15 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripDurationLabel
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripMonitoringNotificationsUnavailable
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripMonitoringSignInRequired
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripMonitoringUnavailable
+import com.gcaguilar.biciradar.mobileui.BiziAlpha
 import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.BiziIconSize
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.components.BiziLoadingIndicator
 import org.jetbrains.compose.resources.stringResource
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun TripMonitoringSetupCard(
   selectedDurationSeconds: Int,
@@ -51,15 +60,18 @@ internal fun TripMonitoringSetupCard(
   modifier: Modifier = Modifier,
 ) {
   val c = LocalBiziColors.current
+  val motion = MaterialTheme.motionScheme
   BiziCard(modifier = modifier) {
     Column(
-      modifier = Modifier.padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+      modifier =
+        Modifier
+          .padding(BiziSpacing.cardPadding)
+          .animateContentSize(animationSpec = motion.defaultSpatialSpec()),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
     ) {
       Text(
         stringResource(Res.string.monitorThisStation),
         style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
       )
       Text(
         stringResource(Res.string.monitorThisStationDescription),
@@ -69,11 +81,10 @@ internal fun TripMonitoringSetupCard(
       Text(
         stringResource(Res.string.tripDurationLabel),
         style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.SemiBold,
       )
       Row(
         modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
       ) {
         TRIP_ALERT_DURATION_OPTIONS_SECONDS.forEach { durationSeconds ->
           val minutes = durationSeconds / 60
@@ -81,27 +92,34 @@ internal fun TripMonitoringSetupCard(
             selected = selectedDurationSeconds == durationSeconds,
             onClick = { onDurationSelected(durationSeconds) },
             label = { Text("$minutes min") },
+            shapes = FilterChipDefaults.shapes(),
             colors =
               FilterChipDefaults.filterChipColors(
-                selectedContainerColor = c.red.copy(alpha = 0.12f),
+                selectedContainerColor = c.red.copy(alpha = BiziAlpha.tint),
                 selectedLabelColor = c.red,
               ),
           )
         }
       }
-      failure?.let {
-        Text(
-          text =
-            stringResource(
-              when (it) {
-                TripMonitoringFailure.SignInRequired -> Res.string.tripMonitoringSignInRequired
-                TripMonitoringFailure.NotificationsUnavailable -> Res.string.tripMonitoringNotificationsUnavailable
-                TripMonitoringFailure.BackendUnavailable -> Res.string.tripMonitoringUnavailable
-              },
-            ),
-          style = MaterialTheme.typography.bodySmall,
-          color = c.red,
-        )
+      AnimatedVisibility(
+        visible = failure != null,
+        enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),
+        exit = fadeOut(motion.fastEffectsSpec()) + shrinkVertically(motion.fastSpatialSpec()),
+      ) {
+        failure?.let {
+          Text(
+            text =
+              stringResource(
+                when (it) {
+                  TripMonitoringFailure.SignInRequired -> Res.string.tripMonitoringSignInRequired
+                  TripMonitoringFailure.NotificationsUnavailable -> Res.string.tripMonitoringNotificationsUnavailable
+                  TripMonitoringFailure.BackendUnavailable -> Res.string.tripMonitoringUnavailable
+                },
+              ),
+            style = MaterialTheme.typography.bodySmall,
+            color = c.red,
+          )
+        }
       }
       if (requiresAccount) {
         Text(
@@ -109,7 +127,11 @@ internal fun TripMonitoringSetupCard(
           style = MaterialTheme.typography.bodySmall,
           color = c.muted,
         )
-        if (loginError) {
+        AnimatedVisibility(
+          visible = loginError,
+          enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),
+          exit = fadeOut(motion.fastEffectsSpec()) + shrinkVertically(motion.fastSpatialSpec()),
+        ) {
           Text(
             text = stringResource(Res.string.tripAccountError),
             style = MaterialTheme.typography.bodySmall,
@@ -124,10 +146,10 @@ internal fun TripMonitoringSetupCard(
         ) {
           if (loginInProgress) {
             BiziLoadingIndicator(
-              modifier = Modifier.size(18.dp),
+              modifier = Modifier.size(BiziIconSize.medium),
               color = c.onAccent,
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(BiziSpacing.inlineGap))
           }
           Text(stringResource(Res.string.tripAccountAction))
         }

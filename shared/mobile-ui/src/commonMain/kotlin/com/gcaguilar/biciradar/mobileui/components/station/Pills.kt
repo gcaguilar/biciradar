@@ -13,8 +13,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.mobileui.BiziAlpha
+import com.gcaguilar.biciradar.mobileui.BiziIconSize
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.components.BiziSelectableChip
 
@@ -37,13 +37,12 @@ internal fun RoutePill(
     unselectedContainerColor = if (onDarkBackground) c.onAccent.copy(alpha = 0.14f) else c.blue.copy(alpha = 0.08f),
     unselectedBorderColor = if (onDarkBackground) c.onAccent.copy(alpha = 0.32f) else c.blue.copy(alpha = 0.16f),
     unselectedContentColor = pillColor,
-    unselectedScale = 1f,
   ) { contentColor ->
     Icon(
       imageVector = icon,
       contentDescription = null,
       tint = contentColor,
-      modifier = Modifier.size(16.dp),
+      modifier = Modifier.size(BiziIconSize.small),
     )
     Text(label, color = contentColor, style = MaterialTheme.typography.labelMedium)
   }
@@ -66,14 +65,13 @@ internal fun FavoritePill(
     unselectedBorderColor = LocalBiziColors.current.panel,
     selectedContentColor = LocalBiziColors.current.red,
     unselectedContentColor = LocalBiziColors.current.red,
-    selectedScale = 1f,
-    unselectedScale = 0.97f,
+    toggleable = true,
   ) { contentColor ->
     Icon(
       imageVector = if (active) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
       contentDescription = null,
       tint = contentColor,
-      modifier = Modifier.size(16.dp),
+      modifier = Modifier.size(BiziIconSize.small),
     )
     Text(label, color = contentColor, style = MaterialTheme.typography.labelMedium)
   }
@@ -98,14 +96,11 @@ internal fun OutlineActionPill(
     unselectedBorderColor = borderTint,
     selectedContentColor = tint,
     unselectedContentColor = tint,
-    selectedScale = 1f,
-    unselectedScale = 1f,
   ) {
     Text(
       label,
       color = tint,
       style = MaterialTheme.typography.labelMedium,
-      fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
     )
   }
 }

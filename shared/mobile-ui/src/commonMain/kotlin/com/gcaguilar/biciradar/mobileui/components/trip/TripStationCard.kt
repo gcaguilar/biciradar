@@ -17,8 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.core.TripMode
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
@@ -26,6 +25,8 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.clear
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripChosenStation
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripSuggestedStation
 import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.BiziIconSize
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.components.station.StationMetrics
 import org.jetbrains.compose.resources.stringResource
@@ -41,13 +42,13 @@ internal fun TripStationCard(
   val c = LocalBiziColors.current
   BiziCard(modifier = modifier) {
     Column(
-      modifier = Modifier.padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(10.dp),
+      modifier = Modifier.padding(BiziSpacing.cardPadding),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
     ) {
       Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
       ) {
         Icon(
           Icons.AutoMirrored.Rounded.DirectionsBike,
@@ -57,20 +58,17 @@ internal fun TripStationCard(
         Text(
           stringResource(if (isSuggested) Res.string.tripSuggestedStation else Res.string.tripChosenStation),
           style = MaterialTheme.typography.titleSmall,
-          fontWeight = FontWeight.SemiBold,
           color = c.muted,
         )
         if (onClear != null) {
           Spacer(Modifier.weight(1f))
-          IconButton(
-            onClick = onClear,
-            modifier = Modifier.size(28.dp),
-          ) {
+          // Default IconButton keeps the 48dp touch target.
+          IconButton(onClick = onClear) {
             Icon(
               imageVector = Icons.Rounded.Close,
               contentDescription = stringResource(Res.string.clear),
               tint = c.muted,
-              modifier = Modifier.size(16.dp),
+              modifier = Modifier.size(BiziIconSize.medium),
             )
           }
         }
@@ -78,7 +76,8 @@ internal fun TripStationCard(
       Text(
         station.name,
         style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
       )
       StationMetrics(station, TripMode.Cyclist, distanceMeters)
     }

@@ -16,7 +16,6 @@ import androidx.compose.material.icons.rounded.Directions
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,8 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.back
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favorites
@@ -65,12 +62,11 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.shortcutsAvailableW
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.shortcutsCurrentRadius
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.shortcutsIosInvocationHint
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.shortcutsIosSubtitle
+import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import com.gcaguilar.biciradar.mobileui.PlatformBackHandler
-import com.gcaguilar.biciradar.mobileui.biziCardBorder
-import com.gcaguilar.biciradar.mobileui.biziCardColors
-import com.gcaguilar.biciradar.mobileui.biziCardElevation
 import com.gcaguilar.biciradar.mobileui.components.ShortcutGuide
 import com.gcaguilar.biciradar.mobileui.components.ShortcutGuideCard
 import com.gcaguilar.biciradar.mobileui.components.biziTopAppBarColors
@@ -129,22 +125,21 @@ internal fun ShortcutsScreen(
         modifier = Modifier.responsivePageWidth(),
         contentPadding =
           PaddingValues(
-            start = 16.dp,
-            top = innerPadding.calculateTopPadding() + 16.dp,
-            end = 16.dp,
-            bottom = innerPadding.calculateBottomPadding() + 16.dp,
+            start = BiziSpacing.screenPadding,
+            top = innerPadding.calculateTopPadding() + BiziSpacing.screenPadding,
+            end = BiziSpacing.screenPadding,
+            bottom = innerPadding.calculateBottomPadding() + BiziSpacing.screenPadding,
           ),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(BiziSpacing.sectionGap),
       ) {
         if (mobilePlatform == MobileUiPlatform.IOS) {
           item {
             Column(
-              verticalArrangement = Arrangement.spacedBy(6.dp),
+              verticalArrangement = Arrangement.spacedBy(BiziSpacing.tightGap),
             ) {
               Text(
                 text = stringResource(Res.string.shortcuts),
                 style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
               )
               Text(
                 text = stringResource(Res.string.shortcutsIosSubtitle),
@@ -155,16 +150,12 @@ internal fun ShortcutsScreen(
           }
         }
         item {
-          Card(
-            colors = biziCardColors(),
-            border = biziCardBorder(),
-            elevation = biziCardElevation(),
-          ) {
+          BiziCard {
             Column(
-              modifier = Modifier.padding(18.dp),
-              verticalArrangement = Arrangement.spacedBy(10.dp),
+              modifier = Modifier.padding(BiziSpacing.cardPadding),
+              verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
             ) {
-              Text(stringResource(Res.string.howToInvoke), fontWeight = FontWeight.SemiBold)
+              Text(stringResource(Res.string.howToInvoke), style = MaterialTheme.typography.titleMedium)
               Text(
                 if (mobilePlatform == MobileUiPlatform.IOS) {
                   stringResource(Res.string.shortcutsAvailableOnIos)
@@ -193,16 +184,12 @@ internal fun ShortcutsScreen(
         }
         latestAnswer?.let { answer ->
           item {
-            Card(
-              colors = biziCardColors(),
-              border = biziCardBorder(),
-              elevation = biziCardElevation(),
-            ) {
+            BiziCard {
               Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.padding(BiziSpacing.cardPadding),
+                verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
               ) {
-                Text(stringResource(Res.string.latestAnswer), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(Res.string.latestAnswer), style = MaterialTheme.typography.titleMedium)
                 Text(answer)
               }
             }

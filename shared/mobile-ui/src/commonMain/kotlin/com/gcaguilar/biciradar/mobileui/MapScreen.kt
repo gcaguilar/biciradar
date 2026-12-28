@@ -22,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.DataFreshness
 import com.gcaguilar.biciradar.core.GeoPoint
 import com.gcaguilar.biciradar.core.Station
@@ -87,8 +86,8 @@ internal fun MapScreen(
         Modifier
           .align(Alignment.TopCenter)
           .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 16.dp),
-      verticalArrangement = Arrangement.spacedBy(10.dp),
+          .padding(horizontal = BiziSpacing.screenPadding, vertical = BiziSpacing.screenPadding),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
     ) {
       MapSearchBar(
         searchQuery = state.searchQuery,
@@ -110,7 +109,7 @@ internal fun MapScreen(
           lastUpdatedEpoch = state.lastUpdatedEpoch,
           loading = state.loading,
           onRefresh = onRefreshStations,
-          modifier = Modifier.padding(bottom = 8.dp),
+          modifier = Modifier.padding(bottom = BiziSpacing.rowGap),
         )
       }
     }
@@ -120,7 +119,7 @@ internal fun MapScreen(
       modifier =
         Modifier
           .align(Alignment.Center)
-          .padding(horizontal = 16.dp),
+          .padding(horizontal = BiziSpacing.screenPadding),
       visible = state.errorMessage != null || (!state.loading && state.stations.isEmpty()),
       enter = fadeIn(animationSpec = tween(180)) + expandVertically(animationSpec = tween(180)),
       exit = fadeOut(animationSpec = tween(120)) + shrinkVertically(animationSpec = tween(120)),
@@ -159,12 +158,12 @@ internal fun MapScreen(
         Modifier
           .align(Alignment.BottomCenter)
           .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 16.dp),
-      verticalArrangement = Arrangement.spacedBy(8.dp),
+          .padding(horizontal = BiziSpacing.screenPadding, vertical = BiziSpacing.screenPadding),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
     ) {
       Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
         verticalAlignment = Alignment.Bottom,
       ) {
         AnimatedVisibility(

@@ -34,9 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.core.auth.AuthState
 import com.gcaguilar.biciradar.core.geo.currentLocalTimeSnapshot
@@ -58,6 +56,8 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripSuggestedAltern
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.whereAreYouGoing
 import com.gcaguilar.biciradar.mobileui.BiziAlpha
 import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.BiziIconSize
+import com.gcaguilar.biciradar.mobileui.BiziSize
 import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.DataFreshnessBanner
@@ -105,11 +105,10 @@ internal fun TripScreen(
       verticalArrangement = Arrangement.spacedBy(BiziSpacing.screenPadding),
     ) {
       item("header") {
-        Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.small)) {
+        Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.tightGap)) {
           Text(
             text = stringResource(Res.string.trip),
             style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
           )
           Text(
             text = stringResource(Res.string.tripSubtitle),
@@ -133,12 +132,12 @@ internal fun TripScreen(
         item("station_notice") {
           BiziStatusCard(
             tint = colors.red,
-            containerAlpha = 0.09f,
-            borderAlpha = 0.22f,
+            containerAlpha = BiziAlpha.tintSubtle,
+            borderAlpha = BiziAlpha.strongSelectedBorder,
           ) {
             Row(
               verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(BiziSpacing.medium),
+              horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
             ) {
               Icon(Icons.Rounded.Sync, contentDescription = null, tint = colors.red)
               Text(
@@ -148,7 +147,6 @@ internal fun TripScreen(
                   ),
                 style = MaterialTheme.typography.titleMedium,
                 color = colors.red,
-                fontWeight = FontWeight.Bold,
               )
             }
             Text(
@@ -170,8 +168,7 @@ internal fun TripScreen(
                     alternativeDistance,
                     alternativeStation.slotsFree,
                   ),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleSmall,
               )
             } ?: Text(
               text = stringResource(Res.string.tripNoNearbyAlternative),
@@ -195,19 +192,19 @@ internal fun TripScreen(
               modifier =
                 Modifier
                   .fillMaxWidth()
-                  .padding(BiziSpacing.screenPadding),
+                  .padding(BiziSpacing.cardPadding),
               verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(BiziSpacing.xLarge),
+              horizontalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
             ) {
               Icon(
                 imageVector = Icons.Rounded.LocationOn,
                 contentDescription = null,
                 tint = colors.red,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(BiziIconSize.large),
               )
               Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(BiziSpacing.xSmall),
+                verticalArrangement = Arrangement.spacedBy(BiziSpacing.tightGap),
               ) {
                 Text(
                   text = stringResource(Res.string.whereAreYouGoing),
@@ -216,25 +213,29 @@ internal fun TripScreen(
                 )
                 Text(
                   text = destination.name,
-                  style = MaterialTheme.typography.bodyLarge,
-                  fontWeight = FontWeight.SemiBold,
+                  style = MaterialTheme.typography.titleSmall,
                   maxLines = 3,
                   overflow = TextOverflow.Ellipsis,
                 )
               }
               IconButton(
                 onClick = onClearTrip,
-                modifier =
-                  Modifier
-                    .size(32.dp)
-                    .background(colors.panel.copy(alpha = 0.7f), CircleShape),
+                modifier = Modifier.size(BiziSize.touchTarget),
               ) {
-                Icon(
-                  imageVector = Icons.Rounded.Close,
-                  contentDescription = stringResource(Res.string.clear),
-                  tint = colors.muted,
-                  modifier = Modifier.size(16.dp),
-                )
+                Box(
+                  modifier =
+                    Modifier
+                      .size(BiziIconSize.extraLarge)
+                      .background(colors.panel.copy(alpha = 0.7f), CircleShape),
+                  contentAlignment = Alignment.Center,
+                ) {
+                  Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = stringResource(Res.string.clear),
+                    tint = colors.muted,
+                    modifier = Modifier.size(BiziIconSize.small),
+                  )
+                }
               }
             }
           }
@@ -266,12 +267,12 @@ internal fun TripScreen(
               modifier =
                 Modifier
                   .fillMaxWidth()
-                  .padding(20.dp),
+                  .padding(BiziSpacing.cardPadding),
               verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(BiziSpacing.xLarge, Alignment.CenterHorizontally),
+              horizontalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap, Alignment.CenterHorizontally),
             ) {
               BiziLoadingIndicator(
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(BiziIconSize.large),
                 color = colors.red,
               )
               Text(
@@ -288,10 +289,9 @@ internal fun TripScreen(
         item("search-error") {
           BiziStatusCard(
             tint = colors.red,
-            containerAlpha = 0.07f,
+            containerAlpha = BiziAlpha.tintSubtle,
             borderAlpha = BiziAlpha.selectedBorder,
-            contentPadding = BiziSpacing.xxLarge,
-            contentSpacing = 0.dp,
+            contentSpacing = BiziSpacing.none,
           ) {
             Text(
               text = state.searchError,
@@ -304,7 +304,7 @@ internal fun TripScreen(
 
       if (suggestedStation != null && !state.isSearchingStation) {
         item("station") {
-          Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.xLarge)) {
+          Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap)) {
             TripStationCard(
               station = suggestedStation,
               distanceMeters = state.distanceToStation,
@@ -321,9 +321,9 @@ internal fun TripScreen(
               Icon(
                 imageVector = Icons.AutoMirrored.Rounded.DirectionsBike,
                 contentDescription = null,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(BiziIconSize.medium),
               )
-              Spacer(Modifier.width(8.dp))
+              Spacer(Modifier.width(BiziSpacing.inlineGap))
               Text(stringResource(Res.string.tripBikeRouteAction))
             }
             if (state.destination != null) {
@@ -334,9 +334,9 @@ internal fun TripScreen(
                 Icon(
                   imageVector = Icons.Rounded.Map,
                   contentDescription = null,
-                  modifier = Modifier.size(18.dp),
+                  modifier = Modifier.size(BiziIconSize.medium),
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(BiziSpacing.inlineGap))
                 Text(stringResource(Res.string.tripMapStationAction))
               }
             }

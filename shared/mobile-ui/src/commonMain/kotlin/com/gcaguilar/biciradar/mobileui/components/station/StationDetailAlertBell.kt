@@ -2,7 +2,6 @@ package com.gcaguilar.biciradar.mobileui.components.station
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.rounded.Notifications
@@ -15,9 +14,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsBellFor
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import org.jetbrains.compose.resources.stringResource
@@ -35,11 +34,11 @@ internal fun StationDetailAlertBell(
   Column(
     modifier = modifier,
     horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(4.dp),
+    verticalArrangement = Arrangement.spacedBy(BiziSpacing.tightGap),
   ) {
     IconButton(
       onClick = onClick,
-      modifier = Modifier.size(44.dp).testTag(testTag),
+      modifier = Modifier.testTag(testTag),
     ) {
       Icon(
         imageVector = if (active && pausedLabel == null) Icons.Rounded.Notifications else Icons.Outlined.Notifications,

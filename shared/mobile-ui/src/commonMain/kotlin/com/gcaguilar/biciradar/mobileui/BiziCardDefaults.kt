@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -28,13 +29,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun biziCardColors(): CardColors =
+internal fun biziCardColors(
+  containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+  contentColor: Color = MaterialTheme.colorScheme.onSurface,
+): CardColors =
   CardDefaults.cardColors(
-    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-    contentColor = MaterialTheme.colorScheme.onSurface,
+    containerColor = containerColor,
+    contentColor = contentColor,
     // Disabled cards (e.g. a quick-route card with no station yet) keep their surface;
     // their content already explains why there is nothing to open.
-    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+    disabledContainerColor = containerColor,
     disabledContentColor = LocalBiziColors.current.ink,
   )
 
@@ -48,26 +52,33 @@ internal fun biziCardElevation(): CardElevation =
   )
 
 @Composable
-internal fun biziCardBorder(): BorderStroke =
-  BorderStroke(
-    width = 1.dp,
-    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f),
-  )
+internal fun biziCardBorder(
+  color: Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = BiziAlpha.borderDefault),
+): BorderStroke = BorderStroke(width = 1.dp, color = color)
 
 /**
  * Tonal surface card used across the app.
  *
- * Pass [onClick] instead of a `clickable` modifier so the ripple and the pressed state
- * are clipped to the card [shape] and the card is announced as a button.
+ * Every card shares the same platform-aware [LocalBiziCardShape], hairline border and
+ * flat elevation. Pass [onClick] instead of a `clickable` modifier so the ripple and
+ * the pressed state are clipped to the card [shape] and the card is announced as a
+ * button. [containerColor]/[contentColor]/[borderColor] allow status-tinted cards to
+ * reuse the same geometry without falling back to a raw Material `Card`.
  */
 @Composable
 internal fun BiziCard(
   modifier: Modifier = Modifier,
   shape: Shape = LocalBiziCardShape.current,
+  containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+  contentColor: Color = MaterialTheme.colorScheme.onSurface,
+  borderColor: Color? = MaterialTheme.colorScheme.outlineVariant.copy(alpha = BiziAlpha.borderDefault),
   onClick: (() -> Unit)? = null,
   enabled: Boolean = true,
   content: @Composable ColumnScope.() -> Unit,
 ) {
+  val colors = biziCardColors(containerColor, contentColor)
+  val elevation = biziCardElevation()
+  val border = borderColor?.let { biziCardBorder(it) }
   if (onClick != null) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -92,25 +103,25 @@ internal fun BiziCard(
       enabled = enabled,
       interactionSource = interactionSource,
       shape = morphedShape,
-      colors = biziCardColors(),
-      border = biziCardBorder(),
-      elevation = biziCardElevation(),
+      colors = colors,
+      border = border,
+      elevation = elevation,
       content = content,
     )
   } else {
     Card(
       modifier = modifier,
       shape = shape,
-      colors = biziCardColors(),
-      border = biziCardBorder(),
-      elevation = biziCardElevation(),
+      colors = colors,
+      border = border,
+      elevation = elevation,
       content = content,
     )
   }
 }
 
 private const val PRESSED_CARD_SCALE = 0.985f
-private val PressedCornerReduction = 8.dp
+private val PressedCornerReduction = BiziSpacing.small
 
 /** Tightens the corners of a [RoundedCornerShape] while pressed (Material 3 Expressive shape morph). */
 @Composable

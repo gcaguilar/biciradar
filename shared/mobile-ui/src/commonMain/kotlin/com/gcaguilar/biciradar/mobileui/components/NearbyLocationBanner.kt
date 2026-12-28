@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyLocationPermissionAction
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyLocationPermissionCompactBody
@@ -45,14 +44,13 @@ internal fun NearbyLocationBanner(
       modifier =
         Modifier
           .fillMaxWidth()
-          .padding(horizontal = BiziSpacing.screenPadding, vertical = BiziSpacing.xLarge),
-      verticalArrangement = Arrangement.spacedBy(BiziSpacing.medium),
+          .padding(horizontal = BiziSpacing.cardPadding, vertical = BiziSpacing.contentGap),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
     ) {
-      Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.xxSmall)) {
+      Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.extraExtraSmall)) {
         Text(
           text = stringResource(Res.string.nearbyLocationPermissionTitle),
           style = MaterialTheme.typography.titleSmall,
-          fontWeight = FontWeight.SemiBold,
           color = colors.ink,
         )
         Text(
@@ -63,7 +61,7 @@ internal fun NearbyLocationBanner(
       }
       Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(BiziSpacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
         verticalAlignment = Alignment.CenterVertically,
       ) {
         OutlinedButton(
@@ -71,7 +69,7 @@ internal fun NearbyLocationBanner(
           modifier =
             (if (denied) Modifier.weight(1f) else Modifier)
               .testTag(BiziTestTags.NearbyLocationBannerAllow),
-          contentPadding = PaddingValues(horizontal = BiziSpacing.xLarge, vertical = BiziSpacing.medium),
+          contentPadding = PaddingValues(horizontal = BiziSpacing.medium, vertical = BiziSpacing.small),
           colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.red),
         ) {
           Text(stringResource(Res.string.nearbyLocationPermissionAction))
@@ -83,7 +81,7 @@ internal fun NearbyLocationBanner(
               Modifier
                 .weight(1f)
                 .testTag(BiziTestTags.NearbyLocationBannerSettings),
-            contentPadding = PaddingValues(horizontal = BiziSpacing.xLarge, vertical = BiziSpacing.medium),
+            contentPadding = PaddingValues(horizontal = BiziSpacing.medium, vertical = BiziSpacing.small),
           ) {
             Text(stringResource(Res.string.nearbyLocationPermissionSettingsAction))
           }

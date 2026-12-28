@@ -1,6 +1,5 @@
 package com.gcaguilar.biciradar.mobileui.components.map
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -11,16 +10,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,7 +27,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.Station
@@ -46,8 +43,11 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.route
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.save
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.saved
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsBellFor
+import com.gcaguilar.biciradar.mobileui.BiziAlpha
+import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.BiziIconSize
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
-import com.gcaguilar.biciradar.mobileui.LocalBiziCardShape
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import com.gcaguilar.biciradar.mobileui.components.station.FavoritePill
@@ -112,7 +112,7 @@ internal fun StationDetailBottomSheet(
     // Botones de acción
     Row(
       modifier = Modifier.horizontalScroll(rememberScrollState()),
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
     ) {
       RoutePill(
         label = stringResource(Res.string.route),
@@ -184,17 +184,21 @@ internal fun StationDetailCard(
   val overlayTitle = if (mobilePlatform == MobileUiPlatform.IOS) c.ink else c.onAccent
   val overlayBody = if (mobilePlatform == MobileUiPlatform.IOS) c.muted else c.onAccent.copy(alpha = 0.84f)
 
-  Card(
+  BiziCard(
     modifier = modifier,
-    shape = LocalBiziCardShape.current,
-    border = if (mobilePlatform == MobileUiPlatform.IOS) BorderStroke(1.dp, c.red.copy(alpha = 0.12f)) else null,
-    colors = CardDefaults.cardColors(containerColor = if (mobilePlatform == MobileUiPlatform.IOS) c.surface else c.red),
+    containerColor = if (mobilePlatform == MobileUiPlatform.IOS) c.surface else c.red,
+    borderColor =
+      if (mobilePlatform == MobileUiPlatform.IOS) {
+        c.red.copy(alpha = BiziAlpha.borderSubtle)
+      } else {
+        null
+      },
   ) {
     Column(
       modifier =
         Modifier
-          .padding(horizontal = 14.dp, vertical = 13.dp),
-      verticalArrangement = Arrangement.spacedBy(7.dp),
+          .padding(BiziSpacing.cardPadding),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
     ) {
       // Header con etiqueta y botón cerrar
       Row(
@@ -208,13 +212,13 @@ internal fun StationDetailCard(
           style = MaterialTheme.typography.bodySmall,
         )
         if (onDismiss != null) {
-          // IconButton keeps the 48dp touch target the bare 20dp icon lacked.
-          IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+          // Default IconButton keeps the 48dp touch target.
+          IconButton(onClick = onDismiss) {
             Icon(
               imageVector = Icons.Rounded.Close,
               contentDescription = stringResource(Res.string.close),
               tint = if (mobilePlatform == MobileUiPlatform.IOS) c.muted else overlayBody,
-              modifier = Modifier.size(20.dp),
+              modifier = Modifier.size(BiziIconSize.medium),
             )
           }
         }
@@ -223,18 +227,19 @@ internal fun StationDetailCard(
       // Información de la estación
       Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(BiziSpacing.tightGap),
       ) {
         Row(
           modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Text(
             text = station.name,
             style = MaterialTheme.typography.titleLarge,
             color = overlayTitle,
-            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
           )
           nameTrailing?.invoke()
@@ -304,16 +309,22 @@ private fun StationAlertsMarker(
   Row(
     modifier =
       Modifier
-        .clip(RoundedCornerShape(50))
-        .background(tint.copy(alpha = 0.14f))
+        .minimumInteractiveComponentSize()
+        .clip(CircleShape)
+        .background(tint.copy(alpha = BiziAlpha.tintMedium))
         .clickable(onClick = onClick)
-        .padding(horizontal = 8.dp, vertical = 4.dp)
+        .padding(horizontal = BiziSpacing.rowGap, vertical = BiziSpacing.extraSmall)
         .semantics { contentDescription = description }
         .testTag(BiziTestTags.StationAlertsMarker),
-    horizontalArrangement = Arrangement.spacedBy(4.dp),
+    horizontalArrangement = Arrangement.spacedBy(BiziSpacing.extraSmall),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Icon(Icons.Rounded.Notifications, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
+    Icon(
+      Icons.Rounded.Notifications,
+      contentDescription = null,
+      tint = tint,
+      modifier = Modifier.size(BiziIconSize.small),
+    )
     Text(stationAlertCountLabel(count), style = MaterialTheme.typography.labelSmall, color = tint)
   }
 }

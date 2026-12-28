@@ -46,8 +46,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.Routine
 import com.gcaguilar.biciradar.core.RoutineDay
 import com.gcaguilar.biciradar.core.SavedPlaceAlertRule
@@ -88,6 +86,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinesLocalUnavai
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.routinesTitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.stationAlertsNone
 import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
@@ -147,7 +146,6 @@ internal fun RoutineListScreen(
           Text(
             text = stringResource(Res.string.routinesTitle),
             style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
           )
         },
         navigationIcon = {
@@ -185,8 +183,8 @@ internal fun RoutineListScreen(
           Modifier
             .fillMaxSize()
             .responsivePageWidth(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(BiziSpacing.screenPadding),
+        verticalArrangement = Arrangement.spacedBy(BiziSpacing.sectionGap),
       ) {
         if (!state.isBackendConfigured) {
           item {
@@ -195,7 +193,7 @@ internal fun RoutineListScreen(
                 text = stringResource(Res.string.routinesLocalUnavailable),
                 style = MaterialTheme.typography.bodyMedium,
                 color = LocalBiziColors.current.muted,
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(BiziSpacing.cardPadding),
               )
             }
           }
@@ -317,14 +315,24 @@ private fun SwipeToDelete(
             .fillMaxSize()
             .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.errorContainer)
-            .padding(end = 20.dp),
+            .padding(horizontal = BiziSpacing.extraLarge),
         contentAlignment = Alignment.CenterEnd,
       ) {
-        Icon(
-          imageVector = Icons.Rounded.Delete,
-          contentDescription = stringResource(Res.string.delete),
-          tint = MaterialTheme.colorScheme.onErrorContainer,
-        )
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
+        ) {
+          Icon(
+            imageVector = Icons.Rounded.Delete,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onErrorContainer,
+          )
+          Text(
+            text = stringResource(Res.string.delete),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+          )
+        }
       }
     },
   ) {
@@ -370,18 +378,17 @@ private fun AlertRuleCard(
     modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.stationAlertRow(rule.id)),
   ) {
     Row(
-      modifier = Modifier.fillMaxWidth().padding(16.dp),
+      modifier = Modifier.fillMaxWidth().padding(BiziSpacing.cardPadding),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
     ) {
       Column(
         modifier = Modifier.weight(1f),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(BiziSpacing.tightGap),
       ) {
         Text(
           text = title,
           style = MaterialTheme.typography.titleMedium,
-          fontWeight = FontWeight.SemiBold,
         )
         Text(
           text = savedPlaceAlertConditionLabel(rule.condition),
@@ -418,22 +425,21 @@ private fun RoutineListCard(
     modifier = Modifier.fillMaxWidth(),
   ) {
     Column(
-      modifier = Modifier.padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(10.dp),
+      modifier = Modifier.padding(BiziSpacing.cardPadding),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
     ) {
       Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
       ) {
         Column(
           modifier = Modifier.weight(1f),
-          verticalArrangement = Arrangement.spacedBy(2.dp),
+          verticalArrangement = Arrangement.spacedBy(BiziSpacing.tightGap),
         ) {
           Text(
             text = routine.displayName,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
           )
           val scheduleDescription = routineScheduleLabel(routine, fullDayNames = true)
           Text(

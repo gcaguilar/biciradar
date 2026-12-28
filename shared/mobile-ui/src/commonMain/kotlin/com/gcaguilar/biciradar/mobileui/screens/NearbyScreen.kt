@@ -41,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onVisibilityChanged
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.DataFreshness
 import com.gcaguilar.biciradar.core.Station
@@ -74,6 +73,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyStationsSorte
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyStationsSortedDescription
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.nearbyUpdatingStations
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.retry
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.DataFreshnessBanner
 import com.gcaguilar.biciradar.mobileui.FeedbackBottomSheet
@@ -139,12 +139,12 @@ internal fun NearbyScreen(
     LazyVerticalGrid(
       columns = GridCells.Adaptive(minSize = BiziStationGridMinCellWidth),
       modifier = Modifier.responsivePageWidth(),
-      contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-      verticalArrangement = Arrangement.spacedBy(16.dp),
-      horizontalArrangement = Arrangement.spacedBy(16.dp),
+      contentPadding = PaddingValues(BiziSpacing.screenPadding),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.sectionGap),
+      horizontalArrangement = Arrangement.spacedBy(BiziSpacing.sectionGap),
     ) {
       item("header", span = { GridItemSpan(maxLineSpan) }) {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.sectionGap)) {
           if (mobilePlatform == MobileUiPlatform.IOS) {
             Row(
               modifier = Modifier.fillMaxWidth(),
@@ -153,12 +153,11 @@ internal fun NearbyScreen(
             ) {
               Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(BiziSpacing.tightGap),
               ) {
                 Text(
                   text = stringResource(Res.string.nearby),
                   style = MaterialTheme.typography.headlineMedium,
-                  fontWeight = FontWeight.Bold,
                 )
                 Text(
                   text = stringResource(Res.string.nearbyQuickActionsDescription),
@@ -167,7 +166,7 @@ internal fun NearbyScreen(
                 )
               }
               Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(BiziSpacing.extraSmall),
                 verticalAlignment = Alignment.Top,
               ) {
                 AlertsBellButton(
@@ -186,12 +185,11 @@ internal fun NearbyScreen(
             ) {
               Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(BiziSpacing.tightGap),
               ) {
                 Text(
                   text = stringResource(Res.string.nearbyNearYou),
                   style = MaterialTheme.typography.headlineMedium,
-                  fontWeight = FontWeight.Bold,
                   color = LocalBiziColors.current.red,
                 )
                 Text(
@@ -201,7 +199,7 @@ internal fun NearbyScreen(
                 )
               }
               Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(BiziSpacing.extraSmall),
                 verticalAlignment = Alignment.Top,
               ) {
                 AlertsBellButton(
@@ -223,7 +221,7 @@ internal fun NearbyScreen(
               Modifier
                 .height(IntrinsicSize.Min)
                 .animateContentSize(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
           ) {
             QuickRouteActionCard(
               modifier = Modifier.weight(1f),
@@ -232,7 +230,7 @@ internal fun NearbyScreen(
               selection = state.nearestWithBikesSelection,
               icon = Icons.AutoMirrored.Rounded.DirectionsBike,
               tint = LocalBiziColors.current.red,
-              shape = RoundedCornerShape(28.dp, 10.dp, 10.dp, 28.dp),
+              shape = QuickRouteLeadingShape,
               onRoute = onQuickRoute,
             )
             QuickRouteActionCard(
@@ -242,7 +240,7 @@ internal fun NearbyScreen(
               selection = state.nearestWithSlotsSelection,
               icon = Icons.Rounded.LocalParking,
               tint = LocalBiziColors.current.blue,
-              shape = RoundedCornerShape(10.dp, 28.dp, 28.dp, 10.dp),
+              shape = QuickRouteTrailingShape,
               onRoute = onQuickRoute,
             )
           }
@@ -272,7 +270,7 @@ internal fun NearbyScreen(
       }
 
       item("stations-header", span = { GridItemSpan(maxLineSpan) }) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap)) {
           Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -289,9 +287,8 @@ internal fun NearbyScreen(
                 },
               modifier = Modifier.weight(1f),
               style = MaterialTheme.typography.titleLarge,
-              fontWeight = FontWeight.SemiBold,
             )
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(BiziSpacing.medium))
             NearbyFiltersButton(
               activeCount = state.filters.activeCount,
               onClick = { showFiltersSheet = true },
@@ -321,11 +318,11 @@ internal fun NearbyScreen(
             exit = fadeOut(animationSpec = tween(120)) + shrinkVertically(animationSpec = tween(120)),
             label = "nearby-error",
           ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap)) {
               Text(state.errorMessage.orEmpty(), color = LocalBiziColors.current.red)
               OutlinedButton(onClick = onRetry) {
                 Icon(Icons.Rounded.Sync, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(BiziSpacing.inlineGap))
                 Text(stringResource(Res.string.retry))
               }
             }
@@ -422,6 +419,24 @@ internal fun NearbyScreen(
     )
   }
 }
+
+// Asymmetric "open book" pair for the two quick-route cards: the outer corners use the
+// Material 3 Expressive extraLarge radius and the inner corners the medium radius.
+private val QuickRouteLeadingShape =
+  RoundedCornerShape(
+    topStart = 28.dp,
+    topEnd = 12.dp,
+    bottomEnd = 12.dp,
+    bottomStart = 28.dp,
+  )
+
+private val QuickRouteTrailingShape =
+  RoundedCornerShape(
+    topStart = 12.dp,
+    topEnd = 28.dp,
+    bottomEnd = 28.dp,
+    bottomStart = 12.dp,
+  )
 
 private fun NearbySort.descriptionResource(): StringResource =
   when (this) {

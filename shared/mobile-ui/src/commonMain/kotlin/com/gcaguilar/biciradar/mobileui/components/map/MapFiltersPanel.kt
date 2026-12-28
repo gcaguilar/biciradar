@@ -1,5 +1,6 @@
 package com.gcaguilar.biciradar.mobileui.components.map
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,18 +38,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.TripMode
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.mapFilterOthers
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.mapFiltersMoreTitle
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.remove
 import com.gcaguilar.biciradar.mobileui.BiziAlpha
+import com.gcaguilar.biciradar.mobileui.BiziIconSize
+import com.gcaguilar.biciradar.mobileui.BiziSize
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MapFilter
 import com.gcaguilar.biciradar.mobileui.components.BiziBottomSheet
 import com.gcaguilar.biciradar.mobileui.components.BiziSelectableChip
+import com.gcaguilar.biciradar.mobileui.components.FilterSection
 import com.gcaguilar.biciradar.mobileui.mapFilterChipLayout
 import org.jetbrains.compose.resources.stringResource
 
@@ -81,7 +86,7 @@ internal fun MapFiltersPanel(
   }
   Row(
     modifier = modifier.fillMaxWidth().horizontalScroll(scrollState),
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     layout.fixed.forEach { filter ->
@@ -136,18 +141,21 @@ private fun MapMoreFiltersChip(
       imageVector = Icons.Rounded.Tune,
       contentDescription = null,
       tint = contentColor,
-      modifier = Modifier.size(16.dp),
+      modifier = Modifier.size(BiziIconSize.small),
     )
     Text(
       text = stringResource(Res.string.mapFilterOthers),
       color = contentColor,
-      style = MaterialTheme.typography.bodySmall,
-      fontWeight = FontWeight.SemiBold,
+      style = MaterialTheme.typography.labelMedium,
     )
   }
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(
+  ExperimentalLayoutApi::class,
+  ExperimentalMaterial3Api::class,
+  ExperimentalMaterial3ExpressiveApi::class,
+)
 @Composable
 private fun MapMoreFiltersSheet(
   options: List<MapFilter>,
@@ -155,6 +163,7 @@ private fun MapMoreFiltersSheet(
   onToggleFilter: (MapFilter) -> Unit,
   onDismiss: () -> Unit,
 ) {
+  val motion = MaterialTheme.motionScheme
   BiziBottomSheet(
     onDismissRequest = onDismiss,
     modifier = Modifier.testTag(BiziTestTags.MapFilterOthersSheet),
@@ -163,28 +172,30 @@ private fun MapMoreFiltersSheet(
       modifier =
         Modifier
           .fillMaxWidth()
-          .padding(horizontal = 24.dp)
-          .padding(bottom = 24.dp)
-          .navigationBarsPadding(),
-      verticalArrangement = Arrangement.spacedBy(16.dp),
+          .padding(horizontal = BiziSpacing.sheetPadding)
+          .padding(top = BiziSpacing.rowGap, bottom = BiziSpacing.sheetPadding)
+          .navigationBarsPadding()
+          .animateContentSize(animationSpec = motion.defaultSpatialSpec()),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.sectionGap),
     ) {
       Text(
         text = stringResource(Res.string.mapFiltersMoreTitle),
-        style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.headlineSmall,
       )
-      FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        options.forEach { filter ->
-          MapFilterChip(
-            filter = filter,
-            label = stringResource(filter.labelKey),
-            selected = filter in activeFilters,
-            onClick = { onToggleFilter(filter) },
-            modifier = Modifier.testTag(BiziTestTags.mapFilterSheetOption(filter.name)),
-          )
+      FilterSection {
+        FlowRow(
+          horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
+          verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
+        ) {
+          options.forEach { filter ->
+            MapFilterChip(
+              filter = filter,
+              label = stringResource(filter.labelKey),
+              selected = filter in activeFilters,
+              onClick = { onToggleFilter(filter) },
+              modifier = Modifier.testTag(BiziTestTags.mapFilterSheetOption(filter.name)),
+            )
+          }
         }
       }
     }
@@ -224,20 +235,20 @@ private fun MapFilterChip(
       accent.copy(alpha = BiziAlpha.mapFilterSelectedTint).compositeOver(c.surface),
     selectedBorderColor = accent.copy(alpha = BiziAlpha.mapFilterSelectedBorder),
     selectedContentColor = c.ink,
+    toggleable = true,
   ) { contentColor ->
     MapColorDot(color = accent)
     Text(
       text = label,
       color = contentColor,
-      style = MaterialTheme.typography.bodySmall,
-      fontWeight = FontWeight.SemiBold,
+      style = MaterialTheme.typography.labelMedium,
     )
     if (removable) {
       Icon(
         imageVector = Icons.Rounded.Close,
-        contentDescription = null,
+        contentDescription = stringResource(Res.string.remove),
         tint = contentColor,
-        modifier = Modifier.size(14.dp),
+        modifier = Modifier.size(BiziIconSize.small),
       )
     }
   }
@@ -251,7 +262,7 @@ private fun MapColorDot(
   Box(
     modifier =
       modifier
-        .size(10.dp)
+        .size(BiziSize.colorDot)
         .clip(CircleShape)
         .background(color),
   )

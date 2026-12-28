@@ -8,11 +8,11 @@ import androidx.compose.material.icons.automirrored.outlined.DirectionsBike
 import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Directions
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -28,7 +28,6 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.settings
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.trip
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * Primary destinations shown by the Compose-drawn bottom bar and navigation rail.
@@ -50,7 +49,7 @@ internal enum class PrimaryTab(
   Mapa(Res.string.map, Icons.Filled.Map, Icons.Outlined.Map, BiziTestTags.TabMap),
   Favoritos(Res.string.favorites, Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder, BiziTestTags.TabFavorites),
   Viaje(Res.string.trip, Icons.Filled.Directions, Icons.Outlined.Directions, BiziTestTags.TabTrip),
-  Perfil(Res.string.settings, Icons.Filled.Tune, Icons.Outlined.Tune, BiziTestTags.TabSettings),
+  Perfil(Res.string.settings, Icons.Filled.Settings, Icons.Outlined.Settings, BiziTestTags.TabSettings),
   ;
 
   fun screen(): Screen =
@@ -89,7 +88,8 @@ internal fun PrimaryTabIcon(
   ) { isSelected ->
     Icon(
       imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
-      contentDescription = stringResource(tab.labelKey),
+      // The navigation item already renders the tab label.
+      contentDescription = null,
     )
   }
 }

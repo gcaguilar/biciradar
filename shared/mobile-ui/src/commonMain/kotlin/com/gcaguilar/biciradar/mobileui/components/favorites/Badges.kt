@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Badge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -17,8 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.gcaguilar.biciradar.mobileui.BiziAlpha
+import com.gcaguilar.biciradar.mobileui.BiziSize
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 
 /**
@@ -41,7 +46,6 @@ internal fun SectionHeader(
     Text(
       text = title,
       style = MaterialTheme.typography.titleLarge,
-      fontWeight = FontWeight.SemiBold,
     )
     CountBadge(label = countLabel)
   }
@@ -59,17 +63,14 @@ internal fun CountBadge(
   modifier: Modifier = Modifier,
 ) {
   val colors = LocalBiziColors.current
-  Surface(
+  Badge(
     modifier = modifier,
-    shape = MaterialTheme.shapes.extraLarge,
-    color = colors.panel.copy(alpha = 0.7f),
+    containerColor = colors.panel.copy(alpha = 0.7f),
+    contentColor = colors.muted,
   ) {
     Text(
       text = label,
       style = MaterialTheme.typography.labelMedium,
-      color = colors.muted,
-      fontWeight = FontWeight.SemiBold,
-      modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
     )
   }
 }
@@ -96,8 +97,11 @@ internal fun SectionPill(
       text = label,
       style = MaterialTheme.typography.labelMedium,
       color = tint,
-      fontWeight = FontWeight.SemiBold,
-      modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+      modifier =
+        Modifier.padding(
+          horizontal = BiziSpacing.badgeHorizontal,
+          vertical = BiziSpacing.badgeVertical,
+        ),
     )
   }
 }
@@ -118,20 +122,18 @@ internal fun StatusPill(
   modifier: Modifier = Modifier,
 ) {
   val colors = LocalBiziColors.current
-  Surface(
+  val labelColor = if (active) colors.blue else colors.muted
+  AssistChip(
     onClick = onClick,
+    label = { Text(text = label, style = MaterialTheme.typography.labelMedium) },
     modifier = modifier,
-    shape = MaterialTheme.shapes.extraLarge,
-    color = if (active) colors.blue.copy(alpha = 0.10f) else colors.panel.copy(alpha = 0.7f),
-  ) {
-    Text(
-      text = label,
-      style = MaterialTheme.typography.labelMedium,
-      color = if (active) colors.blue else colors.muted,
-      fontWeight = FontWeight.SemiBold,
-      modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-    )
-  }
+    shape = CircleShape,
+    colors =
+      AssistChipDefaults.assistChipColors(
+        containerColor = if (active) colors.blue.copy(alpha = BiziAlpha.tint) else colors.panel.copy(alpha = 0.7f),
+        labelColor = labelColor,
+      ),
+  )
 }
 
 /**
@@ -148,12 +150,12 @@ internal fun LiveStatusDot(
   Box(
     modifier =
       modifier
-        .size(9.dp)
+        .size(BiziSize.statusDot)
         .let {
           if (isLive) {
             it.background(colors.green, CircleShape)
           } else {
-            it.border(1.5.dp, colors.muted.copy(alpha = 0.5f), CircleShape)
+            it.border(1.5.dp, colors.muted.copy(alpha = BiziAlpha.mutedBorder), CircleShape)
           }
         },
   )
@@ -178,20 +180,19 @@ internal fun AvailabilityStatCell(
   Surface(
     modifier = modifier,
     shape = MaterialTheme.shapes.large,
-    color = tint.copy(alpha = 0.10f),
+    color = tint.copy(alpha = BiziAlpha.tint),
   ) {
     Column(
       modifier =
         Modifier
           .fillMaxWidth()
-          .padding(vertical = 10.dp),
+          .padding(vertical = BiziSpacing.small),
       horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(2.dp),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.extraExtraSmall),
     ) {
       Text(
         text = value,
         style = MaterialTheme.typography.headlineSmall,
-        fontWeight = FontWeight.Bold,
         color = tint,
       )
       Text(

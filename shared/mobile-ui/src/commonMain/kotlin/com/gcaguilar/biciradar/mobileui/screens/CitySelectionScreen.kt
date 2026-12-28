@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -28,19 +27,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.City
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.citySelectionSearchNoResults
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.citySelectionSearchPlaceholder
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.citySelectionSubtitle
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.citySelectionTitle
-import com.gcaguilar.biciradar.mobileui.LocalBiziCardShape
+import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
-import com.gcaguilar.biciradar.mobileui.biziCardBorder
-import com.gcaguilar.biciradar.mobileui.biziCardColors
-import com.gcaguilar.biciradar.mobileui.biziCardElevation
 import com.gcaguilar.biciradar.mobileui.normalizedForSearch
 import org.jetbrains.compose.resources.stringResource
 
@@ -70,28 +65,28 @@ internal fun CitySelectionScreen(onCitySelected: (City) -> Unit) {
         .fillMaxSize()
         .background(colors.background)
         .windowInsetsPadding(WindowInsets.safeDrawing)
-        .padding(24.dp),
+        .padding(BiziSpacing.screenPadding),
     verticalArrangement = Arrangement.Center,
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     Text(
       text = stringResource(Res.string.citySelectionTitle),
       style = MaterialTheme.typography.headlineMedium,
-      fontWeight = FontWeight.Bold,
       color = colors.ink,
     )
-    Spacer(modifier = Modifier.height(8.dp))
+    Spacer(modifier = Modifier.height(BiziSpacing.small))
     Text(
       text = stringResource(Res.string.citySelectionSubtitle),
       style = MaterialTheme.typography.bodyMedium,
       color = colors.muted,
     )
-    Spacer(modifier = Modifier.height(20.dp))
+    Spacer(modifier = Modifier.height(BiziSpacing.extraLarge))
     OutlinedTextField(
       value = searchQuery,
       onValueChange = { searchQuery = it },
       modifier = Modifier.fillMaxWidth(),
       singleLine = true,
+      shape = MaterialTheme.shapes.extraLarge,
       placeholder = { Text(stringResource(Res.string.citySelectionSearchPlaceholder)) },
       colors =
         OutlinedTextFieldDefaults.colors(
@@ -99,10 +94,10 @@ internal fun CitySelectionScreen(onCitySelected: (City) -> Unit) {
           unfocusedContainerColor = colors.surface,
         ),
     )
-    Spacer(modifier = Modifier.height(12.dp))
+    Spacer(modifier = Modifier.height(BiziSpacing.medium))
     LazyColumn(
       modifier = Modifier.weight(1f),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
     ) {
       if (filteredCities.isEmpty()) {
         item {
@@ -110,25 +105,21 @@ internal fun CitySelectionScreen(onCitySelected: (City) -> Unit) {
             text = stringResource(Res.string.citySelectionSearchNoResults),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.muted,
-            modifier = Modifier.padding(vertical = 8.dp),
+            modifier = Modifier.padding(vertical = BiziSpacing.small),
           )
         }
       }
       items(filteredCities.size) { index ->
         val city = filteredCities[index]
-        Card(
+        BiziCard(
           onClick = { onCitySelected(city) },
           modifier = Modifier.fillMaxWidth(),
-          shape = LocalBiziCardShape.current,
-          colors = biziCardColors(),
-          border = biziCardBorder(),
-          elevation = biziCardElevation(),
         ) {
           Row(
             modifier =
               Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(BiziSpacing.cardPadding),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
           ) {
@@ -136,7 +127,6 @@ internal fun CitySelectionScreen(onCitySelected: (City) -> Unit) {
               Text(
                 text = city.displayName,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
                 color = colors.ink,
               )
               if (city.supportsEbikes) {
@@ -156,6 +146,6 @@ internal fun CitySelectionScreen(onCitySelected: (City) -> Unit) {
         }
       }
     }
-    Spacer(modifier = Modifier.height(24.dp))
+    Spacer(modifier = Modifier.height(BiziSpacing.extraLarge))
   }
 }

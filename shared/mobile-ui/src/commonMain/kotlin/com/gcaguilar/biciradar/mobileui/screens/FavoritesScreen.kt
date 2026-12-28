@@ -32,7 +32,6 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,7 +50,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.DataFreshness
 import com.gcaguilar.biciradar.core.FavoriteCategoryIds
@@ -64,6 +66,7 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.assignSearchResult
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.create
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.currentSearchAssignmentHint
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.delete
+import com.gcaguilar.biciradar.mobile_ui.generated.resources.deleteFavorite
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favorite
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favorites
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.favoritesAlertActive
@@ -90,16 +93,15 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceAlertsBel
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.savedPlaceNotSet
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.useSearchToAssignStation
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.work
+import com.gcaguilar.biciradar.mobileui.BiziAlpha
+import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.BiziIconSize
 import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.DataFreshnessBanner
-import com.gcaguilar.biciradar.mobileui.LocalBiziCardShape
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import com.gcaguilar.biciradar.mobileui.StationExpectation
-import com.gcaguilar.biciradar.mobileui.biziCardBorder
-import com.gcaguilar.biciradar.mobileui.biziCardColors
-import com.gcaguilar.biciradar.mobileui.biziCardElevation
 import com.gcaguilar.biciradar.mobileui.components.AlertsBellButton
 import com.gcaguilar.biciradar.mobileui.components.EmptyStatePlaceholder
 import com.gcaguilar.biciradar.mobileui.components.cards.BiziSectionCard
@@ -223,9 +225,9 @@ internal fun FavoritesScreen(
         } else {
           Modifier.responsivePageWidth()
         },
-      contentPadding = PaddingValues(16.dp),
-      verticalArrangement = Arrangement.spacedBy(16.dp),
-      horizontalArrangement = Arrangement.spacedBy(16.dp),
+      contentPadding = PaddingValues(BiziSpacing.screenPadding),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.sectionGap),
+      horizontalArrangement = Arrangement.spacedBy(BiziSpacing.sectionGap),
     ) {
       item(span = { GridItemSpan(maxLineSpan) }) {
         Row(
@@ -235,7 +237,7 @@ internal fun FavoritesScreen(
         ) {
           Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(BiziSpacing.tightGap),
           ) {
             Text(
               text = stringResource(Res.string.favoritesQuickAccessTitle),
@@ -245,7 +247,6 @@ internal fun FavoritesScreen(
             Text(
               text = pageTitle,
               style = MaterialTheme.typography.headlineSmall,
-              fontWeight = FontWeight.Bold,
             )
             Text(
               text = stringResource(Res.string.favoritesSubtitle),
@@ -253,7 +254,7 @@ internal fun FavoritesScreen(
               color = colors.muted,
             )
           }
-          Spacer(Modifier.width(12.dp))
+          Spacer(Modifier.width(BiziSpacing.medium))
           AlertsBellButton(
             activeCount = activeAlertCount,
             onClick = onOpenSavedPlaceAlerts,
@@ -386,12 +387,12 @@ internal fun FavoritesScreen(
             }
           }
 
-        Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.medium)) {
+        Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.cardGap)) {
           val columns = if (pinnedCount == 0) 2 else 1
           pinnedCards.chunked(columns).forEach { rowCards ->
             Row(
               modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.spacedBy(BiziSpacing.medium),
+              horizontalArrangement = Arrangement.spacedBy(BiziSpacing.cardGap),
             ) {
               rowCards.forEach { card ->
                 Box(modifier = Modifier.weight(1f)) { card() }
@@ -409,7 +410,7 @@ internal fun FavoritesScreen(
             title = stringResource(Res.string.favoritesCustomCategoriesTitle),
           ) {
             Row(
-              horizontalArrangement = Arrangement.spacedBy(BiziSpacing.medium),
+              horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
               verticalAlignment = Alignment.CenterVertically,
             ) {
               androidx.compose.material3.OutlinedTextField(
@@ -436,10 +437,9 @@ internal fun FavoritesScreen(
                 Text(
                   favoriteCategoryLabel(category, homeLabel, workLabel, favoriteLabel),
                   style = MaterialTheme.typography.bodyMedium,
-                  fontWeight = FontWeight.Medium,
                 )
                 Row(
-                  horizontalArrangement = Arrangement.spacedBy(BiziSpacing.small),
+                  horizontalArrangement = Arrangement.spacedBy(BiziSpacing.inlineGap),
                   verticalAlignment = Alignment.CenterVertically,
                 ) {
                   if (assignmentCandidate != null) {
@@ -511,6 +511,7 @@ internal fun DismissibleFavoriteStationRow(
   savedPlaceAlertPausedLabel: String?,
 ) {
   val dismissState = rememberSwipeToDismissBoxState()
+  val removeActionLabel = stringResource(Res.string.deleteFavorite)
   val alertDeliverable = savedPlaceAlertActive && savedPlaceAlertPausedLabel == null
   LaunchedEffect(dismissState.currentValue) {
     if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
@@ -529,6 +530,16 @@ internal fun DismissibleFavoriteStationRow(
     },
     content = {
       StationRow(
+        modifier =
+          Modifier.semantics {
+            customActions =
+              listOf(
+                CustomAccessibilityAction(removeActionLabel) {
+                  onRemoveFavorite()
+                  true
+                },
+              )
+          },
         station = station,
         isFavorite = true,
         onClick = onClick,
@@ -540,17 +551,14 @@ internal fun DismissibleFavoriteStationRow(
             {
               IconButton(
                 onClick = onSavedPlaceAlertClick,
-                modifier =
-                  Modifier
-                    .size(40.dp)
-                    .testTag(BiziTestTags.stationAlertBell(station.id)),
+                modifier = Modifier.testTag(BiziTestTags.stationAlertBell(station.id)),
               ) {
                 Icon(
                   imageVector = if (alertDeliverable) Icons.Rounded.Notifications else Icons.Outlined.Notifications,
                   contentDescription =
                     stringResource(
                       Res.string.savedPlaceAlertsBellFor,
-                      stringResource(Res.string.favorite),
+                      station.name,
                     ),
                   tint = if (alertDeliverable) LocalBiziColors.current.blue else LocalBiziColors.current.muted,
                 )
@@ -595,23 +603,19 @@ internal fun SavedPlaceCard(
       else -> colors.muted
     }
   val hasGoodAvailability = station != null && station.bikesAvailable > 0
-  Card(
+  BiziCard(
     modifier =
       Modifier
         .fillMaxWidth()
         .testTag(BiziTestTags.savedPlaceAction(tagKey, "card"))
         .animateContentSize(animationSpec = spring(dampingRatio = 0.88f, stiffness = 500f)),
-    shape = LocalBiziCardShape.current,
-    border = biziCardBorder(),
-    colors = biziCardColors(),
-    elevation = biziCardElevation(),
   ) {
     Column(
       modifier =
         Modifier
           .fillMaxWidth()
-          .padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(10.dp),
+          .padding(BiziSpacing.cardPadding),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
     ) {
       if (station == null) {
         SectionPill(label = title.uppercase(), tint = categoryTint)
@@ -625,12 +629,13 @@ internal fun SavedPlaceCard(
               .fillMaxWidth()
               .testTag(BiziTestTags.savedPlaceAction(tagKey, "station"))
               .clickable { onOpenStationDetails(station) },
-          verticalArrangement = Arrangement.spacedBy(8.dp),
+          verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
         ) {
           Text(
             text = station.name,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
           )
           StationMetrics(station, mode)
         }
@@ -657,7 +662,7 @@ internal fun SavedPlaceCard(
             colors = ButtonDefaults.buttonColors(containerColor = colors.red, contentColor = colors.onAccent),
           ) {
             Icon(routeIcon, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(BiziSpacing.inlineGap))
             Text(stringResource(Res.string.route))
           }
         } else {
@@ -666,7 +671,7 @@ internal fun SavedPlaceCard(
             modifier = Modifier.fillMaxWidth().testTag(BiziTestTags.savedPlaceAction(tagKey, "route")),
           ) {
             Icon(routeIcon, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(BiziSpacing.inlineGap))
             Text(stringResource(Res.string.route))
           }
         }
@@ -674,7 +679,7 @@ internal fun SavedPlaceCard(
           OutlineActionPill(
             label = stringResource(Res.string.assignSearchResult),
             tint = colors.blue,
-            borderTint = colors.blue.copy(alpha = 0.16f),
+            borderTint = colors.blue.copy(alpha = BiziAlpha.tintMedium),
             onClick = { onAssignCandidate(assignableCandidate) },
             modifier = Modifier.testTag(BiziTestTags.savedPlaceAction(tagKey, "assign")),
           )
@@ -694,7 +699,7 @@ internal fun SavedPlaceCard(
           OutlineActionPill(
             label = stringResource(Res.string.assignSearchResult),
             tint = colors.blue,
-            borderTint = colors.blue.copy(alpha = 0.16f),
+            borderTint = colors.blue.copy(alpha = BiziAlpha.tintMedium),
             onClick = { onAssignCandidate(assignableCandidate) },
             modifier = Modifier.testTag(BiziTestTags.savedPlaceAction(tagKey, "assign")),
           )
@@ -730,7 +735,11 @@ private fun FavoritesSearchLauncher(
     border =
       BorderStroke(
         1.dp,
-        if (mobilePlatform == MobileUiPlatform.IOS) colors.panel else colors.muted.copy(alpha = 0.18f),
+        if (mobilePlatform == MobileUiPlatform.IOS) {
+          colors.panel
+        } else {
+          colors.muted.copy(alpha = BiziAlpha.selectedBorder)
+        },
       ),
     colors =
       ButtonDefaults.outlinedButtonColors(
@@ -749,9 +758,9 @@ private fun FavoritesSearchLauncher(
       imageVector = Icons.Rounded.Search,
       contentDescription = null,
       tint = colors.muted,
-      modifier = Modifier.size(18.dp),
+      modifier = Modifier.size(BiziIconSize.medium),
     )
-    Spacer(Modifier.width(8.dp))
+    Spacer(Modifier.width(BiziSpacing.inlineGap))
     Text(
       text = value.ifBlank { label },
       color = if (value.isBlank()) colors.muted else colors.ink,

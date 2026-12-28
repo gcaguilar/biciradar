@@ -20,15 +20,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.Station
 import com.gcaguilar.biciradar.core.TripMode
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.route
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.saved
 import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.BiziIconSize
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
 import com.gcaguilar.biciradar.mobileui.LocalBiziCardShape
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
@@ -64,8 +64,8 @@ internal fun StationRow(
       modifier =
         Modifier
           .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 10.dp),
-      verticalArrangement = Arrangement.spacedBy(6.dp),
+          .padding(horizontal = BiziSpacing.cardPadding, vertical = BiziSpacing.contentGap),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
     ) {
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -74,14 +74,18 @@ internal fun StationRow(
       ) {
         Column(
           modifier = Modifier.weight(1f),
-          verticalArrangement = Arrangement.spacedBy(4.dp),
+          verticalArrangement = Arrangement.spacedBy(BiziSpacing.tightGap),
         ) {
-          Row(verticalAlignment = Alignment.CenterVertically) {
+          Row(
+            horizontalArrangement = Arrangement.spacedBy(BiziSpacing.extraSmall),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
             Text(
               station.name,
               modifier = Modifier.weight(1f, fill = false),
               style = MaterialTheme.typography.titleMedium,
-              fontWeight = FontWeight.SemiBold,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
             )
             if (categoryMenu != null) {
               categoryMenu()
@@ -89,7 +93,7 @@ internal fun StationRow(
               Icon(
                 imageVector = Icons.Rounded.Favorite,
                 contentDescription = stringResource(Res.string.saved),
-                modifier = Modifier.padding(start = 6.dp).size(18.dp),
+                modifier = Modifier.size(BiziIconSize.medium),
                 tint = MaterialTheme.colorScheme.primary,
               )
             }
@@ -104,9 +108,9 @@ internal fun StationRow(
             )
           }
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(BiziSpacing.medium))
         Row(
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          horizontalArrangement = Arrangement.spacedBy(BiziSpacing.rowGap),
           verticalAlignment = Alignment.CenterVertically,
         ) {
           onQuickRoute?.let { quickRoute ->

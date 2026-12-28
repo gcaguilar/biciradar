@@ -16,11 +16,11 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import com.gcaguilar.biciradar.core.TripMode
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.Res
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripModeCyclist
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.tripModePedestrian
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -53,7 +53,7 @@ internal fun TripModeSelector(
           },
       ) {
         Icon(imageVector = mode.icon(), contentDescription = null)
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(BiziSpacing.inlineGap))
         Text(stringResource(mode.labelResource()))
       }
     }

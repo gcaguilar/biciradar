@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,10 +21,11 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Work
-import androidx.compose.material3.Card
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,8 +45,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import com.gcaguilar.biciradar.core.FavoriteCategory
 import com.gcaguilar.biciradar.core.FavoriteCategoryIds
 import com.gcaguilar.biciradar.core.Station
@@ -64,14 +67,14 @@ import com.gcaguilar.biciradar.mobile_ui.generated.resources.mapTryAnotherQuery
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.removeFromFavorites
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.useSearchToAssignStation
 import com.gcaguilar.biciradar.mobile_ui.generated.resources.work
+import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.BiziIconSize
+import com.gcaguilar.biciradar.mobileui.BiziSize
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.BiziTestTags
-import com.gcaguilar.biciradar.mobileui.LocalBiziCardShape
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.MobileUiPlatform
 import com.gcaguilar.biciradar.mobileui.PlatformBackHandler
-import com.gcaguilar.biciradar.mobileui.biziCardBorder
-import com.gcaguilar.biciradar.mobileui.biziCardColors
-import com.gcaguilar.biciradar.mobileui.biziCardElevation
 import com.gcaguilar.biciradar.mobileui.components.EmptyStatePlaceholder
 import com.gcaguilar.biciradar.mobileui.components.biziTopAppBarColors
 import com.gcaguilar.biciradar.mobileui.components.inputs.StationSearchField
@@ -122,7 +125,6 @@ internal fun FavoritesSearchScreen(
           Text(
             text = stringResource(Res.string.favoritesSearchTitle),
             style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
           )
         },
         navigationIcon = {
@@ -145,12 +147,12 @@ internal fun FavoritesSearchScreen(
           .imePadding(),
       contentPadding =
         PaddingValues(
-          start = 16.dp,
-          end = 16.dp,
-          top = innerPadding.calculateTopPadding() + 16.dp,
-          bottom = innerPadding.calculateBottomPadding() + 16.dp,
+          start = BiziSpacing.screenPadding,
+          end = BiziSpacing.screenPadding,
+          top = innerPadding.calculateTopPadding() + BiziSpacing.screenPadding,
+          bottom = innerPadding.calculateBottomPadding() + BiziSpacing.screenPadding,
         ),
-      verticalArrangement = Arrangement.spacedBy(16.dp),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.sectionGap),
     ) {
       item {
         Text(
@@ -218,31 +220,30 @@ private fun SearchResultCard(
   onAssignCategory: (String) -> Unit,
   onClearAssignment: (String) -> Unit,
 ) {
-  Card(
+  BiziCard(
     onClick = onOpenStationDetails,
     modifier = modifier.fillMaxWidth().testTag(BiziTestTags.stationSearchResult(station.id)),
-    shape = LocalBiziCardShape.current,
-    border = biziCardBorder(),
-    colors = biziCardColors(),
-    elevation = biziCardElevation(),
   ) {
     Column(
       modifier =
         Modifier
           .fillMaxWidth()
-          .padding(18.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+          .padding(BiziSpacing.cardPadding),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
     ) {
-      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      Column(verticalArrangement = Arrangement.spacedBy(BiziSpacing.tightGap)) {
         Text(
           text = station.name,
           style = MaterialTheme.typography.titleMedium,
-          fontWeight = FontWeight.SemiBold,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
         )
         Text(
           text = station.address,
           style = MaterialTheme.typography.bodySmall,
           color = LocalBiziColors.current.muted,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
         )
       }
       StationMetrics(station, mode)
@@ -251,6 +252,7 @@ private fun SearchResultCard(
   }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun StationCategoryMenu(
   station: Station,
@@ -288,9 +290,15 @@ internal fun StationCategoryMenu(
         favoriteLabel = favoriteLabel,
       )
     } ?: selectCategoryLabel
-  val tag = Modifier.testTag(BiziTestTags.stationSearchCategory(station.id))
   val openMenu = { categoryMenuExpanded = true }
-  Box {
+  ExposedDropdownMenuBox(
+    expanded = categoryMenuExpanded,
+    onExpandedChange = { categoryMenuExpanded = it },
+  ) {
+    val tag =
+      Modifier
+        .testTag(BiziTestTags.stationSearchCategory(station.id))
+        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
     when (currentCategoryId) {
       null -> {
         OutlinedButton(onClick = openMenu, modifier = tag) {
@@ -300,34 +308,51 @@ internal fun StationCategoryMenu(
       }
 
       FavoriteCategoryIds.FAVORITE -> {
-        IconButton(onClick = openMenu, modifier = tag) {
-          Row(verticalAlignment = Alignment.CenterVertically) {
+        TextButton(
+          onClick = openMenu,
+          modifier = tag.heightIn(min = BiziSize.touchTarget),
+          contentPadding = PaddingValues(horizontal = BiziSpacing.rowGap, vertical = BiziSpacing.tightGap),
+        ) {
+          Row(
+            horizontalArrangement = Arrangement.spacedBy(BiziSpacing.extraSmall),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
             Icon(
               Icons.Rounded.Favorite,
               contentDescription = favoriteLabel,
-              modifier = Modifier.size(18.dp),
+              modifier = Modifier.size(BiziIconSize.medium),
               tint = MaterialTheme.colorScheme.primary,
             )
-            Icon(Icons.Rounded.ArrowDropDown, contentDescription = null, modifier = Modifier.size(16.dp))
+            Icon(
+              Icons.Rounded.ArrowDropDown,
+              contentDescription = null,
+              modifier = Modifier.size(BiziIconSize.small),
+            )
           }
         }
       }
 
       else -> {
         TextButton(onClick = openMenu, modifier = tag) {
-          Icon(categoryIcon(currentCategoryId), contentDescription = null, modifier = Modifier.size(18.dp))
-          Text(currentCategoryLabel, modifier = Modifier.padding(start = 6.dp))
+          Icon(
+            categoryIcon(currentCategoryId),
+            contentDescription = null,
+            modifier = Modifier.size(BiziIconSize.medium),
+          )
+          Text(currentCategoryLabel, modifier = Modifier.padding(start = BiziSpacing.rowGap))
           Icon(Icons.Rounded.ArrowDropDown, contentDescription = null)
         }
       }
     }
-    DropdownMenu(
+    ExposedDropdownMenu(
       expanded = categoryMenuExpanded,
       onDismissRequest = { categoryMenuExpanded = false },
+      matchAnchorWidth = false,
     ) {
       assignableCategories.forEach { category ->
         val selected = category.id == currentCategoryId
         DropdownMenuItem(
+          modifier = Modifier.semantics { this.selected = selected },
           text = {
             Text(
               text =
@@ -338,7 +363,6 @@ internal fun StationCategoryMenu(
                   workLabel = workLabel,
                   favoriteLabel = favoriteLabel,
                 ),
-              fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             )
           },
           onClick = {

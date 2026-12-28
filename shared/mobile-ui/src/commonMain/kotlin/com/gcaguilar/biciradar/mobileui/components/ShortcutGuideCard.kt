@@ -4,19 +4,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import com.gcaguilar.biciradar.mobileui.BiziCard
+import com.gcaguilar.biciradar.mobileui.BiziSpacing
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
-import com.gcaguilar.biciradar.mobileui.biziCardBorder
-import com.gcaguilar.biciradar.mobileui.biziCardColors
-import com.gcaguilar.biciradar.mobileui.biziCardElevation
 
 internal data class ShortcutGuide(
   val title: String,
@@ -30,22 +26,17 @@ internal fun ShortcutGuideCard(
   guide: ShortcutGuide,
   modifier: Modifier = Modifier,
 ) {
-  Card(
-    modifier = modifier,
-    colors = biziCardColors(),
-    border = biziCardBorder(),
-    elevation = biziCardElevation(),
-  ) {
+  BiziCard(modifier = modifier) {
     Column(
-      modifier = Modifier.padding(18.dp),
-      verticalArrangement = Arrangement.spacedBy(10.dp),
+      modifier = Modifier.padding(BiziSpacing.cardPadding),
+      verticalArrangement = Arrangement.spacedBy(BiziSpacing.contentGap),
     ) {
       Row(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(BiziSpacing.inlineGap),
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Icon(guide.icon, contentDescription = null, tint = LocalBiziColors.current.red)
-        Text(guide.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(guide.title, style = MaterialTheme.typography.titleMedium)
       }
       Text(
         guide.description,

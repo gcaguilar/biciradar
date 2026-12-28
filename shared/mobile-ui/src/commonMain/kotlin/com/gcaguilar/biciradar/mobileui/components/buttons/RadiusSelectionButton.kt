@@ -4,7 +4,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import com.gcaguilar.biciradar.mobileui.BiziAlpha
 import com.gcaguilar.biciradar.mobileui.LocalBiziColors
 import com.gcaguilar.biciradar.mobileui.components.BiziSelectableChip
@@ -26,12 +25,12 @@ internal fun RadiusSelectionButton(
     tint = LocalBiziColors.current.red,
     selectedContainerColor = LocalBiziColors.current.red.copy(alpha = BiziAlpha.selectedTint),
     selectedBorderColor = LocalBiziColors.current.red.copy(alpha = BiziAlpha.strongSelectedBorder),
+    toggleable = true,
   ) { contentColor ->
     Text(
       text = label,
       color = contentColor,
-      style = MaterialTheme.typography.bodySmall,
-      fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+      style = MaterialTheme.typography.labelMedium,
     )
   }
 }
