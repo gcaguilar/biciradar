@@ -429,7 +429,9 @@ class SavedPlaceAlertsRepositoryImpl(
   ): List<SavedPlaceAlertRule> {
     val byId = linkedMapOf<String, SavedPlaceAlertRule>()
     database.forEach { rule -> byId[rule.id] = rule }
-    pending.forEach { rule -> byId.putIfAbsent(rule.id, rule) }
+    pending.forEach { rule ->
+      if (!byId.containsKey(rule.id)) byId[rule.id] = rule
+    }
     return byId.values.sortedBy { it.id }
   }
 
